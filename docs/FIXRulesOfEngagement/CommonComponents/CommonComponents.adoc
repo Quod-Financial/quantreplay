@@ -12,18 +12,20 @@ endif::[]
 |===
 | Tag | Field Name | Req’d | Comments
 
-| 8 | BeginString | Y | Identifies beginning of new message and protocol version. ALWAYS FIRST FIELD IN MESSAGE. 
+| 8 | BeginString | Y | Identifies beginning of new message and protocol version. ALWAYS FIRST FIELD IN MESSAGE.
 (Always sent unencrypted.)
 
 Valid values: FIXT.1.1
-| 9 | BodyLength | Y | Message length, in bytes, forward to the CheckSum field. ALWAYS SECOND FIELD IN MESSAGE. 
+| 9 | BodyLength | Y | Message length, in bytes, forward to the CheckSum field. ALWAYS SECOND FIELD IN MESSAGE.
 (Always sent unencrypted.)
 
-| 35 | MsgType | Y | Message length, in bytes, forward to the CheckSum field. ALWAYS THIRD FIELD IN MESSAGE. 
+| 35 | MsgType | Y | Defines the message type. ALWAYS THIRD FIELD IN MESSAGE.
 (Always sent unencrypted.)
 
-| 1128 | ApplVerID | Y |  Indicates application version using a service pack identifier. 
+| 1128 | ApplVerID | N |  Indicates application version using a service pack identifier.
 The ApplVerID applies to a specific message occurrence.
+
+Not sent by the simulator. When absent, the DefaultApplVerID (1137) of the Logon applies.
 
 Supported values: 9 – FIX50SP2
 
@@ -43,7 +45,7 @@ Supported values: 9 – FIX50SP2
 
 | 52 | SendingTime | Y | Time of message transmission.
 
-| 122 |  OrigSendingTime | C | Required for message resent as a result of a ResendRequest. 
+| 122 |  OrigSendingTime | C | Required for message resent as a result of a ResendRequest.
 If data is not available set to same value as SendingTime.
 
 |===
@@ -56,7 +58,7 @@ If data is not available set to same value as SendingTime.
 |===
 | Tag | Field Name | Req’d | Comments
 
-| 10 | CheckSum | Y | Message length. ALWAYS LAST FIELD IN MESSAGE. (Always sent unencrypted.)
+| 10 | CheckSum | Y | Three-character checksum of the message. ALWAYS LAST FIELD IN MESSAGE. (Always sent unencrypted.)
 
 |===
 

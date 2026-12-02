@@ -15,7 +15,7 @@ endif::[]
 
 | Component | <<common-components-std-header>> | Y | MsgType = V
 
-| 262 | MDReqID | Y | Unique identifier for Market Data Request, 
+| 262 | MDReqID | Y | Unique identifier for Market Data Request,
 or the ID of previous Market Data Request to
 disable if SubscriptionRequestType (263) = 2 (Disable previous Snapshot + Updates Request).
 
@@ -41,9 +41,9 @@ disable if SubscriptionRequestType (263) = 2 (Disable previous Snapshot + Update
 
 | 146 | NoRelatedSym | Y | Number of symbols (instruments) requested.
 
-| => Component | <<common-components-instrument>> | Y | 
+| => Component | <<common-components-instrument>> | Y |
 
-| => 15 | Currency a| C | For non-FX instruments, identifies the currency used for price. 
+| => 15 | Currency a| C | For non-FX instruments, identifies the currency used for price.
 Absence of this field is interpreted as the default for the security.
 
 For FX instruments, identifies the currency used for quantity.
@@ -56,7 +56,8 @@ Required when SecurityIDSource = ISIN in the Instrument component.
 This is a list of all the types of Market Data Entries that the firm requesting the Market Data is interested in receiving.
 See <<pretrade-messages-mdentrytypes>> for the supported entry types.
 
-| => Component | <<common-components-parties>> | N |
+| Component | <<common-components-parties>> | N | Used in the listing resolution, see <<general-instrument-resolution>>.
+When the venue setting `includeOwnOrders` is false, the orders whose Executing Firm party has the PartyID (448) given here with PartyRole (452) = 1 (Executing Firm) are left out of the published bid and offer entries.
 
 | Component | <<common-components-std-trailer>> | Y |
 |===
@@ -84,7 +85,7 @@ On a Quoting listing, the accepted values of MarketDepth (264), MDUpdateType (26
 
 | 58 | Text | N | free text message describing the reason for the rejection
 
-| 10 | <<common-components-std-trailer>> | Y | 
+| 10 | <<common-components-std-trailer>> | Y |
 |===
 
 [[pretrade-messages-mktdatasnapshot]]
@@ -96,10 +97,10 @@ On a Quoting listing, the accepted values of MarketDepth (264), MDUpdateType (26
 
 | Component | <<common-components-std-header>> | Y | MsgType = W
 
-| 262 | MDReqID | C | Unique identifier for Market Data Request. 
+| 262 | MDReqID | C | Unique identifier for Market Data Request.
 Conditionally required if this message is in response to a MarketDataRequest(35=V).
 
-| Component | Instrument | Y | 
+| Component | Instrument | Y |
 
 | 779 | LastUpdateTime | Y | Timestamp of last update to data item (or creation if no updates made since creation).
 
@@ -136,14 +137,14 @@ On a Quoting listing, the Bid and Offer entries receive their MDEntryID as descr
 
 Required when MDEntryType=Trade.
 
-| => 336 | TradingSessionID | C a| Can be used to represent a specific market trading session (e.g. "PRE-OPEN"). 
+| => 336 | TradingSessionID | C a| Can be used to represent a specific market trading session (e.g. "PRE-OPEN").
 To specify good for session where session spans more than one calendar day, use TimeInForce <59> = 'Day' in conjunction with TradingSessionID <336>.
 
 * 1 - Day
 
 Required when MDEntryType=Trade.
 
-| => 625 | TradingSessionSubID | C a| Optional market assigned sub identifier for a trading session. 
+| => 625 | TradingSessionSubID | C a| Optional market assigned sub identifier for a trading session.
 Usage is determined by market or counterparties.
 
 * 2 - Opening Auction for PreOpen
@@ -182,7 +183,7 @@ Present only in the entries of a quote on a Quoting listing, see <<pretrade-mess
 
 Present only in the entries of a quote on a Quoting listing, see <<pretrade-messages-quoting>>.
 
-| Component | <<common-components-std-trailer>> | Y | 
+| Component | <<common-components-std-trailer>> | Y |
 |===
 
 [[pretrade-messages-mktdatarequest-incr-refresh]]
@@ -233,7 +234,7 @@ Required when MDEntryType=Imbalance.
 
 | => 289 | MDEntrySeller | C | To report the Sell/Offer order party ID. Required when MDEntryType=Trade.
 
-| => 336 | TradingSessionID | C a| Can be used to represent a specific market trading session (e.g. "PRE-OPEN"). 
+| => 336 | TradingSessionID | C a| Can be used to represent a specific market trading session (e.g. "PRE-OPEN").
 To specify good for session where session spans more than one calendar day, use TimeInForce <59> = 'Day' in conjunction with TradingSessionID <336>.
 
 * 1 - Day

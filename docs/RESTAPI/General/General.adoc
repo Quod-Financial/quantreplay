@@ -8,12 +8,12 @@ endif::[]
 [[general-restlogic]]
 === REST Logic
 
-Market Simulator instances interact. 
-So, if a person sends a request about Venue status from one Market Simulator, the system can receive it in another Market Simulator, process it and return a response. 
+Market Simulator instances interact.
+So, if a person sends a request about Venue status from one Market Simulator, the system can receive it in another Market Simulator, process it and return a response.
 Final response to this person will be provided from the initial Market Simulator from which the person sent a request.
 
-It is possible to check the status of the Market Simulator instance. 
-All Market Simulators have REST patterns - types of requests that they can accept and process. 
+It is possible to check the status of the Market Simulator instance.
+All Market Simulators have REST patterns - types of requests that they can accept and process.
 If Market Simulator receives REST request that it cannot process, it returns an error - e.g.: _method is unavailable_.
 
 The commands to Check Status, Stop/Start order Generation, check its status, etc. do not influence the Database, they influence only the work of the current simulator instance.
@@ -21,19 +21,19 @@ The commands to Check Status, Stop/Start order Generation, check its status, etc
 [[general-restrequests]]
 === REST Requests
 
-You can go straight to the Database and make the necessary changes for the Market Simulator instance, but it requires access to the Database. 
+You can go straight to the Database and make the necessary changes for the Market Simulator instance, but it requires access to the Database.
 As an option, it is possible to send REST request from outside.
 
-A client (e.g.: a Web interface) can make a request to the REST engine of one of the simulator instances - REST call to the REST port of one of the simulators - with the request to make some changes on the LSE instance, for example. 
-It is possible to send status request, change the status,stop/start orders generation, etc. 
-Market Simulator makes the requested changes in the Database. 
+A client (e.g.: a Web interface) can make a request to the REST engine of one of the simulator instances - REST call to the REST port of one of the simulators - with the request to make some changes on the LSE instance, for example.
+It is possible to send status request, change the status,stop/start orders generation, etc.
+Market Simulator makes the requested changes in the Database.
 There is _NO_ UM Messaging, Market Simulator instances communicate over REST.
 
 
 [[general-restusage]]
 === REST Usage
 
-All that we have in the Database should be accessible through REST. 
+All that we have in the Database should be accessible through REST.
 It is possible to compare the Database and GET REST request.
 
 Through REST it is possible to:
@@ -198,8 +198,8 @@ saved as an empty array in a POST request, but leave the original list of array 
 |===
 | HTTP Header | Value type | Required | Meaning
 
-| X-API-Version | string | No 
-| Defines the REST API version. 
+| X-API-Version | string | No
+| Defines the REST API version.
 If it mismatches with the simulator major version, the response is sent with status code 412 PRECONDITION FAILED.
 
 The equality of versions is only checked if the request contains the header.
@@ -220,7 +220,7 @@ All property names in the request body must be double quoted. See below for furt
 [[general-dataformat-responsebody]]
 ==== Response Body
 
-In the case of responses that contain a body (generally GET, POST, and PUT responses) the body will be sent in JSON format. 
+In the case of responses that contain a body (generally GET, POST, and PUT responses) the body will be sent in JSON format.
 All property names in the response body will be double quoted. See below for further details on the format of specific types of response body values.
 
 [[general-dataformat-strings]]
@@ -239,7 +239,7 @@ _Example_
 
 [[general-dataformat-numbers]]
 ==== Numbers
-Any numerical fields (Integer or Float) sent as part of a JSON request or response must not be wrapped in double quotes. 
+Any numerical fields (Integer or Float) sent as part of a JSON request or response must not be wrapped in double quotes.
 In the case of Float values, a period ( "." ) must be used as the decimal separator, regardless of a user's regional settings.
 
 _Example_
@@ -296,21 +296,21 @@ Random orders are generated only on Matching listings, see <<general-quoting,Quo
 [[general-randomorder-distractions]]
 ==== Distribution of Actions
 
-The simulator uses a separate pseudo random number generator per listing so that as each random action is determined based on probability distributions, 
-as described below in greater detail, each subsequent action determined from the output of each pseudo random number generator for each listing is 
-independent of any underlying threading model for managing the load across all active listings. 
-Each of these separate pseudo random number generators is seeded by default with its own genuine random number provided by API calls specific to the platform 
+The simulator uses a separate pseudo random number generator per listing so that as each random action is determined based on probability distributions,
+as described below in greater detail, each subsequent action determined from the output of each pseudo random number generator for each listing is
+independent of any underlying threading model for managing the load across all active listings.
+Each of these separate pseudo random number generators is seeded by default with its own genuine random number provided by API calls specific to the platform
 where the simulator is running, so that the resulting sequence of actions will be different each time the simulator is started.
 
-The frequency of random generation of orders is almost entirely dependent on Listings → randomUpdateRate. 
-The primary setting controls the number of actions taken by the random order generator per second, including the resulting actions taken on resting orders (placing them, 
-and amending or canceling them), as well as the frequency of matching orders resulting in trades. 
+The frequency of random generation of orders is almost entirely dependent on Listings → randomUpdateRate.
+The primary setting controls the number of actions taken by the random order generator per second, including the resulting actions taken on resting orders (placing them,
+and amending or canceling them), as well as the frequency of matching orders resulting in trades.
 Some other settings, such as Venues → randomPartyCount and Listings → randomDepthLevels would also have some effect, but not as significant as randomUpdateRate.
 
 The value entered for randomUpdateRate determines the frequency with which a timer will trigger in the market simulator to do an action.
 The specific action taken is randomly chosen each time by a statistically correct, evenly distributed random number generator.
 
-There is a hard-coded 1/3 probability of the simulator choosing to "do nothing" as an action, therefore the effective applied frequency of choosing a random action 
+There is a hard-coded 1/3 probability of the simulator choosing to "do nothing" as an action, therefore the effective applied frequency of choosing a random action
 (including "do nothing") is:
 [stem]
 ++++
@@ -326,20 +326,20 @@ Of actual actions taken, there is a hard-coded probability distribution of:
 
 10% probability of aggressive sell
 
-That means that 80% of the time we should have an action on a resting order in the book, and 20% of the time we should have an action of an aggressive order 
-that may match against a resting order in the book. 
+That means that 80% of the time we should have an action on a resting order in the book, and 20% of the time we should have an action of an aggressive order
+that may match against a resting order in the book.
 Note however, aggressive orders will not be sent against an empty side of a book with no corresponding resting orders.
 
-Venues → randomPartyCount value determines the number of counter parties that will be used to determine which party each order action is generated from, 
+Venues → randomPartyCount value determines the number of counter parties that will be used to determine which party each order action is generated from,
 and each party is chosen using a simple round-robin choice of parties for each subsequent random action.
 
-For example, if a value of randomPartyCount = 10 is configured, party #1 will be used for the first random action, party #2 will be used for the next action, 
+For example, if a value of randomPartyCount = 10 is configured, party #1 will be used for the first random action, party #2 will be used for the next action,
 and so on until we get to party #10 and then return back to party #1 and keep repeating.
 
-Coming back to the probability of order actions, if the random action chosen is a resting bid (40% probability) or ask (40% probability) action, 
+Coming back to the probability of order actions, if the random action chosen is a resting bid (40% probability) or ask (40% probability) action,
 we then have an additional random choice of actions determined by the following logic and hard-coded probability distribution:
 
-If a bid does not exist for a resting bid action (or an ask does not exist for a resting ask action) for the current counter party (as determined by 
+If a bid does not exist for a resting bid action (or an ask does not exist for a resting ask action) for the current counter party (as determined by
 the Venues → randomPartyCount setting described above), then simply place the new bid (or place the new ask).
 Otherwise, if there is already an existing resting bid (or ask) for the current counter party, use the following probability distribution:
 
@@ -349,45 +349,45 @@ Otherwise, if there is already an existing resting bid (or ask) for the current 
 
 10% probability of cancel existing order
 
-So in summary, there is an 80% probability each second of performing an action on a resting order (either placing a new order for the party, otherwise 
-90% probability of amending, or 10% probability of canceling), and a 20% probability each second of performing an aggressive action 
+So in summary, there is an 80% probability each second of performing an action on a resting order (either placing a new order for the party, otherwise
+90% probability of amending, or 10% probability of canceling), and a 20% probability each second of performing an aggressive action
 (matching orders in the book, resulting in trades).
 
-Coming back to our example of randomUpdateRate = 10, this should result in an average of about 8 resting order actions per second (new if no existing order 
+Coming back to our example of randomUpdateRate = 10, this should result in an average of about 8 resting order actions per second (new if no existing order
 for the party, otherwise about 7 amends, and about 1 cancel) and an average of about 2 matching order trades per second.
 
-While randomUpdateRate is the primary setting determining frequency of actions taken by the simulator, another setting Listings →  randomDepthLevels is worth noting. 
-This determines the number of allowed depth levels in the book, such that if the random chosen action is to place a new resting bid or ask for the current counter party, 
-it will not be done if it would mean exceeding this configured maximum number of levels in the book. 
-Combined with the probability distribution of quantity and price as described in the following sections, this maximum number of depth levels could 
-also limit the number of times there is an existing order in the book for a given counter party to perform amend or cancel actions on, 
-and could also limit the range of quantity and price levels available for aggressive orders to match against. 
-The deeper the book is allowed to grow, the closer the simulator will be able to apply the probabilities described above, without synthetically 
+While randomUpdateRate is the primary setting determining frequency of actions taken by the simulator, another setting Listings →  randomDepthLevels is worth noting.
+This determines the number of allowed depth levels in the book, such that if the random chosen action is to place a new resting bid or ask for the current counter party,
+it will not be done if it would mean exceeding this configured maximum number of levels in the book.
+Combined with the probability distribution of quantity and price as described in the following sections, this maximum number of depth levels could
+also limit the number of times there is an existing order in the book for a given counter party to perform amend or cancel actions on,
+and could also limit the range of quantity and price levels available for aggressive orders to match against.
+The deeper the book is allowed to grow, the closer the simulator will be able to apply the probabilities described above, without synthetically
 blocking an action due to a limit in the number of depth levels in the book.
 
 [[general-randomorder-distrprice]]
 ==== Distribution of Price
 
-The price used on randomly generated orders is largely determined by the configuration of Listings → randomPriceSpread to determine the minimum bid/ask spread to maintain, 
+The price used on randomly generated orders is largely determined by the configuration of Listings → randomPriceSpread to determine the minimum bid/ask spread to maintain,
 and Listings → randomTickRange to determine the range which prices are distributed across multiple depth levels of the order book.
 
 The setting Listings → randomPriceSpread is expressed as an absolute decimal price value, with an enforced minimum of the tick size that Listings → priceTickRanges sets
 for the best price the spread is applied to (see <<adminsets-listings-pricetickranges,this section>>).
-This effectively becomes the smallest spread allowed in the order book determined by generation of random orders. 
+This effectively becomes the smallest spread allowed in the order book determined by generation of random orders.
 If the spread becomes less than this value (or crossed) it is likely due to other actions, such as historical data playback or manually entered orders.
 
-Starting with an empty book, the initial value to consider when generating a new random price will be taken from a starting "seed" price as stored in a table of starting 
+Starting with an empty book, the initial value to consider when generating a new random price will be taken from a starting "seed" price as stored in a table of starting
 prices per instrument (see <<adminsets-priceseeds,Price Seeds>>).
 A listing uses a price seed that <<adminsets-priceseeds-matching,matches>> the instrSymbol and priceCurrency of the listing and has a price for each side: a bidPrice or midPrice, and an offerPrice or midPrice.
 When several price seeds qualify, an arbitrary one of them is used.
 A listing without an instrSymbol or without such a price seed generates no random orders.
 The price seed of a listing is chosen when the venue instance starts or is reset.
-After the book has resting orders, the initial value is taken from the best prices in the book. 
+After the book has resting orders, the initial value is taken from the best prices in the book.
 In both cases, the initial value is adjusted to incorporate the configured spread as described above.
 Specifically, prices for new resting Bid orders and aggressive Sell orders use an initial starting value of the best Ask price in the order book subtracting
 the configured spread, or the best Bid price directly if there are no resting Ask orders, or failing that the configured Bid price directly
-from the table of starting prices (or Mid price if there is no Bid). 
-Respectively, prices for new resting Ask orders and aggressive Buy orders use an initial starting value of the best Bid price in the order book 
+from the table of starting prices (or Mid price if there is no Bid).
+Respectively, prices for new resting Ask orders and aggressive Buy orders use an initial starting value of the best Bid price in the order book
 adding the configured spread, or the best Ask price directly if there are no resting Bid orders, or failing that the configured Offer price directly
 from the table of starting prices (or Mid price if there is no Ask).
 When the spread moves the initial value into a price range with a different tick size, the initial value is rounded to a multiple of that tick size:
@@ -402,12 +402,12 @@ A random price source can also refer to another listing of the local venue inste
 in which case the top of the book of that listing is taken directly from its order book on the running simulator instance.
 Alternatively, it is also possible to configure the current listing's order book to be excluded from this, so it is _only_ the top of the book of each configured datasource symbol that is usedfor the initial Bid and Ask.
 
-Once this initial price value is determined, the setting Listings → randomTickRange is used to determine the number of ticks by which to vary the price of random orders 
-relative to the starting value. 
-New resting Bid order prices and aggressive Sell order prices are randomly chosen as a number of ticks below the initial value, 
-and new resting Ask order prices and new aggressive Buy order prices are randomly chosen as a number of ticks above the initial value. 
+Once this initial price value is determined, the setting Listings → randomTickRange is used to determine the number of ticks by which to vary the price of random orders
+relative to the starting value.
+New resting Bid order prices and aggressive Sell order prices are randomly chosen as a number of ticks below the initial value,
+and new resting Ask order prices and new aggressive Buy order prices are randomly chosen as a number of ticks above the initial value.
 The frequency distribution of random prices across this range of prices is exponentially weighted by a factor of stem:[1.05 ^ {randomTickRange - 1}]
-so that more orders are placed near the top of the book than lower down. 
+so that more orders are placed near the top of the book than lower down.
 
 The following diagram represents this distribution:
 
@@ -434,23 +434,23 @@ On a listing without priceTickRanges the Random Order Generator uses a tick size
 The quantity used on randomly generated orders is determined by the configuration of minimum and maximum values of either quantity or amount per each listing.
 
 If the setting Listings → randomAmtMinimum is not set, then the value Listings → randomQtyMinimum is used as the lowest possible quantity value
- (or instead qtyMinimum if that is larger than randomQtyMinimum or randomQtyMinimum is not set). 
- If the setting Listings → randomAmtMinimum is set, then this value divided by the determined random price (per the section above) is used as the lowest possible 
- quantity value (or instead Listings → randomQtyMinimum if that is set and is larger than the minimum quantity determined from randomAmtMinimum, or again instead 
- qtyMinimum if that is larger than the minimum quantity determined from randomAmtMinimum and randomQtyMinimum if it is set). 
+ (or instead qtyMinimum if that is larger than randomQtyMinimum or randomQtyMinimum is not set).
+ If the setting Listings → randomAmtMinimum is set, then this value divided by the determined random price (per the section above) is used as the lowest possible
+ quantity value (or instead Listings → randomQtyMinimum if that is set and is larger than the minimum quantity determined from randomAmtMinimum, or again instead
+ qtyMinimum if that is larger than the minimum quantity determined from randomAmtMinimum and randomQtyMinimum if it is set).
 This lowest possible quantity value is then rounded up to the nearest multiple of the setting Listings → qtyMultiple.
 
-Likewise, if the setting Listings → randomAmtMaximum is not set, then the value Listings → randomQtyMaximum is used as the highest possible quantity value 
-(or instead qtyMaximum if that is smaller than randomQtyMaximum or randomQtyMaximum is not set). 
-If the setting Listings → randomAmtMaximum is set, then this value divided by the determined random price (per the section above) is used as the highest possible 
-quantity value (or instead Listings → randomQtyMaximum if that is set and is smaller than the maximum quantity determined from randomAmtMaximum, or again instead 
-qtyMaximum if that is smaller than the maximum quantity determined from randomAmtMaximum and randomQtyMaximum if it is set). 
+Likewise, if the setting Listings → randomAmtMaximum is not set, then the value Listings → randomQtyMaximum is used as the highest possible quantity value
+(or instead qtyMaximum if that is smaller than randomQtyMaximum or randomQtyMaximum is not set).
+If the setting Listings → randomAmtMaximum is set, then this value divided by the determined random price (per the section above) is used as the highest possible
+quantity value (or instead Listings → randomQtyMaximum if that is set and is smaller than the maximum quantity determined from randomAmtMaximum, or again instead
+qtyMaximum if that is smaller than the maximum quantity determined from randomAmtMaximum and randomQtyMaximum if it is set).
 This highest possible quantity value is then rounded down to the nearest multiple of the setting Listings → qtyMultiple.
 
-If the settings Listings → randomAggQtyMinimum / randomAggQtyMaximum / randomAggAmtMinimum / randomAggAmtMaximum are set, then these values are used instead for aggressive orders, 
+If the settings Listings → randomAggQtyMinimum / randomAggQtyMaximum / randomAggAmtMinimum / randomAggAmtMaximum are set, then these values are used instead for aggressive orders,
 and the other corresponding settings described above are used only for passive orders.
 
-Once the lowest and highest possible quantity values are determined, the quantity of random order actions is generated as an integer between these values, 
+Once the lowest and highest possible quantity values are determined, the quantity of random order actions is generated as an integer between these values,
 rounded to the nearest multiple of the setting Listings → qtyMultiple.
 
 
@@ -462,9 +462,9 @@ Documentation TBC (controlling high volatility, spikes, market impact, etc.).
 [[general-datasource]]
 === Datasource Playback
 
-The market simulator can read data from an external datasource and play it back through the main order book of the simulator to allow clients to consume this as 
-tradable market data. 
-For instance, a datasource with bid/ask market data is turned into orders that are sent into the simulator’s matching engine, 
+The market simulator can read data from an external datasource and play it back through the main order book of the simulator to allow clients to consume this as
+tradable market data.
+For instance, a datasource with bid/ask market data is turned into orders that are sent into the simulator’s matching engine,
 which then results in published market data and the ability for other clients to send orders into the same matching engine’s order book.
 
 The market simulator currently supports CSV file format, databases such as PostgreSQL and TimescaleDB, and a market data feed received over a FIX connection.
@@ -484,7 +484,7 @@ See <<adminsets-data,this section>> for specific details of configuring datasour
 
 [[general-datasource-formatconfig-csv]]
 ===== CSV Files
-The connection string for a CSV file is the full absolute local file path to the file containing data. 
+The connection string for a CSV file is the full absolute local file path to the file containing data.
 For example: “/path/to/my/file.csv”
 
 Following usual CSV standards:
@@ -502,8 +502,8 @@ The following datasource properties can be configured to indicate aspects specif
 * textHeaderRow - 1-based row index of where header row is located (0 indicates no header row)
 * textDataRow - 1-based row index of where the first row of data is located. Cannot be 0, and must be greater than `textHeaderRow`
 
-Specifically for CSV format files, and only when textHeaderRow is 0 or not specified, the column mapping properties of the datasource can be used to map columns by index number. 
-The columnTo property of the column mapping can be used to specify a 1-based column number to map to in the datasource. 
+Specifically for CSV format files, and only when textHeaderRow is 0 or not specified, the column mapping properties of the datasource can be used to map columns by index number.
+The columnTo property of the column mapping can be used to specify a 1-based column number to map to in the datasource.
 In this case, if no column mappings are indicated, the following default order of columns is expected:
 
  ReceivedTimeStamp, MessageTimeStamp, Instrument, BidParty, BidQuantity, BidPrice, AskPrice, AskQuantity, AskParty
@@ -533,7 +533,7 @@ col1,col2,col3,col4,col5,col6,col7
 "2019-03-07 15:00:00.243";value1;"value 2";"value "" 3";1;2;3
 "2019-03-07 15:01:05.876";value4;"value 5";"value "" 6";4;5;6
 ----
- 
+
 _textDelimiter absent / textHeaderRow=0 / textDataRow=1_
 
 ----
@@ -543,7 +543,7 @@ _textDelimiter absent / textHeaderRow=0 / textDataRow=1_
 
 [[general-datasource-formatconfig-db]]
 ===== Databases
-The connection string for a database is the URL containing the IP, port, authentication details, and database name required to connect to the database instance. 
+The connection string for a database is the URL containing the IP, port, authentication details, and database name required to connect to the database instance.
 For example: “postgresql://myuser:mypassword@10.0.1.1:5432/mydatabasename”
 
 The following datasource properties can be configured to indicate aspects specific to the format of a database:
@@ -557,12 +557,12 @@ For the FIX format, the datasource is not a static set of records — market dat
 The connection string for a FIX datasource names the initiator session through which the simulator reaches the market data feed and, optionally, the QuickFIX settings file defining that session,
 as one or two comma-separated values:
 
-* the session identifier, in the format `+{BeginString}:{SenderCompID}->{TargetCompID}:{SessionQualifier}+` (`+:{SessionQualifier}+` is only added if SessionQualifier is configured), 
+* the session identifier, in the format `+{BeginString}:{SenderCompID}->{TargetCompID}:{SessionQualifier}+` (`+:{SessionQualifier}+` is only added if SessionQualifier is configured),
 for example `+FIXT.1.1:SIMULATOR->FEED+`. On its own, it names an initiator session configured in the QuickFIX configuration file of the simulator instance.
-* optionally, after a comma, the path of a separate QuickFIX settings file in which the session is configured as an initiator session, 
+* optionally, after a comma, the path of a separate QuickFIX settings file in which the session is configured as an initiator session,
 for example `+FIXT.1.1:SIMULATOR->FEED, /path/to/feed.cfg+`.
 
-Whitespace around the values and the comma is ignored. 
+Whitespace around the values and the comma is ignored.
 A connection string in any other form — a malformed session identifier, an empty path or more than two values — is rejected.
 
 The following datasource properties can be configured to indicate aspects specific to the FIX format:
@@ -574,7 +574,7 @@ Note that the configured column mappings do not apply to the FIX format and are 
 
 _Subscriptions_
 
-While order generation is running (see <<general-datasource-basicsgl,Basic Single Level Order Book>>), the simulator keeps one market data subscription 
+While order generation is running (see <<general-datasource-basicsgl,Basic Single Level Order Book>>), the simulator keeps one market data subscription
 per distinct session and symbol across all enabled FIX datasources of the venue, requested with a MarketDataRequest (35=V) using the following values:
 
 * Symbol (55) - per each listing symbol configured on the datasource
@@ -584,17 +584,17 @@ per distinct session and symbol across all enabled FIX datasources of the venue,
 * MDUpdateType (265) - 1 (Incremental Refresh) when incrementalSubscriptions is set on every datasource sharing the session and symbol, otherwise 0 (Full Refresh)
 * MDEntryType (269) - 0 (Bid) and 1 (Offer)
 
-A subscription is requested when order generation starts and again each time its session logs on while generation is running. It is cancelled (using MarketDataRequest (35=V) with SubscriptionRequestType (263) = 2) when order generation is stopped (see <<admincmds-ordergen-startstop,this section>>), and dropped without any message when the session disconnects. 
+A subscription is requested when order generation starts and again each time its session logs on while generation is running. It is cancelled (using MarketDataRequest (35=V) with SubscriptionRequestType (263) = 2) when order generation is stopped (see <<admincmds-ordergen-startstop,this section>>), and dropped without any message when the session disconnects.
 
 _Deriving orders_
 
 Unless randomPriceOnly is set, every update received for a symbol that equals the symbol of an enabled Matching listing of the venue is applied to the matching engine of that listing as one bid/ask order book, with the same logic as a row of a CSV or database datasource (see <<general-datasource-basicsgl,Basic Single Level Order Book>> and <<general-datasource-multi,Multiple Level Order Book>>):
 
-* the bid entries (269=0) form the bid levels 1, 2, etc in the order they appear in the message, and the offer entries (269=1) the ask levels; 
+* the bid entries (269=0) form the bid levels 1, 2, etc in the order they appear in the message, and the offer entries (269=1) the ask levels;
 entries of any other type and the entries of a side beyond the MarketDepth (264) of the subscription are ignored
 * the price and quantity of a level are MDEntryPx (270) and MDEntrySize (271)
-* the party of a level is MDEntryBuyer (288) for a bid and MDEntrySeller (289) for an offer when present; otherwise every level derived from the datasource carries 
-the party “DS” followed by the datasource id (for instance DS3), so that a level unchanged between two refreshes keeps matching its resting order and a shifted book 
+* the party of a level is MDEntryBuyer (288) for a bid and MDEntrySeller (289) for an offer when present; otherwise every level derived from the datasource carries
+the party “DS” followed by the datasource id (for instance DS3), so that a level unchanged between two refreshes keeps matching its resting order and a shifted book
 costs one new order rather than one amendment per level
 * an update resulting in no bid or offer entries cancels every order of that listing derived from the datasource and every random order of that listing, leaving the orders of other datasources in place
 
@@ -609,16 +609,16 @@ A FIX datasource, with either value of randomPriceOnly, can also provide the top
 
 [[general-datasource-basicsgl]]
 ==== Basic Single Level Order Book
-For a simple datasource where each row contains only a single level bid/ask order book, the simulator starts reading the single level of depth from 
-the first row of the datasource, and then proceeds to read each subsequent row after that. 
-The trigger for playing back the content of a datasource follows the same logic as the configuration used to indicate whether or not to generate random orders. 
+For a simple datasource where each row contains only a single level bid/ask order book, the simulator starts reading the single level of depth from
+the first row of the datasource, and then proceeds to read each subsequent row after that.
+The trigger for playing back the content of a datasource follows the same logic as the configuration used to indicate whether or not to generate random orders.
 The generateActionsOnStartup property of a venue determines whether to play back any configured datasources when the simulator starts, and the genstart REST API can be used to start play back on demand.
 If the randomActionsEnabled property of a listing is true, then both random order generation and playback from the configured datasources will begin and continue to run simultaneously.
 If the randomPriceOnly property of a datasource is true, no orders are derived from its rows, and the datasource is used only for deriving prices during random order generation (see <<adminsets-listings-randpricesrc,this section>>).
 If the listings property of a CSV or database datasource is not empty, only the rows whose Instrument value is one of the listed symbols are processed; the other rows are skipped as if they were absent from the datasource, including for the playback timing described below (see <<adminsets-data-listings,this section>>).
 
-In processing each datasource row, the simulator compares the current state of the matching engine for the given listing of each row, and generates a series of order actions 
-(new orders, amends, cancels) to modify the current state of the matching engine to change to a state that matches the values from the current datasource row being processed. 
+In processing each datasource row, the simulator compares the current state of the matching engine for the given listing of each row, and generates a series of order actions
+(new orders, amends, cancels) to modify the current state of the matching engine to change to a state that matches the values from the current datasource row being processed.
 Multiple orders for the same counter party are supported on either one or both sides of the order book.
 When applying changes from a new order book snapshot, the actions are performed in a specific sequence: first all necessary cancels, then new orders, and finally amends.
 
@@ -634,20 +634,20 @@ in the datasource.
 
 A random order that is amended by a datasource row, or that already has the party, side, price and quantity of an entry of the row, is from then on treated as an order of that datasource.
 
-This will result in all of the usual market data updates generated when any order actions are sent into the matching engine. 
-Each row of the datasource is played back into the matching engine at a rate that corresponds with the ReceivedTimeStamp property of the row. 
+This will result in all of the usual market data updates generated when any order actions are sent into the matching engine.
+Each row of the datasource is played back into the matching engine at a rate that corresponds with the ReceivedTimeStamp property of the row.
 The first row will be played back immediately, the second row will be played back with a delay of the difference between the ReceivedTimeStamp of the second and first rows,
 and so on.
 When several CSV or database datasources are enabled, each of them follows this timeline on its own: the first row of every datasource is played back immediately,
 each later row is delayed relative to the first row of the same datasource, and the ReceivedTimeStamp values of different datasources are not compared with each other.
 For instance, if the second row of one datasource is due 10 seconds after its first row and the second row of another datasource 5 seconds after its first row,
 the second row of the other datasource is played back first.
-This continues until the last row of the datasource, at which point if the repeat property of the datasource is false, then play back will stop, 
+This continues until the last row of the datasource, at which point if the repeat property of the datasource is false, then play back will stop,
 otherwise if it is true the simulator will continue to play back the content of the datasource restarting from the first row.
 
-The order actions derived from each datasource row processed by the simulator use the bid and ask party, quantity, and price values to update the state of the matching engine. 
-While ReceivedTimeStamp is used only to determine when the order actions are played back into the matching engine, the MessageTimeStamp is used to set the timestamp property 
-(generally set by the sender) of each order action. 
+The order actions derived from each datasource row processed by the simulator use the bid and ask party, quantity, and price values to update the state of the matching engine.
+While ReceivedTimeStamp is used only to determine when the order actions are played back into the matching engine, the MessageTimeStamp is used to set the timestamp property
+(generally set by the sender) of each order action.
 The MessageTimeStamp property value used to set the timestamp on each order action is adjusted with the difference between the ReceivedTimeStamp of the first row of the same datasource and the current time of day at that moment.
 
 For example, if the following 2 first rows from a datasource were being played back at a current time of day of 14:30:00.500 :
@@ -657,19 +657,19 @@ ReceivedTimeStamp,MessageTimeStamp,...
 "2019-03-07 15:00:00.243","2019-03-07 15:00:00.115",...
 "2019-03-07 15:01:05.876","2019-03-07 15:01:05.203",...
 ----
- 
+
 …then the resulting order actions would be played back at the following times, with the following timestamps:
 
 @ 14:30:00.500 : timestamp = 14:30:00.372
 
 @ 14:31:06.133 : timestamp = 14:31:05.460
 
-NOTE: Note that the simulator will play back order actions with at least the same delay between values of ReceivedTimeStamp for each row, 
+NOTE: Note that the simulator will play back order actions with at least the same delay between values of ReceivedTimeStamp for each row,
 though the actual delay may be longer if the simulator is unable to play back the order actions for each row for too small of a specified delay.
 
 For database format and CSV file format with a non-zero textHeaderRow value, the column mapping properties of the datasource can be used to map columns by name.
 The columnFrom property of the column mapping is used to select the internal simulator field that will be mapped from, and the columnTo property indicates the data
-source column that the simulator field will be mapped to. 
+source column that the simulator field will be mapped to.
 
 If some columns are mapped but not others, any unmapped column is by default mapped to its corresponding name as indicated by the available columnFrom possible values
 
@@ -677,9 +677,9 @@ If at least one of the columns for a depth level is defined (BidParty, BidPrice,
 
 Specifically, one of ReceivedTimeStamp or MessageTimeStamp must be mapped either explicitly or implicitly. If only one is specified, its value is used for the other.
 
-See the section <<adminsets-data-colmapping,Market Simulator REST API | Column Mapping Sub List>> for descriptions of all possible fields that can be mapped from a datasource as configured using the 
-columnFrom property of a datasource column mapping. 
-If any bid or ask level is missing a price or quantity value, that bid or ask entry is considered to be empty and removed from the state of the matching engine. 
+See the section <<adminsets-data-colmapping,Market Simulator REST API | Column Mapping Sub List>> for descriptions of all possible fields that can be mapped from a datasource as configured using the
+columnFrom property of a datasource column mapping.
+If any bid or ask level is missing a price or quantity value, that bid or ask entry is considered to be empty and removed from the state of the matching engine.
 If the party value for a bid
 or ask level is missing, a default value of “CP1” is used for datasources with a single level bid/ask order book.
 
@@ -697,23 +697,23 @@ ReceivedTimeStamp,MessageTimeStamp,Instrument,BidParty,BidQuantity,BidPrice,AskP
 For a more complex datasource where each row contains a bid/ask order book with more than one level, the simulator processes each row much like as described above
 for a single level order book, but changing the state of the matching engine to have the multiple bid/ask levels indicated by each row of the datasource.
 
-The column mapping properties of the datasource can be used to map to multiple simulator fields corresponding to the columnFrom values of BidParty, BidQuantity, 
-BidPrice, AskPrice, AskQuantity, AskParty. 
-For each of these columnFrom values, a 1-based index can be appended to indicate which bid or ask level that value should be applied to, for example BidParty1 
-for the first bid level, BidParty2 for the second bid level, and so on. 
-In this case, the columnTo property still works the same way, indicating either the name or (for a CSV file format when textHeaderRow is 0 or not specified) the index 
+The column mapping properties of the datasource can be used to map to multiple simulator fields corresponding to the columnFrom values of BidParty, BidQuantity,
+BidPrice, AskPrice, AskQuantity, AskParty.
+For each of these columnFrom values, a 1-based index can be appended to indicate which bid or ask level that value should be applied to, for example BidParty1
+for the first bid level, BidParty2 for the second bid level, and so on.
+In this case, the columnTo property still works the same way, indicating either the name or (for a CSV file format when textHeaderRow is 0 or not specified) the index
 position of the datasource column to map to.
 
 If any bid or ask level is missing a price or quantity value, that particular bid or ask entry, along with all subsequent entries on that side, will be considered empty. These entries will be removed from the state of the matching engine.
-If the party value for a bid or ask level is missing for datasources with multiple bid/ask levels, a default value of “CP#” is used, where # is the index for each level 
+If the party value for a bid or ask level is missing for datasources with multiple bid/ask levels, a default value of “CP#” is used, where # is the index for each level
 (e.g. level 1 would use CP1, etc).
 
-Note that the # character can also be appended to either the columnFrom or columnTo datasource column mappings to indicate that all available depth levels can be mapped. 
-For instance a column mapping of columnFrom=BidPrice# and columnTo=bidpx# indicates that a simulator field of BidPrice for level 1 of bids would be mapped to a column name 
+Note that the # character can also be appended to either the columnFrom or columnTo datasource column mappings to indicate that all available depth levels can be mapped.
+For instance a column mapping of columnFrom=BidPrice# and columnTo=bidpx# indicates that a simulator field of BidPrice for level 1 of bids would be mapped to a column name
 in the datasource of bidpx1, and a simulator field of BidPrice for level 2 of bids would be mapped to a column name in the datasource of bidpx2, and so on.
 
-It is also possible to limit the number of depth levels processed from a datasource using the maxDepthLevels property of a datasource. 
-This value can optionally be used to indicate the maximum number of bid/ask levels that will be processed by the simulator in the datasource, after which the remaining 
+It is also possible to limit the number of depth levels processed from a datasource using the maxDepthLevels property of a datasource.
+This value can optionally be used to indicate the maximum number of bid/ask levels that will be processed by the simulator in the datasource, after which the remaining
 levels will be ignored and treated as empty.
 
 The following shows a sample datasource list of bid/ask order books with multiple (5) levels, some with empty entries, which can be interpreted either as a CSV or database format.
@@ -727,32 +727,32 @@ ReceivedTimeStamp,MessageTimeStamp,Instrument,BidParty1,BidQuantity1,BidPrice1,B
 
 [[general-mktphs]]
 === Market Phases
-The market simulator can be configured to operate in the context of specific market phases following a configured schedule. 
+The market simulator can be configured to operate in the context of specific market phases following a configured schedule.
 Each phase has distinct rules of operation regarding what type of trading is allowed and how orders are matched.
 Market phases apply only to Matching listings: a Quoting listing is always open, see <<general-quoting,Quoting Listings>>.
 
-If any market phases are scheduled according to the startTime and endTime properties of phases configured on a venue, each of the scheduled market phases will become the 
-active market phase between these start and end times during that day, interepreting these times according to the timeZone property configured on the venue. 
-Any phase with the same end time as the start time of the next phase (including 00:00 and 24:00 which are considered as overlapping) will result in the 
-immediate transition from the first phase to the next phase at this common time. 
-If there is a gap in scheduled market phases, and no market phase is scheduled to be currently active, then the default active market phase is the Open phase. 
+If any market phases are scheduled according to the startTime and endTime properties of phases configured on a venue, each of the scheduled market phases will become the
+active market phase between these start and end times during that day, interepreting these times according to the timeZone property configured on the venue.
+Any phase with the same end time as the start time of the next phase (including 00:00 and 24:00 which are considered as overlapping) will result in the
+immediate transition from the first phase to the next phase at this common time.
+If there is a gap in scheduled market phases, and no market phase is scheduled to be currently active, then the default active market phase is the Open phase.
 Any phase scheduled with a start time after its own end time is considered invalid and ignored.
 
-For any scheduled market phases with overlapping start and end times, the phase scheduled to start within the start and end times of another phase will take priority 
+For any scheduled market phases with overlapping start and end times, the phase scheduled to start within the start and end times of another phase will take priority
 as the active market phase, and then when it ends, revert to the initial market phase, unless that phase is also now ended.
-In general, if multiple phases have overlapping start and end times, each new phase with the most recent start time will be considered active at its start time, 
+In general, if multiple phases have overlapping start and end times, each new phase with the most recent start time will be considered active at its start time,
 then at its end time the active phase should revert to the phase with the most recent start time that has not yet reached its end time.
 
 Some examples of this include:
 
 * If phase1 has a start time and end time between the start time and end time of phase2, then phase1 is active between phase2 being active (phase2 follows phase1 which then reverts back to phase2).
-* If phase1 has a start time between the start time and end time of phase2, and phase1 has an end time greater than the end time of phase2, then phase1 would be active for the 
+* If phase1 has a start time between the start time and end time of phase2, and phase1 has an end time greater than the end time of phase2, then phase1 would be active for the
 last part of phase2 and continue past it (phase2 follows phase1 which then becomes the Open phase if no other
 phase is scheduled).
 
 See <<adminsets-venues,this section>> for specific details of configuring market phases on venues.
 
-The following indicates details on the operation of each specific phase while it is active. 
+The following indicates details on the operation of each specific phase while it is active.
 
 [[general-mktphs-open]]
 ==== Open Phase
@@ -760,8 +760,8 @@ While the Open market phase is active, all normal trading activity is allowed.
 
 [[general-mktphs-close]]
 ==== Closed Phase
-While the Closed market phase is active, all trading activity is blocked. 
-It is still possible for market sessions to be connected and remain connected, and it is still possible to subscribe to market data updates and remain subscribed to market 
+While the Closed market phase is active, all trading activity is blocked.
+It is still possible for market sessions to be connected and remain connected, and it is still possible to subscribe to market data updates and remain subscribed to market
 data updates, but all order action requests will be rejected, such as requests for new orders, amending orders, or canceling orders.
 In addition, at the moment a Closed phase starts, any existing orders in the matching engine for any listing will be terminated and rejected if they have a Time In Force of
 Day or Time In Force of GoodTillDate with an expiration of the current day.
@@ -1034,20 +1034,20 @@ Market data is published on every accepted order action, exactly as during norma
 
 [[general-mktphs-halt]]
 ==== Phase Halt
-The halting of a phase is not technically a market phase itself, but rather the temporary halt of the currently active market phase. 
+The halting of a phase is not technically a market phase itself, but rather the temporary halt of the currently active market phase.
 In this state, any order action request sent to the simulator will be rejected.
 
-If a phase halt is explicitly configured as part of the phase schedule, it would only halt phases other than Closed. 
-A Closed phase is always Closed and cannot be halted. 
-A scheduled halt starting before a scheduled Closed phase would become a Closed phase, though a scheduled halt starting before or during a scheduled Closed phase that ends 
+If a phase halt is explicitly configured as part of the phase schedule, it would only halt phases other than Closed.
+A Closed phase is always Closed and cannot be halted.
+A scheduled halt starting before a scheduled Closed phase would become a Closed phase, though a scheduled halt starting before or during a scheduled Closed phase that ends
 after the end of the Closed phase would then become a halt of the active phase following the Closed phase.
 
-If a phase halt is triggered on demand through a halt request, it will halt the currently active market phase. 
-However, if the request to halt a phase is made before a scheduled halt, the start of the scheduled halt would override the requested halt, such that the 
+If a phase halt is triggered on demand through a halt request, it will halt the currently active market phase.
+However, if the request to halt a phase is made before a scheduled halt, the start of the scheduled halt would override the requested halt, such that the
 end of the scheduled halt would once again resume the currently active market phase.
 
-For either a scheduled or requested halt of the currently active market phase, the property allowCancels in the scheduled halt or in the halt request indicates whether the 
-halted phase would reject only new order and amend order requests, or also reject order cancel requests. 
+For either a scheduled or requested halt of the currently active market phase, the property allowCancels in the scheduled halt or in the halt request indicates whether the
+halted phase would reject only new order and amend order requests, or also reject order cancel requests.
 In this way, if allowCancels is true, a halted phase may still process order cancel requests.
 
 A currently halted phase can also be removed on demand through a resume request to reactive the otherwise currently active scheduled market phase.
@@ -1323,7 +1323,7 @@ Stop the recovery
 Stop the recovery.
 
 | 3 | persistenceFilePath contains the path to the existing file | Output log info message:
- 
+
 "The market state was not recovered: the persistence file path is unreachable."
 
 Stop the recovery.
@@ -1367,7 +1367,7 @@ Move on to the next instrument.
 
 | 7 | If the market phase is Closed, the order’s `time_in_force` is not “Day”. | Output log error message:
 
-“validation failed with 'the order is already expired because its time_in_force is Day and the market phase is Closed' error, 
+“validation failed with 'the order is already expired because its time_in_force is Day and the market phase is Closed' error,
 order was not recovered: {}”, where “{}” is a placeholder for the order.
 
 Move on to the following order.
@@ -1400,7 +1400,7 @@ Move on to the following order.
 Move on to the following order.
 
 | 12 | The order’s `total_quantity` is less than or equal to qtyMaximum.| Output log error message:
- 
+
 “validation failed with 'total quantity maximal constraint violated' error, order was not recovered: {}”, where “{}” is a placeholder for the order.
 
 Move on to the following order.
@@ -1494,8 +1494,8 @@ Move on to low and high trade prices.
 
 Move on to low and high trade prices.
 
-| 28 | The `info` is not `null` . | Output log warning message: 
-”info is empty, nothing to validate” 
+| 28 | The `info` is not `null` . | Output log warning message:
+”info is empty, nothing to validate”
 Remove the information about the low and high prices from the instrument.
 Move on to the following instrument.
 

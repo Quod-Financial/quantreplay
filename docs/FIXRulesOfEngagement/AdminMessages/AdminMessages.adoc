@@ -7,7 +7,7 @@ endif::[]
 
 [[admin-messages-heartbeat]]
 === Heartbeat (35=0)
-During periods of inactivity, each party should send heartbeat messages to monitor the status of the communication. 
+During periods of inactivity, each party should send heartbeat messages to monitor the status of the communication.
 
 [cols="25,25,25,25"]
 |===
@@ -15,12 +15,12 @@ During periods of inactivity, each party should send heartbeat messages to monit
 
 | Component | <<common-components-std-header>> | Y | MsgType = 0
 
-| 112 | TestReqID | C | Conditionally required when the heartbeat is the result of a TestRequest message, identifier included in TestRequest message 
+| 112 | TestReqID | C | Conditionally required when the heartbeat is the result of a TestRequest message, identifier included in TestRequest message
 to be returned in resulting Heartbeat.
 
 Most FIX clients will utilize a timestamp as this identifier.
 
-| Component | <<common-components-std-trailer>> | Y | 
+| Component | <<common-components-std-trailer>> | Y |
 
 |===
 
@@ -31,7 +31,7 @@ Most FIX clients will utilize a timestamp as this identifier.
 |===
 | Tag | Field Name | Req’d | Comments
 
-| Component | <<common-components-std-header>> | Y | MsgType = 0
+| Component | <<common-components-std-header>> | Y | MsgType = A
 
 | 98 | EncryptMethod | Y | (Always sent unencrypted)
 
@@ -43,7 +43,7 @@ Most FIX clients will utilize a timestamp as this identifier.
 
 9 - FIX50SP2
 
-| Component | <<common-components-std-trailer>> | Y | 
+| Component | <<common-components-std-trailer>> | Y |
 |===
 
 [[admin-messages-logout]]
@@ -55,7 +55,7 @@ Most FIX clients will utilize a timestamp as this identifier.
 
 | Component | <<common-components-std-header>> | Y | MsgType = 5
 
-| Component | <<common-components-std-trailer>> | Y | 
+| Component | <<common-components-std-trailer>> | Y |
 |===
 
 [[admin-messages-test-request]]
@@ -69,7 +69,7 @@ Most FIX clients will utilize a timestamp as this identifier.
 
 | 112 | TestReqID | Y | Identifier included in Test Request message to be returned in resulting Heartbeat.
 
-| Component | <<common-components-std-trailer>> | Y | 
+| Component | <<common-components-std-trailer>> | Y |
 |===
 
 [[admin-messages-resend-request]]
@@ -85,7 +85,7 @@ Most FIX clients will utilize a timestamp as this identifier.
 
 | 16 | EndSeqNo | Y | Message sequence number of the last message in range to be resent.
 
-| Component | <<common-components-std-trailer>> | Y | 
+| Component | <<common-components-std-trailer>> | Y |
 |===
 
 [[admin-messages-reject]]
@@ -110,7 +110,7 @@ It is included only if a specific tag is the reason for the rejection.
 
 * 11 - Invalid MsgType
 
-| Component | <<common-components-std-trailer>> | Y | 
+| Component | <<common-components-std-trailer>> | Y |
 |===
 
 
@@ -125,5 +125,5 @@ It is included only if a specific tag is the reason for the rejection.
 
 | 36 | NewSeqNo | Y | New sequence number.
 
-| Component | <<common-components-std-trailer>> | Y | 
+| Component | <<common-components-std-trailer>> | Y |
 |===

@@ -18,7 +18,7 @@ Support subscriptions to phase changes reported per security using SecurityStatu
 
 | 324 | SecurityStatusReqID | Y | Unique request ID used to request a snapshot, subscribe to updates, or unsubscribe from a previous subscription that used the same ID
 
-| => Component | <<common-components-instrument>> | Y | 
+| Component | <<common-components-instrument>> | Y |
 
 | 15 | Currency | C | For non-FX instruments, identifies the currency used for price. The absence of this field is interpreted as the default for the security.
 
@@ -31,16 +31,16 @@ Required when SecurityIDSource = ISIN in the Instrument component.
 * 0 - Snapshot
 * 1 - Snapshot + Updates (Subscribe)
 * 2 - Disable previous Snapshot + Update Request (Unsubscribe)
- 
-| Component | <<common-components-std-trailer>> | Y | 
+
+| Component | <<common-components-std-trailer>> | Y |
 |===
 
 [[general-application-msg-sec-sts-resp]]
 === SecurityStatus response (35=f)
 
-The SecurityStatusRequest and SecurityStatus messages are both expected to be sent in the context of a specific indicated listing. 
-Changes to phase occurs across the entire venue. In any case, the phase will always be reported by listing. 
-This means if a phase change happens across the venue, a separate SecurityStatus message is sent for every listing on that venue 
+The SecurityStatusRequest and SecurityStatus messages are both expected to be sent in the context of a specific indicated listing.
+Changes to phase occurs across the entire venue. In any case, the phase will always be reported by listing.
+This means if a phase change happens across the venue, a separate SecurityStatus message is sent for every listing on that venue
 (but, of course, only for the client-subscribed listings).
 
 Auction phases are reported through the same workflow. When an auction's call sub-phase begins, the simulator reports SecurityTradingStatus (326) = 3 (Resume) together with the TradingSessionSubID (625) of the auction variant — 2 for an opening auction (PreOpen), 4 for a closing auction (PreClose) or 6 for an intraday auction (Auction). When the auction's uncrossing sub-phase begins, it reports SecurityTradingStatus (326) = 2 (Trading Halt) with the same TradingSessionSubID. The phase scheduled to follow the auction is then reported as usual.
@@ -53,13 +53,13 @@ A <<general-quoting-listings,Quoting listing>> has no market phases: a SecurityS
 |===
 | Tag | Field Name | Req’d | Comments
 
-| Component | <<common-components-std-header>> | Y | MsgType = e
+| Component | <<common-components-std-header>> | Y | MsgType = f
 
 | 324 | SecurityStatusReqID | N | ID of request that triggered this response
 
-| => Component | <<common-components-instrument>> | Y | 
+| Component | <<common-components-instrument>> | Y |
 
-| 15 | Currency | C | For non-FX instruments, identifies the currency used for price. 
+| 15 | Currency | C | For non-FX instruments, identifies the currency used for price.
 The absence of this field is interpreted as the default for the security.
 
 For FX instruments, identifies the currency used for quantity.
@@ -83,8 +83,8 @@ Required when SecurityIDSource = ISIN in the Instrument component.
 
 * 2 - Trading Halt - reported at the start of an auction's uncrossing sub-phase, while the active phase is halted, and during the Closed phase
 * 3 - Resume - reported at the start of an auction's call sub-phase, during normal Open trading, and during the TradeAtLast phase
- 
-| Component | <<common-components-std-trailer>> | Y | 
+
+| Component | <<common-components-std-trailer>> | Y |
 |===
 
 [[general-application-msg-bus-msg-rej]]
@@ -110,6 +110,6 @@ indicating the rejection details in Text and BusinessRejectReason tags, and cons
 * 2 - Uknown Security
 
 | 58 | Text | N | Free text message describing the reason for the rejection
- 
-| Component | <<common-components-std-trailer>> | Y | 
+
+| Component | <<common-components-std-trailer>> | Y |
 |===

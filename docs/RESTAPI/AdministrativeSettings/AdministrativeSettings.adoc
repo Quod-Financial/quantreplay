@@ -16,7 +16,7 @@ Manage general settings across all market simulator instances.
 
 | key | Text | Unique primary key
 | value	| Text | Value of setting
-|=== 
+|===
 
 A list of settings, currently defined in the Market Simulator backend:
 
@@ -25,12 +25,12 @@ A list of settings, currently defined in the Market Simulator backend:
 | Setting | Key | Meaning
 
 | System Display Name| DisplayName	| The name of the site for display purposes
-| Price Seed Values Database Connection	| SeedPriceDatabaseConnection	| Connection string to a PostgreSQL database to synchronize price seeds 
+| Price Seed Values Database Connection	| SeedPriceDatabaseConnection	| Connection string to a PostgreSQL database to synchronize price seeds
 | Price Seed Values Last Update	| SeedPricesLastUpdated	| Last time when price seeds were synchronised
 
-|=== 
+|===
 
-Market Simulator REST backend allows a user to retrieve general settings and update them. 
+Market Simulator REST backend allows a user to retrieve general settings and update them.
 There is no possibility to create a new setting or drop an existing one via the REST API.
 
 [[adminsets-general-get]]
@@ -135,7 +135,7 @@ Content-Length: XXX
 }
 ----
 
-NOTE: *SeedPricesLastUpdated* is considered as read-only to a user. 
+NOTE: *SeedPricesLastUpdated* is considered as read-only to a user.
 It can be updated by the MarketSimulator BE itself only, and will be ignored if included in the settings update request.
 
 
@@ -172,7 +172,7 @@ For reference: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
 | persistenceEnabled	| Boolean	| Whether a matching engine persisted state functionality should be enabled
 | persistenceFilePath	| Text	| A file path to the persistence file where matching engine state should be stored/recovered
 | phases | Array | Scheduled phase changes
-|=== 
+|===
 
 _Phases Sub-List_
 
@@ -200,7 +200,7 @@ The value indicates the range after and before that a random end time will be ch
 For example, a value of 5 indicates that a random end time will be chosen between 5 minutes before and 5 minutes after the specified endTime.
 The range is never considered before the phase's startTime; see <<general-mktphs-auction,Auction Phase>>.
 | allowCancels	| Boolean	| Whether or not to allow cancel of orders (this setting is only used during a Halt phase).
-|=== 
+|===
 
 [[adminsets-venues-get-single]]
 ==== Get Single Venue
@@ -606,7 +606,7 @@ Used only for passive orders if randomAggQtyMaximum and/or randomAggAmtMaximum h
 | randomPriceExcludeCurrentListing	| Boolean	| Indicates if the order book of the listing itself is excluded from the aggregation of its random price sources (false by default)
 | enabled	| Boolean	| Indicates if the listing is enabled and should be used by the Market Simulator
 
-|=== 
+|===
 
 [[adminsets-listings-pricetickranges]]
 ==== Price Tick Ranges Sub-List
@@ -677,7 +677,7 @@ Request a single market simulator listing entity via `id`.
 _Resource URI_
 
 ----
-GET /api/listings/{id} 
+GET /api/listings/{id}
 ----
 
 Request a single market simulator listing entity via `symbol`.
@@ -1255,7 +1255,7 @@ _Resource Properties_
 | repeat	| Boolean	| Whether to start reading from the beginning of the datasource when the end is reached (supported only for files and databases)
 | textDelimiter	| Char	| Delimiter used to separate values ("," by default if not specified) (supported only for CSV format)
 | textHeaderRow	| Integer	| 1-based row index of where header row is located (0 indicates no header row) (supported only for CSV format)
-| textDataRow	| Integer	| 1-based row index of where the first row of data is located. 
+| textDataRow	| Integer	| 1-based row index of where the first row of data is located.
 Cannot be 0, and must be greater than `textHeaderRow`, if present (supported only for CSV format)
 | tableName	| Text	| Name of table (supported only for databases)
 | maxDepthLevels	| Integer	a| Maximum depth levels to read from the datasource. 0 or unspecified indicates to read all levels. For FIX Format, this value is used in tag MarketDepth (264) of each market data subscription, unless randomPriceOnly is set (the subscription then requests the top of the book only) or another enabled datasource subscribing to the same symbol over the same session requests more levels (see <<general-datasource-formatconfig-fix,FIX Market Data Feed>>).
@@ -1272,7 +1272,7 @@ see <<adminsets-data-colmapping>>
 *   When `false` (the default), orders are derived from the datasource and it can also be used as a random order price source.
 *   When `true`, no orders are derived from it, and it is available only as a random order price source
 
-|=== 
+|===
 
 [[adminsets-data-colmapping]]
 ==== Column Mapping Sub-List
@@ -1298,20 +1298,20 @@ when no order is derived from the datasource (required, string)
 
 | columnFrom	| Enum	a| Internal simulator field for mapping data. Supported values (part 2, continued from previous page):
 
-Any bid or ask level missing a price or quantity value is considered to be empty and removed from the state of the matching engine. 
+Any bid or ask level missing a price or quantity value is considered to be empty and removed from the state of the matching engine.
 If the party value for a bid or ask level is missing, a default value of “CP#” is used, where # is the index for each level (e.g. level 1 would use CP1, etc).
 
-If the datasource contains several levels, a 1-based level index must be appended to each of column names BidParty, BidQuantity, BidPrice, AskPrice, AskQuantity, AskParty. 
+If the datasource contains several levels, a 1-based level index must be appended to each of column names BidParty, BidQuantity, BidPrice, AskPrice, AskQuantity, AskParty.
 For example, BidParty1, BidParty2 etc.
 
-The # character can also be used with these fields to indicate reading from whatever index levels are specified in the file or database itself. 
+The # character can also be used with these fields to indicate reading from whatever index levels are specified in the file or database itself.
 For example, BidParty#, BidQuantity# etc.
 | columnTo	| Text	| External datasource column name for mapping data.
 
-If the datasource contains several levels, the # character can be used as a placeholder for the level number. 
+If the datasource contains several levels, the # character can be used as a placeholder for the level number.
 For instance, `bidparty#` instead of `bidparty1`, `bidparty2`, etc.
 
-In the case of CSV format, a 1-based column number can be indicated to specify the position of columns instead of the name of columns. 
+In the case of CSV format, a 1-based column number can be indicated to specify the position of columns instead of the name of columns.
 To use this method, `textHeaderRow`  for the datasource must be 0.
 
 |===

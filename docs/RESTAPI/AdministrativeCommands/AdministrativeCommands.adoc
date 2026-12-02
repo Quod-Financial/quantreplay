@@ -821,9 +821,9 @@ _Request Properties_
 
 | allowCancels | Boolean a| Defines whether order cancellation by OrderCancelRequest (35=F) is allowed during the Open Halted phase. Used only when halting current market phase.
 
-* `true` - OrderCancelRequest (35=F) can be processed. 
+* `true` - OrderCancelRequest (35=F) can be processed.
 If the order is cancelled, the market simulator's response is ExecutionReport (35=8), in which OrdStatus is Canceled (39=4).
-* `false` - OrderCancelRequest (35=F) will be rejected - orders cannot be cancelled. 
+* `false` - OrderCancelRequest (35=F) will be rejected - orders cannot be cancelled.
 The market simulator's response is OrderCancelReject (35=9), in which OrdStatus is Rejected (39=8).
 |===
 

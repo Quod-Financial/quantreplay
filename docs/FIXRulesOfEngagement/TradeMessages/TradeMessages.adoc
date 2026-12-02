@@ -39,9 +39,9 @@ endif::[]
 * 5 - SellShort
 * 6 - SellShortExempt
 
-| => Component | <<common-components-instrument>> | Y | 
+| Component | <<common-components-instrument>> | Y |
 
-| 15 | Currency | C | For non-FX instruments, identifies currency used for price. 
+| 15 | Currency | C | For non-FX instruments, identifies currency used for price.
 Absence of this field is interpreted as the default for the security.
 
 For FX instruments, identifies currency used for quantity.
@@ -58,18 +58,18 @@ Required when SecurityIDSource = ISIN in the Instrument component.
 * 4 - Fill Or Kill
 * 6 - Good Till Date
 
-| 432 | ExpireDate | C | Date of order expiration (last day the order can trade), always expressed in terms of the local market date. 
+| 432 | ExpireDate | C | Date of order expiration (last day the order can trade), always expressed in terms of the local market date.
 Conditionally required if TimeInForce (59) = GTD and ExpireTime (126) is not specified.
 
-| 126 | ExpireTime | C | Time/Date of order expiration (always expressed in UTC). 
+| 126 | ExpireTime | C | Time/Date of order expiration (always expressed in UTC).
 Conditionally required if TimeInForce (59) = GTD and ExpireDate (432) is not specified.
 
-| Component | <<common-components-parties>> | N | 
+| Component | <<common-components-parties>> | N |
 
-| 1688 | ShortSellExemption Reason | N | Indicates the reason a short sale order is exempted from applicable regulation.
-Any integer value is accepted only when Side (54) = SellShortExempt
+| 1688 | ShortSaleExemptionReason | N | Indicates the reason a short sale order is exempted from applicable regulation.
+Any integer value is accepted. Ignored unless Side (54) = SellShortExempt.
 
-| Component | <<common-components-std-trailer>> | Y | 
+| Component | <<common-components-std-trailer>> | Y |
 |===
 
 [[trading-msg-exreport]]
@@ -88,7 +88,7 @@ Any integer value is accepted only when Side (54) = SellShortExempt
 
 | 41 | OrigClOrdID | N | Conditionally required for response to a Cancel or Cancel/Replace request.
 
-| 17 | ExecID | Y | Unique identifier of execution message. 
+| 17 | ExecID | Y | Unique identifier of execution message.
 ExecutionReport ExecID values are unique per listing per order.
 (Format:OrderID-Counter)
 
@@ -139,9 +139,9 @@ ExecutionReport ExecID values are unique per listing per order.
 * 5 - SellShort
 * 6 - SellShortExempt
 
-| => Component | <<common-components-instrument>> | Y | 
+| Component | <<common-components-instrument>> | Y |
 
-| 15 | Currency | C | For non-FX instruments, identifies currency used for price. 
+| 15 | Currency | C | For non-FX instruments, identifies currency used for price.
 Absence of this field is interpreted as the default for the security.
 
 For FX instruments, identifies currency used for quantity.
@@ -154,12 +154,12 @@ Required when SecurityIDSource = ISIN in the Instrument component.
 
 | 14 | CumQty | Y | Currently executed quantity for chain of orders.
 
-| Component | <<common-components-parties>> | N | 
+| Component | <<common-components-parties>> | N |
 
-| 1688 | ShortSellExemptionReason | N | Indicates the reason a short sale order is exempted from applicable regulation.
-The exact value is reported as specified in NewOrderSingle/OrderCancelReplaceRequest in ShortSellExemptionReason (1688) for orders with Side (54) = SellShortExempt.
+| 1688 | ShortSaleExemptionReason | N | Indicates the reason a short sale order is exempted from applicable regulation.
+Reported as specified in the NewOrderSingle or OrderCancelReplaceRequest, for orders with Side (54) = SellShortExempt.
 
-| Component | <<common-components-std-trailer>> | Y | 
+| Component | <<common-components-std-trailer>> | Y |
 |===
 
 
@@ -203,9 +203,9 @@ A value other than the type of the resting order changes the order type, see <<m
 * 5 - SellShort
 * 6 - SellShortExempt
 
-| => Component | <<common-components-instrument>> | Y | 
+| Component | <<common-components-instrument>> | Y |
 
-| 15 | Currency | C | For non-FX instruments, identifies currency used for price. 
+| 15 | Currency | C | For non-FX instruments, identifies currency used for price.
 Absence of this field is interpreted as the default for the security.
 
 For FX instruments, identifies currency used for quantity.
@@ -236,12 +236,12 @@ Conditionally required if TimeInForce (59) = GTD and ExpireTime (126) is not spe
 | 126 | ExpireTime | C | Time/Date of order expiration (always expressed in UTC).
 Conditionally required if TimeInForce (59) = GTD and ExpireDate (432) is not specified.
 
-| Component | <<common-components-parties>> | N | 
+| Component | <<common-components-parties>> | N |
 
-| 1688 | ShortSellExemptionReason | N | Indicates the reason a short sale order is exempted from applicable regulation.
-Any integer value is accepted only when Side (54) = SellShortExempt.
+| 1688 | ShortSaleExemptionReason | N | Indicates the reason a short sale order is exempted from applicable regulation.
+Any integer value is accepted. Ignored unless Side (54) = SellShortExempt.
 
-| Component | <<common-components-std-trailer>> | Y | 
+| Component | <<common-components-std-trailer>> | Y |
 |===
 
 
@@ -268,9 +268,9 @@ Any integer value is accepted only when Side (54) = SellShortExempt.
 * 5 - SellShort
 * 6 - SellShortExempt
 
-| => Component | <<common-components-instrument>> | Y | 
+| Component | <<common-components-instrument>> | Y |
 
-| 15 | Currency | C | For non-FX instruments, identifies currency used for price. 
+| 15 | Currency | C | For non-FX instruments, identifies currency used for price.
 Absence of this field is interpreted as the default for the security.
 
 For FX instruments, identifies currency used for quantity.
@@ -279,9 +279,9 @@ Required when SecurityIDSource = ISIN in the Instrument component.
 
 | 60 | TransactTime | Y | Time this order request was initiated/released.
 
-| Component | <<common-components-parties>> | N | 
+| Component | <<common-components-parties>> | N |
 
-| Component | <<common-components-std-trailer>> | Y | 
+| Component | <<common-components-std-trailer>> | Y |
 |===
 
 
@@ -318,7 +318,7 @@ Required when SecurityIDSource = ISIN in the Instrument component.
 
 | 58 | Text | N | Free format text string.
 
-| Component | <<common-components-std-trailer>> | Y | 
+| Component | <<common-components-std-trailer>> | Y |
 |===
 
 

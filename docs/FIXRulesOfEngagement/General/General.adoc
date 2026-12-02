@@ -8,13 +8,13 @@ endif::[]
 [[general-message-format]]
 === Message Format
 
-FIX messages are constructed by stringing together field identifiers (called tags) and values. 
-Each pair is separated by a special character (ASCII code 0x01). 
+FIX messages are constructed by stringing together field identifiers (called tags) and values.
+Each pair is separated by a special character (ASCII code 0x01).
 The messages are communicated in a string format.
 
-The FIX protocol is a series of message standards or definitions. 
-Each message within the FIX protocol is comprised of required, optional and conditionally required fields. 
-Conditionally required fields are those fields that are required if another field in the messages needs further information. 
+The FIX protocol is a series of message standards or definitions.
+Each message within the FIX protocol is comprised of required, optional and conditionally required fields.
+Conditionally required fields are those fields that are required if another field in the messages needs further information.
 For example, options orders require fields to hold put/call codes and limit orders require fields to hold prices.
 
 Each field is composed of 4 parts:
@@ -24,15 +24,15 @@ Each field is composed of 4 parts:
 3. Field Value
 4. Field Delimiter
 
-Each field uses a “<tag>=<value><delimiter>” format. 
-The <tag> attribute represents the field identifier, which is the tag number. 
-The <value> attribute represents the field content or data. 
-The <delimiter> attribute is used to signal the end of the field. 
-For example, the first field in every FIX message is the BeginString field which would be constructed as 
-“8=FIX4.2” where “8” is the tag number representing the BeginString field and “FIX.4.2” is the BeginString field value.
+Each field uses a “<tag>=<value><delimiter>” format.
+The <tag> attribute represents the field identifier, which is the tag number.
+The <value> attribute represents the field content or data.
+The <delimiter> attribute is used to signal the end of the field.
+For example, the first field in every FIX message is the BeginString field which would be constructed as
+“8=FIXT.1.1” where “8” is the tag number representing the BeginString field and “FIXT.1.1” is the BeginString field value.
 
-Every FIX message is composed of the message header, message body and message trailer. 
-All messages must have a header and a trailer. 
+Every FIX message is composed of the message header, message body and message trailer.
+All messages must have a header and a trailer.
 Most messages have a body.
 
 A FIX session is identified by a unique FIX Parties pair in the FIX Message Header:
@@ -42,11 +42,11 @@ SenderCompID (Tag 49) + TargerCompID (Tag 56)
 [[general-time-priority]]
 === Time Priority
 
-New resting orders will be entered into the order queue by time priority (first in, first to match) within the range of orders at the same price as each other. 
-Amended orders will lose time priority if the price is amended to any new value, moving to the end of the queue for the range of orders at the new price. 
-Amended orders will also lose time priority if the quantity is amended to a larger value, moving to the end of the queue for the range of orders at the same existing price. 
+New resting orders will be entered into the order queue by time priority (first in, first to match) within the range of orders at the same price as each other.
+Amended orders will lose time priority if the price is amended to any new value, moving to the end of the queue for the range of orders at the new price.
+Amended orders will also lose time priority if the quantity is amended to a larger value, moving to the end of the queue for the range of orders at the same existing price.
 Amended orders will also lose time priority if the order type is amended, as if they had just been submitted.
-Orders that are not amended for price or order type, but amended to a smaller quantity or for any other value of the order will not lose time priority, 
+Orders that are not amended for price or order type, but amended to a smaller quantity or for any other value of the order will not lose time priority,
 maintaining its current position in the queue.
 
 
@@ -56,23 +56,23 @@ maintaining its current position in the queue.
 On termination of a session, either through connection disconnect or session log out:
 
 * All active market data subscriptions are automatically terminated, and require new subscriptions on subsequent successful login.
-* If CancelOrdersOnDisconnect is True on the venue, all active orders from a given session are automatically canceled, and on subsequent successful login 
-the new session will receive execution report messages for cancelled orders. 
+* If the venue setting `cancelOnDisconnect` is true, all resting orders of the session with TimeInForce (59) = Day are automatically canceled, and on subsequent successful login
+the new session will receive execution report messages for cancelled orders.
 Otherwise all resting orders will remain active even on session disconnect.
 
 [[general-instrument-resolution]]
 === Instrument Resolution
 
-The simulator allows clients to specify the listing in their requests using a security identifier or a symbol and a set of additional identification fields. 
-The system uses several algorithms to find the correct listing for a client request. 
-The simulator offers several algorithms for a listing resolution. 
-The concrete algorithm is chosen based on a specified set of instrument identification attributes. 
+The simulator allows clients to specify the listing in their requests using a security identifier or a symbol and a set of additional identification fields.
+The system uses several algorithms to find the correct listing for a client request.
+The simulator offers several algorithms for a listing resolution.
+The concrete algorithm is chosen based on a specified set of instrument identification attributes.
 The system rejects a request when an algorithm for listing resolution cannot be determined based on a given instrument attribute.
 
-All algorithms search for a listing with attributes equal to those specified in the instrument. 
-Each algorithm also checks for a proper listing party by matching the listing's PartyID and PartyRole values with all groups specified in the request in Parties list. 
-If any listing attribute differs from the one specified in a request, the listing no longer participates in the resolution process. 
-The system rejects requests with an appropriate reject message when resolving a single unique listing is impossible. 
+All algorithms search for a listing with attributes equal to those specified in the instrument.
+Each algorithm also checks for a proper listing party by matching the listing's PartyID and PartyRole values with all groups specified in the request in Parties list.
+If any listing attribute differs from the one specified in a request, the listing no longer participates in the resolution process.
+The system rejects requests with an appropriate reject message when resolving a single unique listing is impossible.
 The reject message type depends on the request message type.
 
 The list of algorithms for the listing resolution supported by the Market Simulator:
@@ -91,7 +91,7 @@ The list of algorithms for the listing resolution supported by the Market Simula
 * SecurityExchange (207)
 * Currency (15)
 * Party Group
-| Lookup by ISIN | 1 a| SecurityIDSource (22) = ISIN a| * SecurityID (48) 
+| Lookup by ISIN | 1 a| SecurityIDSource (22) = ISIN a| * SecurityID (48)
 * SecurityType (167)
 * SecurityExchange (207)
 * Currency (15) a| * Symbol (55)

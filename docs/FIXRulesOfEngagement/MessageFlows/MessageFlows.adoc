@@ -11,8 +11,8 @@ endif::[]
 [[message-flows-mkt-data-request]]
 ==== Market Data Request
 
-To subscribe to a market data stream, unsubscribe from a previously-subscribed market data stream or retrieve the actual market data state (snapshot) 
-a client shall send the *MarketDataRequest* message. 
+To subscribe to a market data stream, unsubscribe from a previously-subscribed market data stream or retrieve the actual market data state (snapshot)
+a client shall send the *MarketDataRequest* message.
 Depending on *SubscriptionRequestType* value, the market simulator:
 
 * creates a new subscription and starts requested market data streaming;
@@ -24,28 +24,28 @@ Market data updates are sent for each visible market data change.
 A change is visible to a subscription only if it affects at least one of the entry types requested in the subscription;
 a change affecting only entry types that were not requested produces no message, in either streaming format.
 
-The format of a market data being streamed can be configured by a client in the *MDUpdateType* tag in the *MarketDataRequest* with 
+The format of a market data being streamed can be configured by a client in the *MDUpdateType* tag in the *MarketDataRequest* with
 *SubscriptionRequestType=Subscribe*, which allows to:
 
 * stream the data in the form of incremental updates applied to the initially reported full state;
 * stream the data in the form of full market data snapshots.
 
-Active market data subscriptions are *automatically cancelled* by the simulator on client disconnection. 
-The market data incremental streaming messages flow between the client application and the simulator: 
+Active market data subscriptions are *automatically cancelled* by the simulator on client disconnection.
+The market data incremental streaming messages flow between the client application and the simulator:
 
 image::02MktDataStreamingMsg.png[width = 600, height=300]
 
 The market data full snapshot streaming messages flow between the client application and the simulator:
 
-image::01MktDataIncrementalMsg.png[width = 600, height=300] 
+image::01MktDataIncrementalMsg.png[width = 600, height=300]
 
 The market data snapshot request-response messages flow between the client application and the simulator:
 
 image::03MktDataSnapReqRsp.png[width = 600, height=300]
 
-The simulator can reject the Market Data Request message issued by a client due to different circumstances. 
-In case session-level rules violation occurs, the Market Data Request message is rejected by the *Reject* message with the reject reason indicated in the *Text* tag. 
-For application-level rules violation, the *MarketDataRequestReject* message is used to report the rejection to a client, with an optional *MDReqRejReason* and 
+The simulator can reject the Market Data Request message issued by a client due to different circumstances.
+In case session-level rules violation occurs, the Market Data Request message is rejected by the *Reject* message with the reject reason indicated in the *Text* tag.
+For application-level rules violation, the *MarketDataRequestReject* message is used to report the rejection to a client, with an optional *MDReqRejReason* and
 *Text* specifying the details:
 
 image::04MktDataReqRct.png[width = 600, height=300]
@@ -120,14 +120,14 @@ When several conditions apply, the first one listed is reported.
 [[message-flows-trd-msg-new-odr]]
 ==== New Order Single
 
-To create a new order a client shall issue the *NewOrderSingle* message, which should contain new order properties. 
-The simulator responds with an *ExecutionReport* message indicating that an order for a requested listing is created and is ready to be executed. 
+To create a new order a client shall issue the *NewOrderSingle* message, which should contain new order properties.
+The simulator responds with an *ExecutionReport* message indicating that an order for a requested listing is created and is ready to be executed.
 Each successfully created new order is acknowledged with an ExecutionReport containing *ExecType=New* and *OrdStatus=New*:
 
 image::05MktDataNewOrderSgl.png[width = 600, height=300]
 
-A NewOrderSingle message can be rejected by the simulator. 
-An application-level reject is always issued in the form of an *ExecutionReport* message with *ExecType=Rejected*, *OrdStatus=Rejected*, 
+A NewOrderSingle message can be rejected by the simulator.
+An application-level reject is always issued in the form of an *ExecutionReport* message with *ExecType=Rejected*, *OrdStatus=Rejected*,
 and a *Text* field specifying the reason for a new order rejection:
 
 image::06MktDataNewOrderRct.png[width = 600, height=300]
@@ -150,21 +150,21 @@ NewOrderSingle message rejection reasons are listed in the table below:
 
 | OrderQty (38) is missing in NewOrderSingle request | – | ‘order quantity missing’
 
-| Value in Price (44) is not a multiple of the price tick that the requested listing has for the price range containing that value | – | ‘order price tick constraint is violated’
+| Value in Price (44) is not a multiple of the price tick that the requested listing has for the price range containing that value | – | ‘order price tick constraint violated’
 
-| Value in OrderQty (38) is not a multiple of the requested listing’s quantity multiple | – | ‘order quantity multiple constraint is violated’
+| Value in OrderQty (38) is not a multiple of the requested listing’s quantity multiple | – | ‘order quantity multiple constraint violated’
 
-| Value in OrderQty (38) is less than the requested listing’s quantity minimum | – | ‘minimal order quantity constraint is violated’
+| Value in OrderQty (38) is less than the requested listing’s quantity minimum | – | ‘minimal order quantity constraint violated’
 
-| Value in OrderQty (38) is greater than the requested listing’s quantity maximum | – | ‘maximal order quantity constraint is violated’
+| Value in OrderQty (38) is greater than the requested listing’s quantity maximum | – | ‘maximal order quantity constraint violated’
 
-| Both ExpireDate (432) and ExpireTime (126) are missing for a GoodTillCancel order | Reported only for orders with TimeInForce=GoodTillCancel
+| Both ExpireDate (432) and ExpireTime (126) are missing for a GoodTillDate order | Reported only for orders with TimeInForce=GoodTillDate
 | ‘neither expire date nor expire time specified’
 
-| Both ExpireDate (432) and ExpireTime (126) are specified for a GoodTillCancel order | Reported only for orders with TimeInForce=GoodTillCancel | 
+| Both ExpireDate (432) and ExpireTime (126) are specified for a GoodTillDate order | Reported only for orders with TimeInForce=GoodTillDate |
 ‘both expire date and expire time specified’
 
-| A new GoodTillCancel order is already expired as per the specified ExpireDate (432) or ExpireTime (126) | Reported only for orders with TimeInForce=GoodTillCancel | 
+| A new GoodTillDate order is already expired as per the specified ExpireDate (432) or ExpireTime (126) | Reported only for orders with TimeInForce=GoodTillDate |
 ‘order already expired’
 
 a| The venue is in the Open or the TradeAtLast halted phase.
@@ -217,10 +217,10 @@ OrdType=Market or TimeInForce=ImmediateOrCancel or TimeInForce=FillOrKill | ‘n
 [[message-flows-trd-msg-exe-rpt]]
 ==== Execution Report
 
-Once a NewOrderSingle message is accepted and acknowledged by the simulator, an order can be traded. 
-Each trade event is reported by the *ExecutionReport* message with *ExecType=Trade*. 
-The order status is changed to *OrdStatus=PartiallyFilled* if there is volume left for being executed, 
-otherwise order status is changed to *OrdStatus=Filled* and the order is terminated. 
+Once a NewOrderSingle message is accepted and acknowledged by the simulator, an order can be traded.
+Each trade event is reported by the *ExecutionReport* message with *ExecType=Trade*.
+The order status is changed to *OrdStatus=PartiallyFilled* if there is volume left for being executed,
+otherwise order status is changed to *OrdStatus=Filled* and the order is terminated.
 The diagram below illustrates the basic message flow for the order lifetime between a client and the simulator:
 
 image::07MktDataExeRpt.png[width = 600, height=300]
@@ -231,7 +231,7 @@ with the *Text* field specifying the cancellation reason:
 
 image::08MktDataCancel.png[width = 600, height=300]
 
-The simulator automatically cancels expired orders with *TimeInForce=Day* and *TimeInForce=GoodTillDate*. 
+The simulator automatically cancels expired orders with *TimeInForce=Day* and *TimeInForce=GoodTillDate*.
 The cancellation is reported to a client in the form of an ExecutionReport message with *ExecType=Cancelled* and *OrdStatus=Cancelled*:
 
 image::09MktDataPartialCancel.png[width = 600, height=300]
@@ -241,7 +241,7 @@ The orders left in the TradeAtLast queues are cancelled and reported the same wa
 [[message-flows-trd-msg-odr-cl-rep-req]]
 ==== Order Cancel Replace Request
 
-A client may issue an *OrderCancelReplaceRequest* to modify his active order. 
+A client may issue an *OrderCancelReplaceRequest* to modify his active order.
 A successful modification is reported by an ExecutionReport message with *ExecType=Replaced* and *OrdStatus=Replaced*, as shown in the diagram:
 
 image::10MktDataOrderReplace.png[width = 600, height=300]
@@ -259,9 +259,9 @@ The order rests at its new price, behind the orders already resting at that pric
 
 An order cannot be amended to Market during the TradeAtLast phase.
 
-An OrderCancelReplaceRequest message can be rejected by the simulator. 
-An application-level reject is always issued in the form of an *OrderCancelReject* message with *CxlRejResponseTo=OrderCancelReplaceRequest* 
-and a Text field specifying the reason for a modification rejection. 
+An OrderCancelReplaceRequest message can be rejected by the simulator.
+An application-level reject is always issued in the form of an *OrderCancelReject* message with *CxlRejResponseTo=OrderCancelReplaceRequest*
+and a Text field specifying the reason for a modification rejection.
 The rejects 'invalid quantity', 'time in force can not be changed', 'time in force is not allowed', 'time in force missing', 'immediate-or-cancel and fill-or-kill orders are not accepted during an auction' and 'only limit orders are accepted during the trade-at-last phase' are issued for an order that was found and carry its current *OrdStatus*; every other reject carries *OrdStatus=Rejected*.
 An order is not modified if OrderCancelReplaceRequest is rejected.
 
@@ -293,28 +293,28 @@ Order is terminated (e.g. filled or cancelled)
 
 | An amend that changes a resting market order to Limit specifies TimeInForce=ImmediateOrCancel or TimeInForce=FillOrKill | Reported during an auction call sub-phase, as for a new limit order | ‘immediate-or-cancel and fill-or-kill orders are not accepted during an auction’
 
-| Price (44) is missing in NewOrderSingle request | Reported when an order with OrdType=Limit is specified without a price | 
+| Price (44) is missing in OrderCancelReplaceRequest | Reported when an amend with OrdType=Limit is specified without a price |
 ‘order price missing’
 
 | Price (44) is specified in OrderCancelReplaceRequest | Reported when an amend with OrdType=Market is specified with a price | ‘order price is not allowed’
 
-| OrderQty (38) is missing in NewOrderSingle request | – | ‘order quantity missing’
+| OrderQty (38) is missing in OrderCancelReplaceRequest | – | ‘order quantity missing’
 
-| Value in Price (44) is not a multiple of the price tick that the requested listing has for the price range containing that value | – | ‘order price tick constraint is violated’
+| Value in Price (44) is not a multiple of the price tick that the requested listing has for the price range containing that value | – | ‘order price tick constraint violated’
 
-| Value in OrderQty (38) is not a multiple of the requested listing’s quantity multiple | – | ‘order quantity multiple constraint is violated’
+| Value in OrderQty (38) is not a multiple of the requested listing’s quantity multiple | – | ‘order quantity multiple constraint violated’
 
-| Value in OrderQty (38) is less than the requested listing’s quantity minimum | – | ‘minimal order quantity constraint is violated’
+| Value in OrderQty (38) is less than the requested listing’s quantity minimum | – | ‘minimal order quantity constraint violated’
 
-| Value in OrderQty (38) is greater than the requested listing’s quantity maximum | – | ‘maximal order quantity constraint is violated’
+| Value in OrderQty (38) is greater than the requested listing’s quantity maximum | – | ‘maximal order quantity constraint violated’
 
-| Both ExpireDate (432) and ExpireTime (126) are missing for a GoodTillDate order | Reported only for orders with TimeInForce=GoodTillDate | 
+| Both ExpireDate (432) and ExpireTime (126) are missing for a GoodTillDate order | Reported only for orders with TimeInForce=GoodTillDate |
 ‘neither expire date nor expire time specified’
 
-|  Both ExpireDate (432) and ExpireTime (126) are specified for a GoodTillDate order | Reported only for orders with TimeInForce=GoodTillDate | 
+|  Both ExpireDate (432) and ExpireTime (126) are specified for a GoodTillDate order | Reported only for orders with TimeInForce=GoodTillDate |
 ‘both expire date and expire time specified’
 
-| A GoodTillDate order is already expired as per specified ExpireDate (432) or ExpireTime (126) | 
+| A GoodTillDate order is already expired as per specified ExpireDate (432) or ExpireTime (126) |
 Reported only for orders with TimeInForce=GoodTillDate | ‘order already expired’
 
 a| The venue is in the Open or the TradeAtLast halted phase.
@@ -343,15 +343,15 @@ It means that in the message SecurityStatus (35=f),the tags are:
 [[message-flows-trd-msg-odr-cl-req]]
 ==== Order Cancel Request
 
-A client may issue an *OrderCancelRequest* (35=F) to cancel his active order. 
+A client may issue an *OrderCancelRequest* (35=F) to cancel his active order.
 A successful cancellation is reported by an ExecutionReport message with *ExecType=Cancelled* and *OrdStatus=Cancelled*, as shown in the diagram:
 
 image::12MktDataCancelSuccess.png[width = 600, height=300]
 
-An OrderCancelReplaceRequest message can be rejected by the simulator. 
-An application-level reject is always issued in the form of an *OrderCancelReject* message with *CxlRejResponseTo=OrderCancelRequest*, *OrdStatus=Rejected*, and a *Text* field specifying the reason for a cancellation rejection. 
+An OrderCancelRequest message can be rejected by the simulator.
+An application-level reject is always issued in the form of an *OrderCancelReject* message with *CxlRejResponseTo=OrderCancelRequest*, *OrdStatus=Rejected*, and a *Text* field specifying the reason for a cancellation rejection.
 An order remains active if OrderCancelRequest is rejected.
- 
+
 image::13MktDataCancelReplaceReject.png[width = 600, height=300]
 
 OrderCancelRequest message rejection reasons are listed in the table below:
@@ -388,12 +388,12 @@ It means that in the message SecurityStatus (35=f), the tags are:
 [[message-flows-trd-phase]]
 === Trading Phase and Trading Status Reporting
 
-The Market Simulator allows clients to retrieve trading phase and status updates for a specific security by issuing a *SecurityStatusRequest* message with 
-the *SubscriptionRequestType=Subscribe*. 
-The simulator creates a subscription for a client and starts updates streaming in the form of *SecurityStatus messages*, 
-each defining a currently active trading phase and its status. 
-The subscription is considered to be active until a client sends an unsubscribe request in the form of *SecurityStatusRequest* message with *SubscriptionRequestType=Unsubscribe*. 
-A subscription is automatically cancelled upon client disconnect. 
+The Market Simulator allows clients to retrieve trading phase and status updates for a specific security by issuing a *SecurityStatusRequest* message with
+the *SubscriptionRequestType=Subscribe*.
+The simulator creates a subscription for a client and starts updates streaming in the form of *SecurityStatus messages*,
+each defining a currently active trading phase and its status.
+The subscription is considered to be active until a client sends an unsubscribe request in the form of *SecurityStatusRequest* message with *SubscriptionRequestType=Unsubscribe*.
+A subscription is automatically cancelled upon client disconnect.
 The general trading phase/status reporting message flow is described in a diagram below:
 
 image::14MktDataStsReport.png[width = 600, height=300]
@@ -405,12 +405,12 @@ The TradeAtLast phase, typically scheduled right after a closing auction, is rep
 A <<general-quoting-listings,Quoting listing>> has no market phases. A SecurityStatus for it always carries TradingSessionSubID (625) = 3 (Open) and SecurityTradingStatus (326) = 3 (Resume), and a subscription for it receives no further SecurityStatus messages, since the phase changes and halts of the venue do not apply to it.
 
 A client may also issue a current trading phase/status information only, without the creation of a subscription and further updates streaming.
-In this case, a client shall send a *SecurityStatusRequest* message with *SubscriptionRequestType=Snapshot*. 
-The simulator replies with the *SecurityStatus* message only, as shown in the diagram below: 
+In this case, a client shall send a *SecurityStatusRequest* message with *SubscriptionRequestType=Snapshot*.
+The simulator replies with the *SecurityStatus* message only, as shown in the diagram below:
 
 image::15MktDataStsSnapSht.png[width = 600, height=300]
 
-A SecurityStatusRequest message can be rejected by the simulator. 
+A SecurityStatusRequest message can be rejected by the simulator.
 An application-level reject is always issued in the form of a *BusinessMessageReject* message with *BusinessRejectReason* and *Text* specifying reject details.
 
 image::16MktDataStsReject.png[width = 600, height=300]
@@ -422,12 +422,12 @@ SecurityStatusRequest message application level reject reasons listed in a table
 |===
 | Reason | Condition | BusinessRejectReason (tag 380) value | Text (tag 58) value
 
-| No listing matches listing identification attributes specified in NewOrderSingle | – | Unknown Security (2) | ‘listing not found'
+| No listing matches listing identification attributes specified in SecurityStatusRequest | – | Unknown Security (2) | ‘listing not found'
 
-| Listing identification attributes cannot be used to identify the listing (see Instrument Resolution section) | – | Unknown Security (2) 
+| Listing identification attributes cannot be used to identify the listing (see Instrument Resolution section) | – | Unknown Security (2)
 | ‘listing identification attributes set is malformed’
 
-| SecurityStatusRequest has SecurityStatusReqID (324) value used by another active subscription | SecurityStatusRequest is sent with SubscriptionRequestType=Subscribe 
+| SecurityStatusRequest has SecurityStatusReqID (324) value used by another active subscription | SecurityStatusRequest is sent with SubscriptionRequestType=Subscribe
 | Other (0) | 'security status subscription request id is already in use'
 
 | No active subscription associated with a given SecurityStatusReqID (324) exists | SecurityStatusRequest is sent with SubscriptionRequestType=Unsubscribe
