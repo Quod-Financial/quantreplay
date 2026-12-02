@@ -174,13 +174,16 @@ auto Server::Implementation::setup_handler(
       std::make_unique<data_bridge::DataLayerListingAccessor>(database);
   auto setting_accessor =
       std::make_shared<data_bridge::DataLayerSettingAccessor>(database);
+  auto venue_accessor =
+      std::make_shared<data_bridge::DataLayerVenueAccessor>(database);
 
   auto datasource_controller = std::make_shared<DatasourceController>(
       std::make_unique<data_bridge::DataLayerDatasourceAccessor>(database));
 
   auto listing_controller = std::make_shared<ListingController>(
       std::move(listing_accessor),
-      std::make_unique<data_bridge::DataLayerDatasourceAccessor>(database));
+      std::make_unique<data_bridge::DataLayerDatasourceAccessor>(database),
+      venue_accessor);
 
   auto price_seed_controller = std::make_shared<PriceSeedController>(
       std::make_unique<data_bridge::DataLayerPriceSeedAccessor>(database),
@@ -191,8 +194,6 @@ auto Server::Implementation::setup_handler(
   auto generator_controller = std::make_shared<GeneratorControllerImpl>();
   auto trading_controller = std::make_shared<TradingControllerImpl>();
 
-  auto venue_accessor =
-      std::make_shared<data_bridge::DataLayerVenueAccessor>(database);
   auto venue_controller = std::make_shared<VenueController>(venue_accessor);
 
   auto redirector = std::make_shared<redirect::RedirectionProcessorImpl>(

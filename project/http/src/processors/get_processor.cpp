@@ -1,7 +1,6 @@
 #include "ih/processors/get_processor.hpp"
 
 #include <fmt/format.h>
-#include <httplib.h>
 #include <pistache/http_defs.h>
 #include <pistache/router.h>
 
@@ -14,9 +13,11 @@
 #include <utility>
 #include <vector>
 
+#include "ih/data_bridge/venue_listing_key.hpp"
 #include "ih/endpoint.hpp"
 #include "ih/headers/content_disposition_attachment.hpp"
 #include "ih/marshalling/json/venue.hpp"
+#include "ih/processors/path_parameters.hpp"
 #include "ih/utils/compression.hpp"
 #include "ih/utils/path.hpp"
 #include "ih/utils/response_formatters.hpp"
@@ -68,10 +69,8 @@ auto GetProcessorImpl::get_venues(const Pistache::Rest::Request& request,
 auto GetProcessorImpl::get_data_dictionaries(
     const Pistache::Rest::Request& request,
     Pistache::Http::ResponseWriter response) -> void {
-  const auto venue_id = httplib::detail::decode_url(
-      request.param(":venueId").as<std::string>(), false);
-  const auto session_id = httplib::detail::decode_url(
-      request.param(":sessionId").as<std::string>(), false);
+  const auto venue_id = decode_path_parameter(request, ":venueId");
+  const auto session_id = decode_path_parameter(request, ":sessionId");
   log::info("requested data dictionaries for venue '{}' session '{}'",
             venue_id,
             session_id);
@@ -135,6 +134,26 @@ auto GetProcessorImpl::get_listings(const Pistache::Rest::Request& request,
   log::info("requested all listings");
 
   auto [code, body] = listing_controller_->select_all_listings();
+  respond(request, response, code, body);
+}
+
+auto GetProcessorImpl::get_venue_listing(
+    const Pistache::Rest::Request& request,
+    Pistache::Http::ResponseWriter response) -> void {
+  const auto key = decode_venue_listing_key(request);
+  log::info("requested `{}' listing of `{}' venue", key.symbol, key.venue_id);
+
+  auto [code, body] = listing_controller_->select_venue_listing(key);
+  respond(request, response, code, body);
+}
+
+auto GetProcessorImpl::get_venue_listings(
+    const Pistache::Rest::Request& request,
+    Pistache::Http::ResponseWriter response) -> void {
+  const auto venue_id = decode_path_parameter(request, ":venueId");
+  log::info("requested all listings of `{}' venue", venue_id);
+
+  auto [code, body] = listing_controller_->select_all_venue_listings(venue_id);
   respond(request, response, code, body);
 }
 

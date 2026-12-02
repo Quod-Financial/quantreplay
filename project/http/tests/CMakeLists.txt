@@ -56,6 +56,7 @@ add_target_tests(
     unit_tests/processors/get_processor_tests.cpp
     unit_tests/processors/head_processor_tests.cpp
     unit_tests/processors/post_processor_tests.cpp
+    unit_tests/processors/put_processor_tests.cpp
     unit_tests/redirect/destination_resolver_tests.cpp
     unit_tests/redirect/redirection_processor_tests.cpp
     unit_tests/redirect/request_redirector_tests.cpp

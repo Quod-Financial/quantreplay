@@ -509,6 +509,25 @@ It is not allowed to delete venues using the REST API.
 === Listings
 Manage settings for specific listings on each market simulator instance.
 
+[[adminsets-listings-paths]]
+A request path addresses a single listing in one of the following forms:
+
+[cols="35,65"]
+|===
+| Path | Addressed listing
+
+| `+/api/listings/{id}+` | The listing with that `id`. A key of digits only is always read as an `id`.
+| `+/api/listings/{symbol}+` | The listing with that `symbol`, on any venue. In `symbol`, `%2F` stands for `/`; no other percent-encoding is decoded.
+| `+/api/venues/{venueId}/listings/{symbol}+` | The listing with that `symbol` on the venue `venueId`, even when `symbol` has digits only.
+|===
+
+When no listing, or more than one, matches the path, the reply is 404 Not Found with the result `Can not resolve a single Listing by a given key`, and nothing is updated.
+To address a listing whose symbol another venue also lists, use its `id` or the path of its venue.
+
+Any simulator instance answers the requests to `+/api/venues/{venueId}/listings+` and to the paths under it, whether or not the instance of the venue is running.
+In these paths, `venueId` and `symbol` are percent-decoded, for example `EUR%2FUSD` stands for `EUR/USD`.
+When no venue has the `venueId`, the reply is 404 Not Found with the result `Can not resolve a Venue by the given venueId`, whatever the request body, and nothing is updated.
+
 _Resource Properties_
 
 [cols="15,15,70"]
@@ -666,7 +685,15 @@ Request a single market simulator listing entity via `symbol`.
 _Resource URI_
 
 ----
-GET /api/listings/{symbol}  
+GET /api/listings/{symbol}
+----
+
+Request a single market simulator listing entity via `symbol` on one venue, see <<adminsets-listings-paths,listing paths>>.
+
+_Resource URI_
+
+----
+GET /api/venues/{venueId}/listings/{symbol}
 ----
 
 _Example_: Request by symbol
@@ -674,6 +701,15 @@ _Example_: Request by symbol
 [,http]
 ----
 GET /api/listings/DE0007664005 HTTP/1.1
+Accept: application/json;charset=UTF-8
+Host: localhost
+----
+
+_Example_: Request by symbol on a venue
+
+[,http]
+----
+GET /api/venues/XETRA/listings/DE0007664005 HTTP/1.1
 Accept: application/json;charset=UTF-8
 Host: localhost
 ----
@@ -754,16 +790,13 @@ Connection: Close
 Content-Length: XXX
 
 {
-    "result" : "No such listing"
+    "result" : "Can not resolve a single Listing by a given key"
 }
 ----
 
-WARNING: Market Simulator selects a listing by both symbol and VenueID implicitly when a GET request is received with a symbol. 
-The VenueID value is taken from the simulator instance configuration. 
-
 [[adminsets-listings-get-multi]]
 ==== Get Multiple Listings
-Request all market simulator listings entities.
+Request all market simulator listings entities, disabled ones included.
 
 _Resource URI_
 
@@ -771,11 +804,28 @@ _Resource URI_
 GET /api/listings
 ----
 
+Request all listings of one venue, in the same form, see <<adminsets-listings-paths,listing paths>>. The `listings` array is empty when the venue has no listing.
+
+_Resource URI_
+
+----
+GET /api/venues/{venueId}/listings
+----
+
 _Example_: Request multiple listings
 
 [,http]
 ----
 GET /api/listings HTTP/1.1
+Accept: application/json;charset=UTF-8
+Host: localhost
+----
+
+_Example_: Request the listings of a venue
+
+[,http]
+----
+GET /api/venues/XETRA/listings HTTP/1.1
 Accept: application/json;charset=UTF-8
 Host: localhost
 ----
@@ -1043,7 +1093,7 @@ Connection: Close
 Content-Length: XXX
 
 {
-    "result" : "No such listing"
+    "result" : "Can not resolve a single Listing by a given key"
 }
 ----
 
@@ -1143,12 +1193,31 @@ Connection: Close
 Content-Length: XXX
 
 {
-    "result" : "No such listing"
+    "result" : "Can not resolve a single Listing by a given key"
 }
 ----
 
-WARNING: Market Simulator updates a listing by both symbol and VenueID implicitly when a PUT request is received with a symbol. 
-The VenueID value is taken from the simulator instance configuration. 
+Update existing market simulator listing entity via `symbol` on one venue, see <<adminsets-listings-paths,listing paths>>.
+The request body, which can also change the `venueId` and `symbol` of the listing, and the replies are the same as above.
+
+_Resource URI_
+
+----
+PUT /api/venues/{venueId}/listings/{symbol}
+----
+
+_Example_: Request to update a listing of a venue
+
+[,http]
+----
+PUT /api/venues/XETRA/listings/AAPL HTTP/1.1
+Accept: application/json;charset=UTF-8
+Host: localhost
+
+{
+    "qtyMultiple" : 2
+}
+----
 
 
 [[adminsets-data]]

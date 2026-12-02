@@ -1,6 +1,5 @@
 #include "ih/processors/head_processor.hpp"
 
-#include <httplib.h>
 #include <pistache/http_defs.h>
 #include <pistache/http_header.h>
 #include <pistache/router.h>
@@ -13,6 +12,7 @@
 
 #include "core/common/session_settings.hpp"
 #include "ih/headers/content_disposition_attachment.hpp"
+#include "ih/processors/path_parameters.hpp"
 #include "ih/utils/path.hpp"
 #include "log/logging.hpp"
 
@@ -27,10 +27,8 @@ HeadProcessorImpl::HeadProcessorImpl(
 auto HeadProcessorImpl::get_data_dictionaries(
     const Pistache::Rest::Request& request,
     Pistache::Http::ResponseWriter response) -> void {
-  const auto venue_id = httplib::detail::decode_url(
-      request.param(":venueId").as<std::string>(), false);
-  const auto session_id = httplib::detail::decode_url(
-      request.param(":sessionId").as<std::string>(), false);
+  const auto venue_id = decode_path_parameter(request, ":venueId");
+  const auto session_id = decode_path_parameter(request, ":sessionId");
   log::info("requested data dictionaries metadata for venue '{}' session '{}'",
             venue_id,
             session_id);

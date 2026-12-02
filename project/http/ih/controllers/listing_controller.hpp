@@ -4,6 +4,7 @@
 #include <pistache/http_defs.h>
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <tl/expected.hpp>
@@ -17,6 +18,8 @@
 #include "data_layer/api/models/price_tick_range.hpp"
 #include "ih/data_bridge/datasource_accessor.hpp"
 #include "ih/data_bridge/listing_accessor.hpp"
+#include "ih/data_bridge/venue_accessor.hpp"
+#include "ih/data_bridge/venue_listing_key.hpp"
 
 namespace simulator::http {
 
@@ -24,9 +27,10 @@ class ListingController {
  public:
   using Result = std::pair<Pistache::Http::Code, std::string>;
 
-  ListingController(std::unique_ptr<data_bridge::ListingAccessor> data_accessor,
-                    std::unique_ptr<data_bridge::DatasourceAccessor>
-                        datasource_accessor) noexcept;
+  ListingController(
+      std::unique_ptr<data_bridge::ListingAccessor> data_accessor,
+      std::unique_ptr<data_bridge::DatasourceAccessor> datasource_accessor,
+      std::shared_ptr<data_bridge::VenueAccessor> venue_accessor) noexcept;
 
   [[nodiscard]]
   auto select_listing(const std::string& key) const -> Result;
@@ -35,16 +39,63 @@ class ListingController {
   auto select_all_listings() const -> Result;
 
   [[nodiscard]]
+  auto select_venue_listing(const data_bridge::VenueListingKey& key) const
+      -> Result;
+
+  [[nodiscard]]
+  auto select_all_venue_listings(const std::string& venue_id) const -> Result;
+
+  [[nodiscard]]
   auto insert_listing(const std::string& body) const -> Result;
 
   [[nodiscard]]
   auto update_listing(const std::string& key, const std::string& body) const
       -> Result;
 
+  [[nodiscard]]
+  auto update_venue_listing(const data_bridge::VenueListingKey& key,
+                            const std::string& body) const -> Result;
+
  private:
   using Validation = tl::expected<void, Result>;
 
   enum class SourcesOrigin : std::uint8_t { Request, StoredListing };
+
+  template <typename Key>
+  [[nodiscard]]
+  auto update_listing_by(const Key& key, const std::string& body) const
+      -> Result;
+
+  [[nodiscard]]
+  auto select_listing_by(const std::string& key) const
+      -> tl::expected<data_layer::Listing, data_bridge::Failure>;
+
+  [[nodiscard]]
+  auto select_listing_by(const data_bridge::VenueListingKey& key) const
+      -> tl::expected<data_layer::Listing, data_bridge::Failure>;
+
+  [[nodiscard]]
+  auto write_listing_patch(data_layer::Listing::Patch patch,
+                           const std::string& key) const
+      -> tl::expected<data_layer::Listing, data_bridge::Failure>;
+
+  [[nodiscard]]
+  auto write_listing_patch(data_layer::Listing::Patch patch,
+                           const data_bridge::VenueListingKey& key) const
+      -> tl::expected<data_layer::Listing, data_bridge::Failure>;
+
+  [[nodiscard]]
+  auto venue_exists(const std::string& venue_id) const -> Validation;
+
+  [[nodiscard]]
+  static auto reply_with_selected_listing(
+      const tl::expected<data_layer::Listing, data_bridge::Failure>& result)
+      -> Result;
+
+  [[nodiscard]]
+  static auto reply_with_selected_listings(
+      const tl::expected<std::vector<data_layer::Listing>,
+                         data_bridge::Failure>& result) -> Result;
 
   [[nodiscard]]
   static auto new_listing_has_engine_type(
@@ -106,6 +157,7 @@ class ListingController {
 
   std::unique_ptr<data_bridge::ListingAccessor> data_accessor_;
   std::unique_ptr<data_bridge::DatasourceAccessor> datasource_accessor_;
+  std::shared_ptr<data_bridge::VenueAccessor> venue_accessor_;
 };
 
 }  // namespace simulator::http

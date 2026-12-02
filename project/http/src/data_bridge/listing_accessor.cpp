@@ -1,10 +1,22 @@
 #include "ih/data_bridge/listing_accessor.hpp"
 
-#include "cfg/api/cfg.hpp"
 #include "data_layer/api/data_access_layer.hpp"
 #include "log/logging.hpp"
 
 namespace simulator::http::data_bridge {
+namespace {
+
+[[nodiscard]]
+auto venue_listing_predicate(const VenueListingKey& key)
+    -> data_layer::Listing::Predicate {
+  using Column = data_layer::Listing::Attribute;
+  using data_layer::ListingCmp;
+
+  return ListingCmp::eq(Column::Symbol, key.symbol) &&
+         ListingCmp::eq(Column::VenueId, key.venue_id);
+}
+
+}  // namespace
 
 DataLayerListingAccessor::DataLayerListingAccessor(DbContext context) noexcept
     : context_(std::move(context)) {}
@@ -45,8 +57,7 @@ auto DataLayerListingAccessor::select_single(const std::string& symbol)
   using data_layer::ListingCmp;
 
   try {
-    auto pred = ListingCmp::eq(Column::Symbol, symbol) &&
-                ListingCmp::eq(Column ::VenueId, cfg::venue().name);
+    auto pred = ListingCmp::eq(Column::Symbol, symbol);
     return data_layer::select_one_listing(context_, std::move(pred));
   } catch (const data_layer::ConnectionFailure&) {
     return tl::unexpected{Failure::DatabaseConnectionError};
@@ -70,6 +81,35 @@ auto DataLayerListingAccessor::select_single(const std::string& symbol)
   return tl::unexpected{Failure::UnknownError};
 }
 
+auto DataLayerListingAccessor::select_single(const VenueListingKey& key)
+    const noexcept -> tl::expected<data_layer::Listing, Failure> {
+  try {
+    return data_layer::select_one_listing(context_,
+                                          venue_listing_predicate(key));
+  } catch (const data_layer::ConnectionFailure&) {
+    return tl::unexpected{Failure::DatabaseConnectionError};
+  } catch (const data_layer::CardinalityViolationError&) {
+    return tl::unexpected{Failure::ResponseCardinalityError};
+  } catch (const data_layer::DataDecodingError&) {
+    return tl::unexpected{Failure::ResponseDecodingError};
+  } catch (const std::exception& ex) {
+    log::warn(
+        "data access layer raised unexpected exception while selecting "
+        "single listing by `{}' symbol on `{}' venue: {}",
+        key.symbol,
+        key.venue_id,
+        ex.what());
+  } catch (...) {
+    log::err(
+        "unknown error is raised by data access layer while selecting "
+        "single listing by `{}' symbol on `{}' venue",
+        key.symbol,
+        key.venue_id);
+  }
+
+  return tl::unexpected{Failure::UnknownError};
+}
+
 auto DataLayerListingAccessor::select_all() const noexcept
     -> tl::expected<std::vector<data_layer::Listing>, Failure> {
   try {
@@ -87,6 +127,34 @@ auto DataLayerListingAccessor::select_all() const noexcept
     log::err(
         "unknown error is raised by data access layer while selecting all "
         "listings");
+  }
+
+  return tl::unexpected{Failure::UnknownError};
+}
+
+auto DataLayerListingAccessor::select_all_of_venue(const std::string& venue_id)
+    const noexcept -> tl::expected<std::vector<data_layer::Listing>, Failure> {
+  using Column = data_layer::Listing::Attribute;
+  using data_layer::ListingCmp;
+
+  try {
+    return data_layer::select_all_listings(
+        context_, ListingCmp::eq(Column::VenueId, venue_id));
+  } catch (const data_layer::ConnectionFailure&) {
+    return tl::unexpected{Failure::DatabaseConnectionError};
+  } catch (const data_layer::DataDecodingError&) {
+    return tl::unexpected{Failure::ResponseDecodingError};
+  } catch (const std::exception& ex) {
+    log::warn(
+        "data access layer raised unexpected exception while selecting all "
+        "listings of `{}' venue: {}",
+        venue_id,
+        ex.what());
+  } catch (...) {
+    log::err(
+        "unknown error is raised by data access layer while selecting all "
+        "listings of `{}' venue",
+        venue_id);
   }
 
   return tl::unexpected{Failure::UnknownError};
@@ -163,8 +231,7 @@ auto DataLayerListingAccessor::update(data_layer::Listing::Patch update,
   using data_layer::ListingCmp;
 
   try {
-    auto pred = ListingCmp::eq(Column::Symbol, symbol) &&
-                ListingCmp::eq(Column::VenueId, cfg::venue().name);
+    auto pred = ListingCmp::eq(Column::Symbol, symbol);
     return data_layer::update_one_listing(
         context_, std::move(update), std::move(pred));
   } catch (const data_layer::ConnectionFailure&) {
@@ -188,6 +255,40 @@ auto DataLayerListingAccessor::update(data_layer::Listing::Patch update,
         "unknown error is raised by data access layer while updating "
         "the listing with `{}' symbol",
         symbol);
+  }
+
+  return tl::unexpected{Failure::UnknownError};
+}
+
+auto DataLayerListingAccessor::update(data_layer::Listing::Patch update,
+                                      const VenueListingKey& key) const noexcept
+    -> tl::expected<data_layer::Listing, Failure> {
+  try {
+    return data_layer::update_one_listing(
+        context_, std::move(update), venue_listing_predicate(key));
+  } catch (const data_layer::ConnectionFailure&) {
+    return tl::unexpected{Failure::DatabaseConnectionError};
+  } catch (const data_layer::CardinalityViolationError&) {
+    return tl::unexpected{Failure::ResponseCardinalityError};
+  } catch (const data_layer::MalformedPatch&) {
+    return tl::unexpected{Failure::MalformedInput};
+  } catch (const data_layer::DataIntegrityError&) {
+    return tl::unexpected{Failure::DataIntegrityViolationError};
+  } catch (const data_layer::DataDecodingError&) {
+    return tl::unexpected{Failure::ResponseDecodingError};
+  } catch (const std::exception& ex) {
+    log::warn(
+        "data access layer raised unexpected exception while updating "
+        "the listing with `{}' symbol on `{}' venue: {}",
+        key.symbol,
+        key.venue_id,
+        ex.what());
+  } catch (...) {
+    log::err(
+        "unknown error is raised by data access layer while updating "
+        "the listing with `{}' symbol on `{}' venue",
+        key.symbol,
+        key.venue_id);
   }
 
   return tl::unexpected{Failure::UnknownError};

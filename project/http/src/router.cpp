@@ -301,6 +301,18 @@ auto Router::init_listing_routes() -> void {
       Pistache::Rest::Routes::bind(&GetProcessor::get_listings,
                                    get_processor_.get()));
 
+  Pistache::Rest::Routes::Get(
+      router_,
+      std::string{endpoint::VenueListingsBySymbol},
+      Pistache::Rest::Routes::bind(&GetProcessor::get_venue_listing,
+                                   get_processor_.get()));
+
+  Pistache::Rest::Routes::Get(
+      router_,
+      std::string{endpoint::VenueListings},
+      Pistache::Rest::Routes::bind(&GetProcessor::get_venue_listings,
+                                   get_processor_.get()));
+
   Pistache::Rest::Routes::Post(
       router_,
       endpoint::Listings,
@@ -311,6 +323,12 @@ auto Router::init_listing_routes() -> void {
       router_,
       endpoint::ListingsBySymbol,
       Pistache::Rest::Routes::bind(&PutProcessor::update_listing,
+                                   put_processor_.get()));
+
+  Pistache::Rest::Routes::Put(
+      router_,
+      std::string{endpoint::VenueListingsBySymbol},
+      Pistache::Rest::Routes::bind(&PutProcessor::update_venue_listing,
                                    put_processor_.get()));
 }
 

@@ -42,6 +42,14 @@ class GetProcessor {
                             Pistache::Http::ResponseWriter response)
       -> void = 0;
 
+  virtual auto get_venue_listing(const Pistache::Rest::Request& request,
+                                 Pistache::Http::ResponseWriter response)
+      -> void = 0;
+
+  virtual auto get_venue_listings(const Pistache::Rest::Request& request,
+                                  Pistache::Http::ResponseWriter response)
+      -> void = 0;
+
   virtual auto get_data_source(const Pistache::Rest::Request& request,
                                Pistache::Http::ResponseWriter response)
       -> void = 0;
@@ -103,6 +111,14 @@ class GetProcessorImpl : public GetProcessor {
 
   auto get_listings(const Pistache::Rest::Request& request,
                     Pistache::Http::ResponseWriter response) -> void override;
+
+  auto get_venue_listing(const Pistache::Rest::Request& request,
+                         Pistache::Http::ResponseWriter response)
+      -> void override;
+
+  auto get_venue_listings(const Pistache::Rest::Request& request,
+                          Pistache::Http::ResponseWriter response)
+      -> void override;
 
   auto get_data_source(const Pistache::Rest::Request& request,
                        Pistache::Http::ResponseWriter response)

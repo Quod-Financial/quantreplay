@@ -40,6 +40,7 @@ add_static_library(
     ih/data_bridge/price_seed_accessor.hpp
     ih/data_bridge/setting_accessor.hpp
     ih/data_bridge/venue_accessor.hpp
+    ih/data_bridge/venue_listing_key.hpp
     ih/formatters/redirect.hpp
     ih/formatters/request_formatter.hpp
     ih/headers/content_disposition_attachment.hpp
@@ -76,6 +77,7 @@ add_static_library(
     ih/processors/delete_processor.hpp
     ih/processors/get_processor.hpp
     ih/processors/head_processor.hpp
+    ih/processors/path_parameters.hpp
     ih/processors/post_processor.hpp
     ih/processors/put_processor.hpp
     ih/config_provider.hpp
@@ -114,6 +116,7 @@ add_static_library(
     src/processors/delete_processor.cpp
     src/processors/get_processor.cpp
     src/processors/head_processor.cpp
+    src/processors/path_parameters.cpp
     src/processors/post_processor.cpp
     src/processors/put_processor.cpp
     src/utils/compression.cpp

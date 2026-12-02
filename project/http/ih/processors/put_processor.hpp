@@ -25,6 +25,10 @@ class PutProcessor {
                               Pistache::Http::ResponseWriter response)
       -> void = 0;
 
+  virtual auto update_venue_listing(const Pistache::Rest::Request& request,
+                                    Pistache::Http::ResponseWriter response)
+      -> void = 0;
+
   virtual auto update_data_source(const Pistache::Rest::Request& request,
                                   Pistache::Http::ResponseWriter response)
       -> void = 0;
@@ -52,6 +56,10 @@ class PutProcessorImpl : public PutProcessor {
 
   auto update_listing(const Pistache::Rest::Request& request,
                       Pistache::Http::ResponseWriter response) -> void override;
+
+  auto update_venue_listing(const Pistache::Rest::Request& request,
+                            Pistache::Http::ResponseWriter response)
+      -> void override;
 
   auto update_data_source(const Pistache::Rest::Request& request,
                           Pistache::Http::ResponseWriter response)

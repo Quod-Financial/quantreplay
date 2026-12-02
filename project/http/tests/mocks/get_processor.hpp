@@ -40,6 +40,18 @@ class GetProcessor : public http::GetProcessor {
               (override));
 
   MOCK_METHOD(void,
+              get_venue_listing,
+              (const Pistache::Rest::Request& request,
+               Pistache::Http::ResponseWriter response),
+              (override));
+
+  MOCK_METHOD(void,
+              get_venue_listings,
+              (const Pistache::Rest::Request& request,
+               Pistache::Http::ResponseWriter response),
+              (override));
+
+  MOCK_METHOD(void,
               get_data_source,
               (const Pistache::Rest::Request& request,
                Pistache::Http::ResponseWriter response),

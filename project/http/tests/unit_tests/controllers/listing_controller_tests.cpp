@@ -7,16 +7,20 @@
 #include <string_view>
 #include <tl/expected.hpp>
 #include <utility>
+#include <vector>
 
 #include "data_layer/api/models/datasource.hpp"
 #include "data_layer/api/models/listing.hpp"
 #include "data_layer/api/models/listing_random_price_source.hpp"
 #include "data_layer/api/models/price_tick_range.hpp"
+#include "data_layer/api/models/venue.hpp"
 #include "ih/controllers/listing_controller.hpp"
 #include "ih/data_bridge/operation_failure.hpp"
+#include "ih/data_bridge/venue_listing_key.hpp"
 #include "ih/marshalling/json/listing.hpp"
 #include "tests/mocks/datasource_accessor.hpp"
 #include "tests/mocks/listing_accessor.hpp"
+#include "tests/mocks/venue_accessor.hpp"
 #include "tests/test_utils/matchers.hpp"
 #include "tests/test_utils/utils.hpp"
 
@@ -53,8 +57,10 @@ struct HttpListingControllerRandomPriceSource : public Test {
     auto datasources = std::make_unique<NiceMock<mock::DatasourceAccessor>>();
     listings_ = listings.get();
     datasources_ = datasources.get();
-    controller = std::make_unique<ListingController>(std::move(listings),
-                                                     std::move(datasources));
+    controller = std::make_unique<ListingController>(
+        std::move(listings),
+        std::move(datasources),
+        std::make_shared<NiceMock<mock::VenueAccessor>>());
   }
 
   auto listings() -> NiceMock<mock::ListingAccessor>& { return *listings_; }
@@ -627,7 +633,8 @@ struct HttpListingControllerEngineType : public Test {
     listings = accessor.get();
     controller = std::make_unique<ListingController>(
         std::move(accessor),
-        std::make_unique<NiceMock<mock::DatasourceAccessor>>());
+        std::make_unique<NiceMock<mock::DatasourceAccessor>>(),
+        std::make_shared<NiceMock<mock::VenueAccessor>>());
   }
 
   NiceMock<mock::ListingAccessor>* listings = nullptr;
@@ -674,7 +681,8 @@ struct HttpListingControllerPriceTickRanges : public Test {
     listings = accessor.get();
     controller = std::make_unique<ListingController>(
         std::move(accessor),
-        std::make_unique<NiceMock<mock::DatasourceAccessor>>());
+        std::make_unique<NiceMock<mock::DatasourceAccessor>>(),
+        std::make_shared<NiceMock<mock::VenueAccessor>>());
   }
 
   static auto insert_body(std::string_view price_tick_ranges) -> std::string {
@@ -849,7 +857,8 @@ struct HttpListingControllerWriteReply : public Test {
     listings = accessor.get();
     controller = std::make_unique<ListingController>(
         std::move(accessor),
-        std::make_unique<NiceMock<mock::DatasourceAccessor>>());
+        std::make_unique<NiceMock<mock::DatasourceAccessor>>(),
+        std::make_shared<NiceMock<mock::VenueAccessor>>());
   }
 
   static auto make_unencodable_listing() -> Listing {
@@ -946,6 +955,271 @@ TEST_F(HttpListingControllerWriteReply,
 
   const auto [code, content] =
       controller->update_listing("AAPL", R"({"engineType":"Matching"})");
+
+  EXPECT_EQ(code, Code::Ok);
+  EXPECT_EQ(content, json::ListingMarshaller::marshall(stored));
+}
+
+struct HttpListingControllerVenueListings : public Test {
+  using Code = Pistache::Http::Code;
+  using Listing = data_layer::Listing;
+  using VenueListingKey = data_bridge::VenueListingKey;
+
+  HttpListingControllerVenueListings() {
+    auto accessor = std::make_unique<NiceMock<mock::ListingAccessor>>();
+    listings = accessor.get();
+    controller = std::make_unique<ListingController>(
+        std::move(accessor),
+        std::make_unique<NiceMock<mock::DatasourceAccessor>>(),
+        venues);
+
+    ON_CALL(*venues, select_single(_))
+        .WillByDefault(Return(data_layer::Venue::create(
+            data_layer::Venue::Patch{}.with_venue_id(std::string{VenueId}))));
+
+    const auto not_found =
+        tl::unexpected{data_bridge::Failure::ResponseCardinalityError};
+    ON_CALL(*listings, select_single(A<std::uint64_t>()))
+        .WillByDefault(Return(not_found));
+    ON_CALL(*listings, select_single(A<const std::string&>()))
+        .WillByDefault(Return(not_found));
+    ON_CALL(*listings, select_single(A<const VenueListingKey&>()))
+        .WillByDefault(Return(not_found));
+    ON_CALL(*listings, update(_, A<std::uint64_t>()))
+        .WillByDefault(Return(not_found));
+    ON_CALL(*listings, update(_, A<const std::string&>()))
+        .WillByDefault(Return(not_found));
+    ON_CALL(*listings, update(_, A<const VenueListingKey&>()))
+        .WillByDefault(Return(not_found));
+  }
+
+  static auto venue_listing_key(std::string symbol) -> VenueListingKey {
+    return VenueListingKey{.venue_id = std::string{VenueId},
+                           .symbol = std::move(symbol)};
+  }
+
+  constexpr static std::string_view VenueId{"LSE"};
+  constexpr static std::string_view VenueNotResolved{
+      R"({"result":"Can not resolve a Venue by the given venueId"})"};
+  constexpr static std::string_view ListingNotResolved{
+      R"({"result":"Can not resolve a single Listing by a given key"})"};
+  constexpr static std::string_view DatabaseConnectionFailed{
+      R"({"result":"Database connection failed"})"};
+
+  std::shared_ptr<NiceMock<mock::VenueAccessor>> venues =
+      std::make_shared<NiceMock<mock::VenueAccessor>>();
+  NiceMock<mock::ListingAccessor>* listings = nullptr;
+  std::unique_ptr<ListingController> controller;
+};
+
+TEST_F(HttpListingControllerVenueListings,
+       ReportsUnknownVenueOnSelectOfAllVenueListings) {
+  EXPECT_CALL(*venues, select_single(Eq(VenueId)))
+      .WillOnce(Return(
+          tl::unexpected{data_bridge::Failure::ResponseCardinalityError}));
+  EXPECT_CALL(*listings, select_all_of_venue).Times(0);
+
+  const auto [code, content] =
+      controller->select_all_venue_listings(std::string{VenueId});
+
+  EXPECT_EQ(code, Code::Not_Found);
+  EXPECT_EQ(content, VenueNotResolved);
+}
+
+TEST_F(HttpListingControllerVenueListings,
+       ReportsVenueLookupFailureOnSelectOfAllVenueListings) {
+  EXPECT_CALL(*venues, select_single(Eq(VenueId)))
+      .WillOnce(Return(
+          tl::unexpected{data_bridge::Failure::DatabaseConnectionError}));
+  EXPECT_CALL(*listings, select_all_of_venue).Times(0);
+
+  const auto [code, content] =
+      controller->select_all_venue_listings(std::string{VenueId});
+
+  EXPECT_EQ(code, Code::Internal_Server_Error);
+  EXPECT_EQ(content, DatabaseConnectionFailed);
+}
+
+TEST_F(HttpListingControllerVenueListings,
+       ReportsFailureToSelectAllListingsOfVenue) {
+  EXPECT_CALL(*listings, select_all_of_venue(Eq(VenueId)))
+      .WillOnce(Return(
+          tl::unexpected{data_bridge::Failure::DatabaseConnectionError}));
+
+  const auto [code, content] =
+      controller->select_all_venue_listings(std::string{VenueId});
+
+  EXPECT_EQ(code, Code::Internal_Server_Error);
+  EXPECT_EQ(content, DatabaseConnectionFailed);
+}
+
+TEST_F(HttpListingControllerVenueListings, RepliesWithListingsOfVenue) {
+  const std::vector<Listing> selected{make_stored_listing()};
+  EXPECT_CALL(*listings, select_all_of_venue(Eq(VenueId)))
+      .WillOnce(Return(selected));
+
+  const auto [code, content] =
+      controller->select_all_venue_listings(std::string{VenueId});
+
+  EXPECT_EQ(code, Code::Ok);
+  EXPECT_EQ(content, json::ListingMarshaller::marshall(selected));
+}
+
+TEST_F(HttpListingControllerVenueListings,
+       RepliesWithEmptyListingsOfVenueWithoutListings) {
+  EXPECT_CALL(*listings, select_all_of_venue(Eq(VenueId)))
+      .WillOnce(Return(std::vector<Listing>{}));
+
+  const auto [code, content] =
+      controller->select_all_venue_listings(std::string{VenueId});
+
+  EXPECT_EQ(code, Code::Ok);
+  EXPECT_EQ(content, R"({"listings":[]})");
+}
+
+TEST_F(HttpListingControllerVenueListings,
+       ReportsUnknownVenueOnSelectOfVenueListing) {
+  EXPECT_CALL(*venues, select_single(Eq(VenueId)))
+      .WillOnce(Return(
+          tl::unexpected{data_bridge::Failure::ResponseCardinalityError}));
+  EXPECT_CALL(*listings, select_single(A<const VenueListingKey&>())).Times(0);
+
+  const auto [code, content] =
+      controller->select_venue_listing(venue_listing_key("AAPL"));
+
+  EXPECT_EQ(code, Code::Not_Found);
+  EXPECT_EQ(content, VenueNotResolved);
+}
+
+TEST_F(HttpListingControllerVenueListings,
+       ReportsVenueLookupFailureOnSelectOfVenueListing) {
+  EXPECT_CALL(*venues, select_single(Eq(VenueId)))
+      .WillOnce(Return(
+          tl::unexpected{data_bridge::Failure::DatabaseConnectionError}));
+  EXPECT_CALL(*listings, select_single(A<const VenueListingKey&>())).Times(0);
+
+  const auto [code, content] =
+      controller->select_venue_listing(venue_listing_key("AAPL"));
+
+  EXPECT_EQ(code, Code::Internal_Server_Error);
+  EXPECT_EQ(content, DatabaseConnectionFailed);
+}
+
+TEST_F(HttpListingControllerVenueListings, ReportsListingNotResolvedOnVenue) {
+  EXPECT_CALL(*listings, select_single(venue_listing_key("AAPL")))
+      .WillOnce(Return(
+          tl::unexpected{data_bridge::Failure::ResponseCardinalityError}));
+
+  const auto [code, content] =
+      controller->select_venue_listing(venue_listing_key("AAPL"));
+
+  EXPECT_EQ(code, Code::Not_Found);
+  EXPECT_EQ(content, ListingNotResolved);
+}
+
+TEST_F(HttpListingControllerVenueListings,
+       ReportsFailureToSelectListingOfVenue) {
+  EXPECT_CALL(*listings, select_single(venue_listing_key("AAPL")))
+      .WillOnce(Return(
+          tl::unexpected{data_bridge::Failure::DatabaseConnectionError}));
+
+  const auto [code, content] =
+      controller->select_venue_listing(venue_listing_key("AAPL"));
+
+  EXPECT_EQ(code, Code::Internal_Server_Error);
+  EXPECT_EQ(content, DatabaseConnectionFailed);
+}
+
+TEST_F(HttpListingControllerVenueListings,
+       RepliesWithListingSelectedByVenueAndSymbol) {
+  const auto stored = make_stored_listing();
+  EXPECT_CALL(*listings, select_single(venue_listing_key("AAPL")))
+      .WillOnce(Return(stored));
+
+  const auto [code, content] =
+      controller->select_venue_listing(venue_listing_key("AAPL"));
+
+  EXPECT_EQ(code, Code::Ok);
+  EXPECT_EQ(content, json::ListingMarshaller::marshall(stored));
+}
+
+TEST_F(HttpListingControllerVenueListings,
+       ReportsUnknownVenueOnUpdateOfVenueListing) {
+  EXPECT_CALL(*venues, select_single(Eq(VenueId)))
+      .WillOnce(Return(
+          tl::unexpected{data_bridge::Failure::ResponseCardinalityError}));
+  EXPECT_CALL(*listings, update(_, A<const VenueListingKey&>())).Times(0);
+
+  const auto [code, content] = controller->update_venue_listing(
+      venue_listing_key("AAPL"), R"({"enabled":false})");
+
+  EXPECT_EQ(code, Code::Not_Found);
+  EXPECT_EQ(content, VenueNotResolved);
+}
+
+TEST_F(HttpListingControllerVenueListings,
+       ReportsUnknownVenueBeforeMalformedBodyOnUpdateOfVenueListing) {
+  EXPECT_CALL(*venues, select_single(Eq(VenueId)))
+      .WillOnce(Return(
+          tl::unexpected{data_bridge::Failure::ResponseCardinalityError}));
+
+  const auto [code, content] = controller->update_venue_listing(
+      venue_listing_key("AAPL"), R"({"enabled":)");
+
+  EXPECT_EQ(code, Code::Not_Found);
+  EXPECT_EQ(content, VenueNotResolved);
+}
+
+TEST_F(HttpListingControllerVenueListings,
+       ReportsVenueLookupFailureOnUpdateOfVenueListing) {
+  EXPECT_CALL(*venues, select_single(Eq(VenueId)))
+      .WillOnce(Return(
+          tl::unexpected{data_bridge::Failure::DatabaseConnectionError}));
+  EXPECT_CALL(*listings, update(_, A<const VenueListingKey&>())).Times(0);
+
+  const auto [code, content] = controller->update_venue_listing(
+      venue_listing_key("AAPL"), R"({"enabled":false})");
+
+  EXPECT_EQ(code, Code::Internal_Server_Error);
+  EXPECT_EQ(content, DatabaseConnectionFailed);
+}
+
+TEST_F(HttpListingControllerVenueListings,
+       ReportsListingNotResolvedOnVenueForRandomPriceSourceChecks) {
+  EXPECT_CALL(*listings, select_single(venue_listing_key("AAPL")))
+      .WillOnce(Return(
+          tl::unexpected{data_bridge::Failure::ResponseCardinalityError}));
+  EXPECT_CALL(*listings, update(_, A<const VenueListingKey&>())).Times(0);
+
+  const auto [code, content] = controller->update_venue_listing(
+      venue_listing_key("AAPL"),
+      R"({"randomPriceSources":[{"symbol":"MSFT"}]})");
+
+  EXPECT_EQ(code, Code::Not_Found);
+  EXPECT_EQ(content, ListingNotResolved);
+}
+
+TEST_F(HttpListingControllerVenueListings,
+       ReportsListingNotResolvedOnUpdateOfVenueListing) {
+  EXPECT_CALL(*listings, update(_, venue_listing_key("AAPL")))
+      .WillOnce(Return(
+          tl::unexpected{data_bridge::Failure::ResponseCardinalityError}));
+
+  const auto [code, content] = controller->update_venue_listing(
+      venue_listing_key("AAPL"), R"({"enabled":false})");
+
+  EXPECT_EQ(code, Code::Not_Found);
+  EXPECT_EQ(content, ListingNotResolved);
+}
+
+TEST_F(HttpListingControllerVenueListings,
+       RepliesOkWithListingUpdatedByVenueAndSymbol) {
+  const auto stored = make_stored_listing();
+  EXPECT_CALL(*listings, update(_, venue_listing_key("AAPL")))
+      .WillOnce(Return(stored));
+
+  const auto [code, content] = controller->update_venue_listing(
+      venue_listing_key("AAPL"), R"({"enabled":false})");
 
   EXPECT_EQ(code, Code::Ok);
   EXPECT_EQ(content, json::ListingMarshaller::marshall(stored));
