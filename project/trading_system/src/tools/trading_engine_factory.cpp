@@ -14,7 +14,7 @@
 #include "log/logging.hpp"
 #include "matching_engine/configuration.hpp"
 #include "matching_engine/matching_engine.hpp"
-#include "quoting_engine/quote_id_generator.hpp"
+#include "quoting_engine/ladder_id_generator.hpp"
 #include "quoting_engine/quoting_engine.hpp"
 #include "runtime/service.hpp"
 
@@ -27,8 +27,8 @@ class EngineTypeFactory final : public TradingEngineFactory {
   explicit EngineTypeFactory(const Config& config, runtime::Service& executor)
       : config_{&config},
         executor_{&executor},
-        quote_id_generator_{
-            std::make_shared<quoting_engine::QuoteIdGenerator>()} {}
+        ladder_id_generator_{
+            std::make_shared<quoting_engine::LadderIdGenerator>()} {}
 
  private:
   auto create_trading_engine(const Instrument& instrument,
@@ -62,7 +62,7 @@ class EngineTypeFactory final : public TradingEngineFactory {
                instrument.identifier);
 
     return std::make_unique<quoting_engine::QuotingEngine>(
-        instrument, quote_id_generator_, *executor_);
+        instrument, ladder_id_generator_, *executor_);
   }
 
   auto make_matching_engine_configuration(const Instrument& instrument) const
@@ -91,7 +91,7 @@ class EngineTypeFactory final : public TradingEngineFactory {
 
   gsl::not_null<const Config*> config_;
   gsl::not_null<runtime::Service*> executor_;
-  std::shared_ptr<quoting_engine::QuoteIdGenerator> quote_id_generator_;
+  std::shared_ptr<quoting_engine::LadderIdGenerator> ladder_id_generator_;
 };
 
 }  // namespace

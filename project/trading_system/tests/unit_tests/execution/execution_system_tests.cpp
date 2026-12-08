@@ -9,12 +9,12 @@
 #include "instruments/view.hpp"
 #include "middleware/channels/trading_reply_channel.hpp"
 #include "mocks/instrument_resolver_mock.hpp"
+#include "mocks/ladder_publishing_engine_mock.hpp"
 #include "mocks/order_modifying_engine_mock.hpp"
-#include "mocks/quote_publishing_engine_mock.hpp"
 #include "mocks/repository_accessor_mock.hpp"
 #include "mocks/state_persisting_engine_mock.hpp"
 #include "mocks/trading_reply_receiver_mock.hpp"
-#include "protocol/admin/quote.hpp"
+#include "protocol/admin/ladder.hpp"
 #include "protocol/app/order_cancellation_reject.hpp"
 #include "protocol/app/order_cancellation_request.hpp"
 #include "protocol/app/order_modification_reject.hpp"
@@ -389,7 +389,7 @@ TEST_F(TradingSystemExecutionSystemStatePersistence,
   execution_system.recover_state_request(data);
 }
 
-struct TradingSystemExecutionSystemQuotePublication
+struct TradingSystemExecutionSystemLadderPublication
     : public TradingSystemExecutionSystem {
   auto fail_resolution(instrument::LookupError error) -> void {
     ON_CALL(instrument_resolver,
@@ -397,20 +397,20 @@ struct TradingSystemExecutionSystemQuotePublication
         .WillByDefault(Return(tl::make_unexpected(error)));
   }
 
-  TradingSystemExecutionSystemQuotePublication() {
-    ON_CALL(repository_accessor, unicast_quote_publishing_impl)
+  TradingSystemExecutionSystemLadderPublication() {
+    ON_CALL(repository_accessor, unicast_ladder_publishing_impl)
         .WillByDefault([this](auto /*identifier*/, auto action) {
           action(engine);
           return true;
         });
   }
 
-  NiceMock<QuotePublishingEngineMock> engine;
-  protocol::QuotePublicationRequest request;
-  protocol::QuotePublicationReply reply;
+  NiceMock<LadderPublishingEngineMock> engine;
+  protocol::LadderPublicationRequest request;
+  protocol::LadderPublicationReply reply;
 };
 
-TEST_F(TradingSystemExecutionSystemQuotePublication,
+TEST_F(TradingSystemExecutionSystemLadderPublication,
        RepliesListingNotFoundWhenNoListingMatches) {
   fail_resolution(instrument::LookupError::InstrumentNotFound);
 
@@ -418,11 +418,11 @@ TEST_F(TradingSystemExecutionSystemQuotePublication,
 
   ASSERT_THAT(
       reply.result,
-      Optional(protocol::QuotePublicationReply::Result::ListingNotFound));
+      Optional(protocol::LadderPublicationReply::Result::ListingNotFound));
   ASSERT_EQ(reply.error_message, "listing not found");
 }
 
-TEST_F(TradingSystemExecutionSystemQuotePublication,
+TEST_F(TradingSystemExecutionSystemLadderPublication,
        RepliesAmbiguousListingWhenListingIsAmbiguous) {
   fail_resolution(instrument::LookupError::AmbiguousInstrumentDescriptor);
 
@@ -430,11 +430,11 @@ TEST_F(TradingSystemExecutionSystemQuotePublication,
 
   ASSERT_THAT(
       reply.result,
-      Optional(protocol::QuotePublicationReply::Result::AmbiguousListing));
+      Optional(protocol::LadderPublicationReply::Result::AmbiguousListing));
   ASSERT_EQ(reply.error_message, "cannot resolve listing uniquely");
 }
 
-TEST_F(TradingSystemExecutionSystemQuotePublication,
+TEST_F(TradingSystemExecutionSystemLadderPublication,
        RepliesInvalidRequestWhenListingIdentificationIsMalformed) {
   fail_resolution(instrument::LookupError::MalformedInstrumentDescriptor);
 
@@ -442,86 +442,87 @@ TEST_F(TradingSystemExecutionSystemQuotePublication,
 
   ASSERT_THAT(
       reply.result,
-      Optional(protocol::QuotePublicationReply::Result::InvalidRequest));
+      Optional(protocol::LadderPublicationReply::Result::InvalidRequest));
   ASSERT_EQ(reply.error_message,
             "listing identification attributes set is malformed");
 }
 
-TEST_F(TradingSystemExecutionSystemQuotePublication,
-       RepliesInvalidRequestWhenListingCannotPublishQuotes) {
-  ON_CALL(repository_accessor, unicast_quote_publishing_impl)
+TEST_F(TradingSystemExecutionSystemLadderPublication,
+       RepliesInvalidRequestWhenListingCannotPublishLadders) {
+  ON_CALL(repository_accessor, unicast_ladder_publishing_impl)
       .WillByDefault(Return(false));
 
   execution_system.execute_request(request, reply);
 
   ASSERT_THAT(
       reply.result,
-      Optional(protocol::QuotePublicationReply::Result::InvalidRequest));
+      Optional(protocol::LadderPublicationReply::Result::InvalidRequest));
   ASSERT_EQ(reply.error_message,
             "quotes are supported only on a quoting listing");
 }
 
-TEST_F(TradingSystemExecutionSystemQuotePublication,
-       PublishesQuoteInEngineOfResolvedListing) {
+TEST_F(TradingSystemExecutionSystemLadderPublication,
+       PublishesLadderInEngineOfResolvedListing) {
   EXPECT_CALL(repository_accessor,
-              unicast_quote_publishing_impl(Eq(instrument.identifier), _));
+              unicast_ladder_publishing_impl(Eq(instrument.identifier), _));
   EXPECT_CALL(
       engine,
-      execute(Matcher<const protocol::QuotePublicationRequest&>(Ref(request)),
+      execute(Matcher<const protocol::LadderPublicationRequest&>(Ref(request)),
               Ref(reply)));
 
   execution_system.execute_request(request, reply);
 }
 
-struct TradingSystemExecutionSystemQuoteCancellation
+struct TradingSystemExecutionSystemLadderCancellation
     : public TradingSystemExecutionSystem {
-  using Result = protocol::QuoteCancellationReply::Result;
+  using Result = protocol::LadderCancellationReply::Result;
 
-  TradingSystemExecutionSystemQuoteCancellation() {
-    ON_CALL(repository_accessor, try_quote_publishing_until_handled_impl)
+  TradingSystemExecutionSystemLadderCancellation() {
+    ON_CALL(repository_accessor, try_ladder_publishing_until_handled_impl)
         .WillByDefault([this](auto action) {
           handled = action(engine);
           return *handled;
         });
-    reply_with(Result::QuoteNotFound);
+    reply_with(Result::LadderNotFound);
   }
 
   auto reply_with(Result result) -> void {
     ON_CALL(engine,
-            execute(A<const protocol::QuoteCancellationRequest&>(),
-                    A<protocol::QuoteCancellationReply&>()))
+            execute(A<const protocol::LadderCancellationRequest&>(),
+                    A<protocol::LadderCancellationReply&>()))
         .WillByDefault(
             [result](const auto& /*request*/, auto& cancellation_reply) {
               cancellation_reply.result = result;
             });
   }
 
-  NiceMock<QuotePublishingEngineMock> engine;
+  NiceMock<LadderPublishingEngineMock> engine;
   std::optional<bool> handled;
-  protocol::QuoteCancellationRequest request{.quote_id = QuoteId{"quote-id"}};
-  protocol::QuoteCancellationReply reply;
+  protocol::LadderCancellationRequest request{.ladder_id =
+                                                  LadderId{"ladder-id"}};
+  protocol::LadderCancellationReply reply;
 };
 
-TEST_F(TradingSystemExecutionSystemQuoteCancellation,
-       PassesQuoteIdToQuotingEngine) {
+TEST_F(TradingSystemExecutionSystemLadderCancellation,
+       PassesLadderIdToQuotingEngine) {
   EXPECT_CALL(engine,
-              execute(Matcher<const protocol::QuoteCancellationRequest&>(
-                          Field(&protocol::QuoteCancellationRequest::quote_id,
-                                Eq(QuoteId{"quote-id"}))),
+              execute(Matcher<const protocol::LadderCancellationRequest&>(
+                          Field(&protocol::LadderCancellationRequest::ladder_id,
+                                Eq(LadderId{"ladder-id"}))),
                       _));
 
   execution_system.execute_request(request, reply);
 }
 
-TEST_F(TradingSystemExecutionSystemQuoteCancellation,
-       ReportsCancellationUnhandledWhenQuotingEngineFindsNoQuote) {
+TEST_F(TradingSystemExecutionSystemLadderCancellation,
+       ReportsCancellationUnhandledWhenQuotingEngineFindsNoLadder) {
   execution_system.execute_request(request, reply);
 
   ASSERT_THAT(handled, Optional(false));
 }
 
-TEST_F(TradingSystemExecutionSystemQuoteCancellation,
-       ReportsCancellationHandledWhenQuotingEngineCancelsQuote) {
+TEST_F(TradingSystemExecutionSystemLadderCancellation,
+       ReportsCancellationHandledWhenQuotingEngineCancelsLadder) {
   reply_with(Result::Cancelled);
 
   execution_system.execute_request(request, reply);
@@ -529,18 +530,18 @@ TEST_F(TradingSystemExecutionSystemQuoteCancellation,
   ASSERT_THAT(handled, Optional(true));
 }
 
-TEST_F(TradingSystemExecutionSystemQuoteCancellation,
-       RepliesQuoteNotFoundWhenNoQuotingEngineHandlesCancellation) {
-  ON_CALL(repository_accessor, try_quote_publishing_until_handled_impl)
+TEST_F(TradingSystemExecutionSystemLadderCancellation,
+       RepliesLadderNotFoundWhenNoQuotingEngineHandlesCancellation) {
+  ON_CALL(repository_accessor, try_ladder_publishing_until_handled_impl)
       .WillByDefault(Return(false));
 
   execution_system.execute_request(request, reply);
 
-  ASSERT_THAT(reply.result, Optional(Result::QuoteNotFound));
+  ASSERT_THAT(reply.result, Optional(Result::LadderNotFound));
 }
 
-TEST_F(TradingSystemExecutionSystemQuoteCancellation,
-       RepliesCancelledWhenQuotingEngineCancelsQuote) {
+TEST_F(TradingSystemExecutionSystemLadderCancellation,
+       RepliesCancelledWhenQuotingEngineCancelsLadder) {
   reply_with(Result::Cancelled);
 
   execution_system.execute_request(request, reply);

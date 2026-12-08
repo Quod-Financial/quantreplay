@@ -65,13 +65,13 @@ class TradingEngine final
     trading_system::process(request, reply, trading_system_);
   }
 
-  auto process(const protocol::QuotePublicationRequest& request,
-               protocol::QuotePublicationReply& reply) -> void override {
+  auto process(const protocol::LadderPublicationRequest& request,
+               protocol::LadderPublicationReply& reply) -> void override {
     trading_system::process(request, reply, trading_system_);
   }
 
-  auto process(const protocol::QuoteCancellationRequest& request,
-               protocol::QuoteCancellationReply& reply) -> void override {
+  auto process(const protocol::LadderCancellationRequest& request,
+               protocol::LadderCancellationReply& reply) -> void override {
     trading_system::process(request, reply, trading_system_);
   }
 

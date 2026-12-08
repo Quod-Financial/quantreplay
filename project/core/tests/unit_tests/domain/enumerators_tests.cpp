@@ -293,7 +293,8 @@ INSTANTIATE_TEST_SUITE_P(
     CoreOrderTypeFormatting,
     Values(std::make_pair(invalid_enum_value<OrderType::Option>(), "undefined"),
            std::make_pair(OrderType::Option::Limit, "Limit"),
-           std::make_pair(OrderType::Option::Market, "Market")));
+           std::make_pair(OrderType::Option::Market, "Market"),
+           std::make_pair(OrderType::Option::PreviouslyQuoted, "PreviouslyQuoted")));
 // clang-format on
 
 struct CorePartyIdSourceFormatting

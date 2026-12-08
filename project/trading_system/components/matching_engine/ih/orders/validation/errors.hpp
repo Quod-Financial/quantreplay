@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <string_view>
 
+#include "common/order_field_checks.hpp"
+
 namespace simulator::trading_system::matching_engine::order {
 
 enum class ValidationError : std::uint8_t {
@@ -38,19 +40,19 @@ enum class ValidationError : std::uint8_t {
 constexpr auto describe(ValidationError error) -> std::string_view {
   switch (error) {
     case ValidationError::SideMissing:
-      return "side missing";
+      return SideMissingReason;
     case ValidationError::SideUnknown:
-      return "unsupported side value";
+      return SideUnsupportedReason;
     case ValidationError::SideInvalid:
       return "invalid side value";
     case ValidationError::OrderTypeMissing:
-      return "order type missing";
+      return OrderTypeMissingReason;
     case ValidationError::OrderTypeUnknown:
       return "unsupported order type value";
     case ValidationError::OrderStatusUnknown:
       return "unsupported order status value";
     case ValidationError::OrderQuantityMissing:
-      return "order quantity missing";
+      return OrderQuantityMissingReason;
     case ValidationError::OrderQuantityMinViolated:
       return "minimal order quantity constraint violated";
     case ValidationError::OrderQuantityMaxViolated:
@@ -70,9 +72,9 @@ constexpr auto describe(ValidationError error) -> std::string_view {
     case ValidationError::CumExecutedQuantityIsLessThanTotalQuantityViolated:
       return "cumulative executed quantity is not less than total quantity";
     case ValidationError::OrderPriceMissing:
-      return "order price missing";
+      return OrderPriceMissingReason;
     case ValidationError::OrderPriceNotAllowed:
-      return "order price is not allowed";
+      return OrderPriceNotAllowedReason;
     case ValidationError::OrderPriceTickViolated:
       return "order price tick constraint violated";
     case ValidationError::TimeInForceInvalid:

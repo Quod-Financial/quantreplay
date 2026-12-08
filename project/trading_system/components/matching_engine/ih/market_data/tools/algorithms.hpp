@@ -48,6 +48,8 @@ constexpr auto to_entry_type(const Side side, const OrderType order_type)
     case OrderType::Option::Market:
       return is_buy ? MdEntryType::Option::MarketBid
                     : MdEntryType::Option::MarketOffer;
+    case OrderType::Option::PreviouslyQuoted:
+      break;
   }
   core::unreachable();
 }

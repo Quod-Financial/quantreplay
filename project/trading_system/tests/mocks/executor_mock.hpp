@@ -30,13 +30,13 @@ struct ExecutorMock : public Executor {
               (const, override));
   MOCK_METHOD(void,
               execute_request,
-              (const protocol::QuotePublicationRequest&,
-               protocol::QuotePublicationReply&),
+              (const protocol::LadderPublicationRequest&,
+               protocol::LadderPublicationReply&),
               (const, override));
   MOCK_METHOD(void,
               execute_request,
-              (const protocol::QuoteCancellationRequest&,
-               protocol::QuoteCancellationReply&),
+              (const protocol::LadderCancellationRequest&,
+               protocol::LadderCancellationReply&),
               (const, override));
   MOCK_METHOD(void,
               store_state_request,

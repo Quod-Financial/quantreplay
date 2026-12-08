@@ -250,8 +250,9 @@ struct SecurityStatusReqId {
                                    .plural = "SecurityStatusReqIDs"};
 };
 
-struct QuoteId {
-  constexpr static core::Name name{.singular = "QuoteID", .plural = "QuoteIDs"};
+struct LadderId {
+  constexpr static core::Name name{.singular = "LadderID",
+                                   .plural = "LadderIDs"};
 };
 
 struct SeqNum {
@@ -325,7 +326,7 @@ SIMULATOR_DECLARE_ATTRIBUTE(simulator, MarketEntryId, Literal);
 SIMULATOR_DECLARE_ATTRIBUTE(simulator, BuyerId, Literal);
 SIMULATOR_DECLARE_ATTRIBUTE(simulator, SellerId, Literal);
 SIMULATOR_DECLARE_ATTRIBUTE(simulator, SecurityStatusReqId, Literal);
-SIMULATOR_DECLARE_ATTRIBUTE(simulator, QuoteId, Literal);
+SIMULATOR_DECLARE_ATTRIBUTE(simulator, LadderId, Literal);
 
 // Derived attributes
 

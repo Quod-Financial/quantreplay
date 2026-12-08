@@ -5,6 +5,7 @@
 #include <string_view>
 #include <utility>
 
+#include "common/order_field_checks.hpp"
 #include "ih/common/events/client_notification.hpp"
 #include "ih/orders/actions/auction_placement.hpp"
 #include "ih/orders/replies/modification_reply_builders.hpp"
@@ -24,7 +25,7 @@ auto conversion_error(const MarketUpdate& update, const LimitOrder& order)
     return InvalidQuantityReject;
   }
   if (update.time_in_force_specified) {
-    return TimeInForceNotAllowedReject;
+    return TimeInForceNotAllowedReason;
   }
   return std::nullopt;
 }

@@ -11,11 +11,11 @@ namespace simulator::trading_system::quoting_engine {
 
 QuotingEngine::QuotingEngine(
     const Instrument& instrument,
-    std::shared_ptr<QuoteIdGenerator> quote_id_generator,
+    std::shared_ptr<LadderIdGenerator> ladder_id_generator,
     runtime::Service& executor)
     : mux_{runtime::Mux::create_chained_mux(executor)},
       implementation_{std::make_unique<Implementation>(
-          instrument, std::move(quote_id_generator))} {}
+          instrument, std::move(ladder_id_generator))} {}
 
 QuotingEngine::~QuotingEngine() noexcept = default;
 
@@ -56,15 +56,15 @@ auto QuotingEngine::execute(protocol::SecurityStatusRequest request) -> void {
   });
 }
 
-auto QuotingEngine::execute(const protocol::QuotePublicationRequest& request,
-                            protocol::QuotePublicationReply& reply) -> void {
+auto QuotingEngine::execute(const protocol::LadderPublicationRequest& request,
+                            protocol::LadderPublicationReply& reply) -> void {
   log::trace("dispatching synchronous quote publication request");
 
   execute_synchronously(request, reply);
 }
 
-auto QuotingEngine::execute(const protocol::QuoteCancellationRequest& request,
-                            protocol::QuoteCancellationReply& reply) -> void {
+auto QuotingEngine::execute(const protocol::LadderCancellationRequest& request,
+                            protocol::LadderCancellationReply& reply) -> void {
   log::trace("dispatching synchronous quote cancellation request");
 
   execute_synchronously(request, reply);

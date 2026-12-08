@@ -4,9 +4,9 @@ add_target_tests(
   HEADERS
     mocks/executor_mock.hpp
     mocks/instrument_resolver_mock.hpp
+    mocks/ladder_publishing_engine_mock.hpp
     mocks/order_modifying_engine_mock.hpp
     mocks/phase_aware_engine_mock.hpp
-    mocks/quote_publishing_engine_mock.hpp
     mocks/repository_accessor_mock.hpp
     mocks/serializer_mock.hpp
     mocks/service_mock.hpp

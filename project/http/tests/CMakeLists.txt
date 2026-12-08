@@ -11,11 +11,11 @@ add_target_tests(
     mocks/generator_controller.hpp
     mocks/get_processor.hpp
     mocks/head_processor.hpp
+    mocks/ladder_controller.hpp
     mocks/listing_accessor.hpp
     mocks/post_processor.hpp
     mocks/price_seed_accessor.hpp
     mocks/put_processor.hpp
-    mocks/quote_controller.hpp
     mocks/redirection_processor.hpp
     mocks/redirector.hpp
     mocks/resolver.hpp
@@ -33,9 +33,9 @@ add_target_tests(
     unit_tests/controllers/datasource_controller_tests.cpp
     unit_tests/controllers/fix_session_controller_tests.cpp
     unit_tests/controllers/generator_controller_tests.cpp
+    unit_tests/controllers/ladder_controller_tests.cpp
     unit_tests/controllers/listing_controller_tests.cpp
     unit_tests/controllers/price_seed_controller_tests.cpp
-    unit_tests/controllers/quote_controller_tests.cpp
     unit_tests/controllers/trading_controller_tests.cpp
     unit_tests/controllers/venue_controller_tests.cpp
     unit_tests/headers/content_disposition_attachment_tests.cpp

@@ -4,6 +4,7 @@
 #include <iterator>
 #include <memory>
 #include <optional>
+#include <string>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -17,7 +18,8 @@
 #include "middleware/channels/trading_reply_channel.hpp"
 #include "middleware/routing/trading_reply_channel.hpp"
 #include "mocks/trading_reply_receiver_mock.hpp"
-#include "protocol/admin/quote.hpp"
+#include "protocol/admin/ladder.hpp"
+#include "protocol/app/execution_report.hpp"
 #include "protocol/app/market_data_request.hpp"
 #include "protocol/app/market_data_snapshot.hpp"
 #include "protocol/app/order_placement_reject.hpp"
@@ -26,7 +28,7 @@
 #include "protocol/app/security_status_request.hpp"
 #include "protocol/app/session_terminated_event.hpp"
 #include "protocol/types/session.hpp"
-#include "quoting_engine/quote_id_generator.hpp"
+#include "quoting_engine/ladder_id_generator.hpp"
 #include "quoting_engine/quoting_engine.hpp"
 #include "test_utils/inline_service.hpp"
 
@@ -77,7 +79,7 @@ struct QuotingEngineRequests : public Test {
   NiceMock<TradingReplyReceiverMock> reply_receiver;
   InlineService executor;
   QuotingEngine engine{make_quoting_instrument(),
-                       std::make_shared<QuoteIdGenerator>(),
+                       std::make_shared<LadderIdGenerator>(),
                        executor};
 
  private:
@@ -91,12 +93,6 @@ struct QuotingEngineRequests : public Test {
     middleware::release_trading_reply_channel();
   }
 };
-
-TEST_F(QuotingEngineRequests, RejectsOrderPlacement) {
-  EXPECT_CALL(reply_receiver, process(A<protocol::OrderPlacementReject>()));
-
-  engine.execute(make_request<protocol::OrderPlacementRequest>());
-}
 
 TEST_F(QuotingEngineRequests, ReportsOpenSecurityStatusOnSnapshotRequest) {
   EXPECT_CALL(reply_receiver,
@@ -130,40 +126,40 @@ TEST_F(QuotingEngineRequests,
 
 // NOLINTBEGIN(*magic-numbers*)
 
-struct QuotingEngineQuotePublication : public Test {
+struct QuotingEngineLadderPublication : public Test {
   [[nodiscard]]
   static auto make_entry(double price, double quantity)
-      -> protocol::QuoteEntry {
-    return protocol::QuoteEntry{.price = Price{price},
-                                .quantity = Quantity{quantity}};
+      -> protocol::LadderLevel {
+    return protocol::LadderLevel{.price = Price{price},
+                                 .quantity = Quantity{quantity}};
   }
 
   [[nodiscard]]
-  static auto make_request(std::vector<protocol::QuoteEntry> bids,
-                           std::vector<protocol::QuoteEntry> asks)
-      -> protocol::QuotePublicationRequest {
-    protocol::QuotePublicationRequest request;
+  static auto make_request(std::vector<protocol::LadderLevel> bids,
+                           std::vector<protocol::LadderLevel> asks)
+      -> protocol::LadderPublicationRequest {
+    protocol::LadderPublicationRequest request;
     request.bids = std::move(bids);
     request.asks = std::move(asks);
     return request;
   }
 
   [[nodiscard]]
-  static auto make_valid_request() -> protocol::QuotePublicationRequest {
+  static auto make_valid_request() -> protocol::LadderPublicationRequest {
     return make_request({make_entry(1.25, 100)}, {make_entry(1.5, 200)});
   }
 
   [[nodiscard]]
-  auto publish(const protocol::QuotePublicationRequest& request)
-      -> protocol::QuotePublicationReply {
-    protocol::QuotePublicationReply reply;
+  auto publish(const protocol::LadderPublicationRequest& request)
+      -> protocol::LadderPublicationReply {
+    protocol::LadderPublicationReply reply;
     engine.execute(request, reply);
     return reply;
   }
 
   [[nodiscard]]
-  auto publish_valid_quote() -> std::optional<QuoteId> {
-    return publish(make_valid_request()).quote_id;
+  auto publish_valid_ladder() -> std::optional<LadderId> {
+    return publish(make_valid_request()).ladder_id;
   }
 
   [[nodiscard]]
@@ -176,86 +172,87 @@ struct QuotingEngineQuotePublication : public Test {
 
   InlineService executor;
   QuotingEngine engine{make_tick_constrained_instrument(),
-                       std::make_shared<QuoteIdGenerator>(),
+                       std::make_shared<LadderIdGenerator>(),
                        executor};
 };
 
-TEST_F(QuotingEngineQuotePublication, RefusesInvalidQuoteAsInvalidRequest) {
+TEST_F(QuotingEngineLadderPublication, RefusesInvalidLadderAsInvalidRequest) {
   const auto reply = publish(make_request({}, {}));
 
   ASSERT_THAT(
       reply.result,
-      Optional(protocol::QuotePublicationReply::Result::InvalidRequest));
+      Optional(protocol::LadderPublicationReply::Result::InvalidRequest));
   ASSERT_EQ(reply.error_message, "quote has neither bids nor asks");
 }
 
-TEST_F(QuotingEngineQuotePublication, ValidatesQuoteAgainstListingConstraints) {
+TEST_F(QuotingEngineLadderPublication,
+       ValidatesLadderAgainstListingConstraints) {
   const auto reply = publish(make_request({make_entry(1.3, 100)}, {}));
 
   ASSERT_THAT(
       reply.result,
-      Optional(protocol::QuotePublicationReply::Result::InvalidRequest));
+      Optional(protocol::LadderPublicationReply::Result::InvalidRequest));
   ASSERT_EQ(reply.error_message, "bid price tick constraint violated");
 }
 
-TEST_F(QuotingEngineQuotePublication, PublishesValidQuote) {
+TEST_F(QuotingEngineLadderPublication, PublishesValidLadder) {
   const auto reply = publish(make_valid_request());
 
   ASSERT_THAT(reply.result,
-              Optional(protocol::QuotePublicationReply::Result::Published));
+              Optional(protocol::LadderPublicationReply::Result::Published));
 }
 
-TEST_F(QuotingEngineQuotePublication, RepliesWithQuoteIdOfPublishedQuote) {
+TEST_F(QuotingEngineLadderPublication, RepliesWithLadderIdOfPublishedLadder) {
   const auto reply = publish(make_valid_request());
 
-  ASSERT_TRUE(reply.quote_id.has_value());
+  ASSERT_TRUE(reply.ladder_id.has_value());
 }
 
-TEST_F(QuotingEngineQuotePublication, RepliesWithoutQuoteIdToRefusedQuote) {
+TEST_F(QuotingEngineLadderPublication, RepliesWithoutLadderIdToRefusedLadder) {
   const auto reply = publish(make_request({}, {}));
 
-  ASSERT_EQ(reply.quote_id, std::nullopt);
+  ASSERT_EQ(reply.ladder_id, std::nullopt);
 }
 
-TEST_F(QuotingEngineQuotePublication,
-       AssignsDistinctQuoteIdsToSuccessiveQuotes) {
-  const auto first_quote_id = publish_valid_quote();
-  const auto second_quote_id = publish_valid_quote();
+TEST_F(QuotingEngineLadderPublication,
+       AssignsDistinctLadderIdsToSuccessiveLadders) {
+  const auto first_ladder_id = publish_valid_ladder();
+  const auto second_ladder_id = publish_valid_ladder();
 
-  ASSERT_THAT(second_quote_id, Ne(std::nullopt));
-  ASSERT_THAT(first_quote_id, AllOf(Ne(std::nullopt), Ne(second_quote_id)));
+  ASSERT_THAT(second_ladder_id, Ne(std::nullopt));
+  ASSERT_THAT(first_ladder_id, AllOf(Ne(std::nullopt), Ne(second_ladder_id)));
 }
 
-struct QuotingEngineQuoteCancellation : public QuotingEngineQuotePublication {
+struct QuotingEngineLadderCancellation : public QuotingEngineLadderPublication {
   [[nodiscard]]
-  auto publish_quote() -> QuoteId {
-    const auto quote_id = publish_valid_quote();
-    EXPECT_TRUE(quote_id.has_value());
-    return quote_id.value_or(QuoteId{"unpublished"});
+  auto publish_ladder() -> LadderId {
+    const auto ladder_id = publish_valid_ladder();
+    EXPECT_TRUE(ladder_id.has_value());
+    return ladder_id.value_or(LadderId{"unpublished"});
   }
 
   [[nodiscard]]
-  auto cancel(const QuoteId& quote_id) -> protocol::QuoteCancellationReply {
-    protocol::QuoteCancellationReply reply;
-    engine.execute(protocol::QuoteCancellationRequest{.quote_id = quote_id},
+  auto cancel(const LadderId& ladder_id) -> protocol::LadderCancellationReply {
+    protocol::LadderCancellationReply reply;
+    engine.execute(protocol::LadderCancellationRequest{.ladder_id = ladder_id},
                    reply);
     return reply;
   }
 };
 
-TEST_F(QuotingEngineQuoteCancellation,
-       RepliesQuoteNotFoundOnCancellationOfUnknownQuote) {
-  std::ignore = publish_quote();
+TEST_F(QuotingEngineLadderCancellation,
+       RepliesLadderNotFoundOnCancellationOfUnknownLadder) {
+  std::ignore = publish_ladder();
 
   ASSERT_THAT(
-      cancel(QuoteId{"unknown"}).result,
-      Optional(protocol::QuoteCancellationReply::Result::QuoteNotFound));
+      cancel(LadderId{"unknown"}).result,
+      Optional(protocol::LadderCancellationReply::Result::LadderNotFound));
 }
 
-TEST_F(QuotingEngineQuoteCancellation,
-       RepliesCancelledOnCancellationOfPublishedQuote) {
-  ASSERT_THAT(cancel(publish_quote()).result,
-              Optional(protocol::QuoteCancellationReply::Result::Cancelled));
+TEST_F(QuotingEngineLadderCancellation,
+       RepliesCancelledOnCancellationOfPublishedLadder) {
+  ASSERT_THAT(cancel(publish_ladder()).result,
+              Optional(protocol::LadderCancellationReply::Result::Cancelled));
 }
 
 struct QuotingEngineMarketData : public Test {
@@ -283,9 +280,15 @@ struct QuotingEngineMarketData : public Test {
   }
 
   [[nodiscard]]
-  static auto make_entry(double price) -> protocol::QuoteEntry {
-    return protocol::QuoteEntry{.price = Price{price},
-                                .quantity = Quantity{100}};
+  static auto make_entry(double price, double quantity)
+      -> protocol::LadderLevel {
+    return protocol::LadderLevel{.price = Price{price},
+                                 .quantity = Quantity{quantity}};
+  }
+
+  [[nodiscard]]
+  static auto make_entry(double price) -> protocol::LadderLevel {
+    return make_entry(price, 100);
   }
 
   [[nodiscard]]
@@ -298,31 +301,31 @@ struct QuotingEngineMarketData : public Test {
     return prices;
   }
 
-  auto publish(std::vector<protocol::QuoteEntry> bids,
-               std::vector<protocol::QuoteEntry> asks) -> QuoteId {
-    protocol::QuotePublicationRequest request;
+  auto publish(std::vector<protocol::LadderLevel> bids,
+               std::vector<protocol::LadderLevel> asks) -> LadderId {
+    protocol::LadderPublicationRequest request;
     request.bids = std::move(bids);
     request.asks = std::move(asks);
-    protocol::QuotePublicationReply reply;
+    protocol::LadderPublicationReply reply;
     engine.execute(request, reply);
-    EXPECT_TRUE(reply.quote_id.has_value());
-    return reply.quote_id.value_or(QuoteId{"unpublished"});
+    EXPECT_TRUE(reply.ladder_id.has_value());
+    return reply.ladder_id.value_or(LadderId{"unpublished"});
   }
 
-  auto cancel(const QuoteId& quote_id) -> void {
-    protocol::QuoteCancellationReply reply;
-    engine.execute(protocol::QuoteCancellationRequest{.quote_id = quote_id},
+  auto cancel(const LadderId& ladder_id) -> void {
+    protocol::LadderCancellationReply reply;
+    engine.execute(protocol::LadderCancellationRequest{.ladder_id = ladder_id},
                    reply);
   }
 
-  auto publish_quote() -> void {
+  auto publish_ladder() -> void {
     publish({make_entry(1.25)}, {make_entry(1.5)});
   }
 
   NiceMock<TradingReplyReceiverMock> reply_receiver;
   InlineService executor;
   QuotingEngine engine{make_quoting_instrument(),
-                       std::make_shared<QuoteIdGenerator>(),
+                       std::make_shared<LadderIdGenerator>(),
                        executor};
   std::vector<protocol::MarketDataSnapshot> snapshots;
 
@@ -343,7 +346,7 @@ struct QuotingEngineMarketData : public Test {
   }
 };
 
-TEST_F(QuotingEngineMarketData, SendsLatestQuoteOnSubscription) {
+TEST_F(QuotingEngineMarketData, SendsLatestLadderOnSubscription) {
   publish({make_entry(1.0)}, {make_entry(2.0)});
   publish({make_entry(1.25)}, {make_entry(1.5)});
 
@@ -354,7 +357,7 @@ TEST_F(QuotingEngineMarketData, SendsLatestQuoteOnSubscription) {
               UnorderedElementsAre(Price{1.25}, Price{1.5}));
 }
 
-TEST_F(QuotingEngineMarketData, StreamsPublishedQuoteToSubscription) {
+TEST_F(QuotingEngineMarketData, StreamsPublishedLadderToSubscription) {
   engine.execute(make_subscription());
   snapshots.clear();
 
@@ -365,18 +368,31 @@ TEST_F(QuotingEngineMarketData, StreamsPublishedQuoteToSubscription) {
               UnorderedElementsAre(Price{1.25}, Price{1.5}));
 }
 
+TEST_F(QuotingEngineMarketData,
+       StreamsPublishedLadderLevelsByAscendingQuantity) {
+  engine.execute(make_subscription());
+  snapshots.clear();
+
+  publish({make_entry(1.25, 200), make_entry(1.0, 100)},
+          {make_entry(1.5, 200), make_entry(1.75, 100)});
+
+  ASSERT_THAT(snapshots, SizeIs(1));
+  ASSERT_THAT(prices_of(snapshots.front()),
+              ElementsAre(Price{1.0}, Price{1.25}, Price{1.75}, Price{1.5}));
+}
+
 TEST_F(QuotingEngineMarketData, StopsStreamingToTerminatedSession) {
   engine.execute(make_subscription());
   engine.handle(protocol::SessionTerminatedEvent{make_session()});
   snapshots.clear();
 
-  publish_quote();
+  publish_ladder();
 
   ASSERT_THAT(snapshots, IsEmpty());
 }
 
 TEST_F(QuotingEngineMarketData,
-       SendsEarlierActiveQuoteOnSubscriptionAfterLatestQuoteIsCancelled) {
+       SendsEarlierActiveLadderOnSubscriptionAfterLatestLadderIsCancelled) {
   publish({make_entry(1.0)}, {make_entry(2.0)});
   cancel(publish({make_entry(1.25)}, {make_entry(1.5)}));
 
@@ -388,13 +404,92 @@ TEST_F(QuotingEngineMarketData,
 }
 
 TEST_F(QuotingEngineMarketData,
-       SendsEmptySnapshotOnSubscriptionAfterOnlyQuoteIsCancelled) {
+       SendsEmptySnapshotOnSubscriptionAfterOnlyLadderIsCancelled) {
   cancel(publish({make_entry(1.25)}, {make_entry(1.5)}));
 
   engine.execute(make_subscription());
 
   ASSERT_THAT(snapshots, SizeIs(1));
   ASSERT_THAT(snapshots.front().market_data_entries, IsEmpty());
+}
+
+struct QuotingEngineOrderExecution : public Test {
+  [[nodiscard]]
+  static auto make_order(std::string sender_comp_id)
+      -> protocol::OrderPlacementRequest {
+    protocol::OrderPlacementRequest request{
+        protocol::Session{protocol::fix::Session{
+            protocol::fix::BeginString{"FIXT.1.1"},
+            protocol::fix::SenderCompId{std::move(sender_comp_id)},
+            protocol::fix::TargetCompId{"SIM"}}}};
+    request.side = Side::Option::Buy;
+    request.order_type = OrderType::Option::Market;
+    request.order_quantity = OrderQuantity{7};
+    return request;
+  }
+
+  auto publish_ladder() -> void {
+    protocol::LadderPublicationRequest request;
+    request.asks = {
+        protocol::LadderLevel{.price = Price{8}, .quantity = Quantity{5}},
+        protocol::LadderLevel{.price = Price{9}, .quantity = Quantity{10}}};
+    protocol::LadderPublicationReply reply;
+    engine.execute(request, reply);
+  }
+
+  [[nodiscard]]
+  static auto IsRejectedAs(const std::string& text) {
+    return ElementsAre(Field(&protocol::OrderPlacementReject::reject_text,
+                             Optional(Eq(RejectText{text}))));
+  }
+
+  NiceMock<TradingReplyReceiverMock> reply_receiver;
+  InlineService executor;
+  QuotingEngine engine{make_quoting_instrument(),
+                       std::make_shared<LadderIdGenerator>(),
+                       executor};
+  std::vector<protocol::ExecutionReport> fills;
+  std::vector<protocol::OrderPlacementReject> rejects;
+
+ private:
+  auto SetUp() -> void override {
+    middleware::bind_trading_reply_channel(
+        std::shared_ptr<middleware::TradingReplyReceiver>{
+            std::addressof(reply_receiver), [](auto* /*pointer*/) {}});
+
+    ON_CALL(reply_receiver, process(A<protocol::ExecutionReport>()))
+        .WillByDefault(Invoke([this](protocol::ExecutionReport report) {
+          fills.push_back(std::move(report));
+        }));
+    ON_CALL(reply_receiver, process(A<protocol::OrderPlacementReject>()))
+        .WillByDefault(Invoke([this](protocol::OrderPlacementReject reject) {
+          rejects.push_back(std::move(reject));
+        }));
+  }
+
+  auto TearDown() -> void override {
+    middleware::release_trading_reply_channel();
+  }
+};
+
+TEST_F(QuotingEngineOrderExecution,
+       RejectsSecondOrderOfClientAgainstSameLadder) {
+  publish_ladder();
+  engine.execute(make_order("CLIENT"));
+
+  engine.execute(make_order("CLIENT"));
+
+  ASSERT_THAT(rejects, IsRejectedAs("quote already executed by this client"));
+}
+
+TEST_F(QuotingEngineOrderExecution, FillsOrderAgainstPublishedLadder) {
+  publish_ladder();
+
+  engine.execute(make_order("CLIENT"));
+
+  ASSERT_THAT(fills,
+              ElementsAre(Field(&protocol::ExecutionReport::execution_price,
+                                Optional(Eq(ExecutionPrice{9})))));
 }
 
 // NOLINTEND(*magic-numbers*)

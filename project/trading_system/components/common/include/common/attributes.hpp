@@ -12,6 +12,11 @@ struct InstrumentId {
                                    .plural = "InstrumentIDs"};
 };
 
+struct ClientId {
+  constexpr static core::Name name{.singular = "ClientID",
+                                   .plural = "ClientIDs"};
+};
+
 struct DatabaseId {
   using value_type = std::uint64_t;
   constexpr static core::Name name{.singular = "DatabaseID",
@@ -88,6 +93,7 @@ struct MaxQuantity {
 // clang-format off
 
 SIMULATOR_DECLARE_ATTRIBUTE(simulator::trading_system, InstrumentId, Arithmetic);
+SIMULATOR_DECLARE_ATTRIBUTE(simulator::trading_system, ClientId, Literal);
 SIMULATOR_DECLARE_ATTRIBUTE(simulator::trading_system, DatabaseId, Arithmetic);
 SIMULATOR_DECLARE_ATTRIBUTE(simulator::trading_system, OrderId, Arithmetic);
 SIMULATOR_DECLARE_ATTRIBUTE(simulator::trading_system, SubscriptionId, Arithmetic);

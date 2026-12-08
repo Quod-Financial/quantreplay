@@ -78,6 +78,7 @@ auto FromFixMapper::map(const FIX::Message& fix_message,
   map_fix_field<FIX::TimeInForce>(fix_message, request.time_in_force);
   map_fix_field<FIX::OrderQty>(fix_message, request.order_quantity);
   map_fix_field<FIX::Price>(fix_message, request.order_price);
+  map_fix_field<FIX::QuoteID>(fix_message, request.quote_entry_id);
   map_fix_field<FIX::ExpireTime>(fix_message, request.expire_time);
   map_fix_field<FIX::ExpireDate>(fix_message, request.expire_date);
 

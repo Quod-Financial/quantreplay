@@ -5,18 +5,18 @@
 
 #include "common/instrument.hpp"
 #include "common/security_status_publisher.hpp"
-#include "ih/market_data/quote_streamer.hpp"
-#include "ih/orders/order_rejecter.hpp"
-#include "ih/quotes/quote_book.hpp"
-#include "ih/quotes/quote_validator.hpp"
-#include "protocol/admin/quote.hpp"
+#include "idgen/order_id.hpp"
+#include "ih/ladders/ladder_book.hpp"
+#include "ih/ladders/ladder_validator.hpp"
+#include "ih/market_data/ladder_streamer.hpp"
+#include "protocol/admin/ladder.hpp"
 #include "protocol/app/business_message_reject.hpp"
 #include "protocol/app/market_data_request.hpp"
 #include "protocol/app/order_placement_request.hpp"
 #include "protocol/app/security_status.hpp"
 #include "protocol/app/security_status_request.hpp"
 #include "protocol/app/session_terminated_event.hpp"
-#include "quoting_engine/quote_id_generator.hpp"
+#include "quoting_engine/ladder_id_generator.hpp"
 #include "quoting_engine/quoting_engine.hpp"
 
 namespace simulator::trading_system::quoting_engine {
@@ -25,7 +25,7 @@ class QuotingEngine::Implementation
     : private SecurityStatusPublisher::ReplySender {
  public:
   Implementation(const Instrument& instrument,
-                 std::shared_ptr<QuoteIdGenerator> quote_id_generator);
+                 std::shared_ptr<LadderIdGenerator> ladder_id_generator);
 
   Implementation(const Implementation&) = delete;
   Implementation(Implementation&&) = delete;
@@ -40,11 +40,11 @@ class QuotingEngine::Implementation
 
   auto process(const protocol::SecurityStatusRequest& request) -> void;
 
-  auto process(const protocol::QuotePublicationRequest& request,
-               protocol::QuotePublicationReply& reply) -> void;
+  auto process(const protocol::LadderPublicationRequest& request,
+               protocol::LadderPublicationReply& reply) -> void;
 
-  auto process(const protocol::QuoteCancellationRequest& request,
-               protocol::QuoteCancellationReply& reply) -> void;
+  auto process(const protocol::LadderCancellationRequest& request,
+               protocol::LadderCancellationReply& reply) -> void;
 
   auto handle(const protocol::SessionTerminatedEvent& event) -> void;
 
@@ -53,11 +53,12 @@ class QuotingEngine::Implementation
 
   auto send(protocol::BusinessMessageReject reject) -> void override;
 
-  OrderRejecter order_rejecter_;
   SecurityStatusPublisher security_status_;
-  QuoteValidator quote_validator_;
-  QuoteBook quotes_;
-  QuoteStreamer quote_streamer_;
+  LadderValidator ladder_validator_;
+  LadderBook ladders_;
+  idgen::OrderIdContext order_id_context_{
+      idgen::make_order_id_generation_ctx()};
+  LadderStreamer ladder_streamer_;
 };
 
 }  // namespace simulator::trading_system::quoting_engine

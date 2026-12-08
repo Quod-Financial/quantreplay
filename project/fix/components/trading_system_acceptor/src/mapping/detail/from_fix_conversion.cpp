@@ -25,7 +25,8 @@ auto make_order_type_mapping_association()
   // clang-format off
   return {
     {FIX::OrdType_LIMIT, OrderType::Option::Limit},
-    {FIX::OrdType_MARKET, OrderType::Option::Market}};
+    {FIX::OrdType_MARKET, OrderType::Option::Market},
+    {FIX::OrdType_PREVIOUSLY_QUOTED, OrderType::Option::PreviouslyQuoted}};
   // clang-format on
 }
 

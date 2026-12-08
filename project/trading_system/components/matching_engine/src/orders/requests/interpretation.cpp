@@ -133,6 +133,8 @@ auto PlacementInterpreter::interpret(
       return interpret_as_limit_order(request);
     case OrderType::Option::Market:
       return interpret_as_market_order(request);
+    case OrderType::Option::PreviouslyQuoted:
+      break;
   }
 
   // The execution must not reach this point, as this means that
@@ -216,6 +218,8 @@ auto ModificationInterpreter::interpret(
       return interpret_as_limit_update(request);
     case OrderType::Option::Market:
       return interpret_as_market_update(request);
+    case OrderType::Option::PreviouslyQuoted:
+      break;
   }
 
   core::unreachable();

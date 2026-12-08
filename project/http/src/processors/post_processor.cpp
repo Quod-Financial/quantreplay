@@ -17,7 +17,7 @@ PostProcessorImpl::PostProcessorImpl(
     std::shared_ptr<GeneratorController> generator_controller,
     std::shared_ptr<ListingController> listing_controller,
     std::shared_ptr<PriceSeedController> price_seed_controller,
-    std::shared_ptr<QuoteController> quote_controller,
+    std::shared_ptr<LadderController> ladder_controller,
     std::shared_ptr<SettingController> setting_controller,
     std::shared_ptr<TradingController> trading_controller,
     std::shared_ptr<VenueController> venue_controller,
@@ -28,7 +28,7 @@ PostProcessorImpl::PostProcessorImpl(
       generator_controller_{std::move(generator_controller)},
       listing_controller_{std::move(listing_controller)},
       price_seed_controller_{std::move(price_seed_controller)},
-      quote_controller_{std::move(quote_controller)},
+      ladder_controller_{std::move(ladder_controller)},
       setting_controller_{std::move(setting_controller)},
       trading_controller_{std::move(trading_controller)},
       venue_controller_{std::move(venue_controller)},
@@ -258,7 +258,8 @@ auto PostProcessorImpl::publish_quote(const Pistache::Rest::Request& request,
     -> void {
   log::info("requested publication of a new quote");
 
-  const auto venue_id = quote_controller_->publication_venue_id(request.body());
+  const auto venue_id =
+      ladder_controller_->publication_venue_id(request.body());
   if (venue_id.has_value() && *venue_id != venue_id_) {
     const auto redirect_response = redirect(request, *venue_id);
     respond(request,
@@ -266,7 +267,8 @@ auto PostProcessorImpl::publish_quote(const Pistache::Rest::Request& request,
             redirect_response.http_code(),
             redirect_response.body_content());
   } else {
-    const auto [code, body] = quote_controller_->publish_quote(request.body());
+    const auto [code, body] =
+        ladder_controller_->publish_ladder(request.body());
     respond(request, response, code, body);
   }
 }

@@ -26,7 +26,7 @@ enum class OrderStatus : std::uint8_t {
   Rejected
 };
 
-enum class OrderType : std::uint8_t { Limit, Market };
+enum class OrderType : std::uint8_t { Limit, Market, PreviouslyQuoted };
 
 enum class PartyIdentifierSource : std::uint8_t {
   UKNationalInsuranceOrPensionNumber,

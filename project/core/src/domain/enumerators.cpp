@@ -32,7 +32,8 @@ json::EnumConverter<OrderStatus> json::EnumConverter<OrderStatus>::instance_{
 template <>
 json::EnumConverter<OrderType> json::EnumConverter<OrderType>::instance_{
     {{enumerators::OrderType::Limit, "Limit"},
-     {enumerators::OrderType::Market, "Market"}}};
+     {enumerators::OrderType::Market, "Market"},
+     {enumerators::OrderType::PreviouslyQuoted, "PreviouslyQuoted"}}};
 
 // clang-format off
 template <>

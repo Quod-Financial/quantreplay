@@ -9,6 +9,7 @@
 #include "idgen/market_entry_id.hpp"
 #include "idgen/order_id.hpp"
 #include "idgen/order_reject_ids.hpp"
+#include "idgen/venue_order_identity.hpp"
 #include "ih/contexts/execution_id_context.hpp"
 #include "ih/contexts/instrument_id_context.hpp"
 #include "ih/contexts/market_entry_id_context.hpp"
@@ -130,6 +131,20 @@ TEST(Idgen, GenerateOrderRejectIdentifiersOfOneOrder) {
   ASSERT_THAT(identifiers.venue_order_id.value(), MatchesRegex("[0-9]{18}"));
   ASSERT_EQ(identifiers.execution_id.value(),
             identifiers.venue_order_id.value() + "-1");
+}
+
+TEST(Idgen, GenerateVenueOrderIdentityOfOneOrder) {
+  auto context = make_order_id_generation_ctx();
+
+  auto identity = generate_venue_order_identity(context);
+  const auto first_execution_id = generate_execution_id(identity);
+  const auto second_execution_id = generate_execution_id(identity);
+
+  ASSERT_THAT(identity.venue_order_id().value(), MatchesRegex("[0-9]{18}"));
+  ASSERT_EQ(first_execution_id.value(),
+            identity.venue_order_id().value() + "-1");
+  ASSERT_EQ(second_execution_id.value(),
+            identity.venue_order_id().value() + "-2");
 }
 
 TEST(Idgen, RetrieveBadMarketEntryIdGenerationContextImplementation) {

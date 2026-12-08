@@ -29,8 +29,14 @@ endif::[]
 
 * 1 - Market
 * 2 - Limit
+* D - PreviouslyQuoted
 
-| 44 | Price | C | Required for OrdType Limit.
+Limit is supported only on a Matching listing and PreviouslyQuoted only on a Quoting listing, see <<trading-msg-quoting>>.
+
+| 44 | Price | C | Required for OrdType Limit and PreviouslyQuoted. Not allowed for OrdType Market.
+
+| 117 | QuoteID | C | Required for OrdType PreviouslyQuoted: the MDEntryID (278) of the quote level to execute against, see <<trading-msg-quoting>>.
+Not allowed for OrdType Market on a Quoting listing. Ignored on a Matching listing.
 
 | 54 | Side | Y a| Side of order.
 
@@ -58,11 +64,15 @@ Required when SecurityIDSource = ISIN in the Instrument component.
 * 4 - Fill Or Kill
 * 6 - Good Till Date
 
+Not allowed on a Quoting listing.
+
 | 432 | ExpireDate | C | Date of order expiration (last day the order can trade), always expressed in terms of the local market date.
 Conditionally required if TimeInForce (59) = GTD and ExpireTime (126) is not specified.
+Not allowed on a Quoting listing.
 
 | 126 | ExpireTime | C | Time/Date of order expiration (always expressed in UTC).
 Conditionally required if TimeInForce (59) = GTD and ExpireDate (432) is not specified.
+Not allowed on a Quoting listing.
 
 | Component | <<common-components-parties>> | N |
 
@@ -121,10 +131,11 @@ ExecutionReport ExecID values are unique per listing per order.
 
 * 1 - Market
 * 2 - Limit
+* D - PreviouslyQuoted
 
-| 44 | Price | C | Limit price of the order. Required for OrdType (40) = Limit.
+| 44 | Price | C | Limit price of the order, or the price of a PreviouslyQuoted order. Required for OrdType (40) = Limit and OrdType (40) = PreviouslyQuoted.
 
-| 59 | TimeInForce | N a| Time in force of the order. An accepted market order is reported as Immediate Or Cancel.
+| 59 | TimeInForce | N a| Time in force of the order. An accepted market order on a Matching listing is reported as Immediate Or Cancel. Not reported for an order executed on a Quoting listing.
 
 * 0 - Day
 * 1 - Good Till Cancel
@@ -320,6 +331,60 @@ Required when SecurityIDSource = ISIN in the Instrument component.
 
 | Component | <<common-components-std-trailer>> | Y |
 |===
+
+[[trading-msg-quoting]]
+=== Orders on Quoting Listings
+
+On a <<general-quoting-listings,Quoting listing>>, a NewOrderSingle (35=D) executes against the active quotes of the listing, whose levels are the entries of the MarketDataSnapshotFullRefresh (35=W) messages described in <<pretrade-messages-quoting>>.
+The order is either filled in full right away or rejected: it never rests, and an OrderCancelReplaceRequest (35=G) or OrderCancelRequest (35=F) for a Quoting listing is always rejected.
+The ExecutionReports and the rejections are described in <<message-flows-trd-msg-quoting>>.
+
+The NewOrderSingle fields are used as on a Matching listing, with the following differences:
+
+* OrdType (40) must be Market (1) or PreviouslyQuoted (D).
+* A Market order carries neither Price (44) nor QuoteID (117).
+It executes against the most recently published quote that is still active, and is rejected when its SenderCompID (49) has already executed that quote, even if an older active quote has not been executed by that SenderCompID.
+* A PreviouslyQuoted order carries both: QuoteID (117) is the MDEntryID (278) of the quote level to execute against, and Price (44) must be equal to the price of that level.
+The level may belong to any active quote of the listing, and must be on the side facing the order.
+* TimeInForce (59), ExpireTime (126) and ExpireDate (432) are not allowed.
+* The price tick and the quantity minimum, maximum and multiple of the listing do not apply: OrderQty (38) must fit a quote level, as described below.
+
+A Buy order executes against the Offer levels of a quote, and a Sell, SellShort or SellShortExempt order against its Bid levels.
+
+The levels of a quote are tiered: each level of a side is executable on its own, for a range of quantities.
+The levels of a side are ranked by ascending quantity (MDEntrySize), whatever their prices; among levels of equal quantity, the best-priced one (the lowest Offer, the highest Bid) comes first, and levels of equal quantity and price keep the order in which they were sent when the quote was published.
+The first level covers the quantities above 0 up to and including its quantity, and each following level the quantities above the quantity of the previous level up to and including its own.
+A level whose quantity equals that of the previous level covers no quantity and is never executed, and a quantity above the largest level quantity of the side is rejected.
+
+* A Market order executes at the price of the level whose range contains its OrderQty (38).
+* A PreviouslyQuoted order executes at the price of the level named by its QuoteID (117), and only when its OrderQty (38) is within the range of that level.
+
+For example, Buy orders against a quote with the Offer levels 5 @ 8, 10 @ 9 and 15 @ 11 (quantity @ price) execute as follows:
+
+[cols="20,20,20,20,20"]
+|===
+| OrderQty (38) | Market order | PreviouslyQuoted order for the level 5 @ 8, Price (44) = 8 | PreviouslyQuoted order for the level 10 @ 9, Price (44) = 9 | PreviouslyQuoted order for the level 15 @ 11, Price (44) = 11
+
+| 0 | rejected | rejected | rejected | rejected
+
+| 3 | filled at 8 | filled at 8 | rejected | rejected
+
+| 5 | filled at 8 | filled at 8 | rejected | rejected
+
+| 7 | filled at 9 | rejected | filled at 9 | rejected
+
+| 10 | filled at 9 | rejected | filled at 9 | rejected
+
+| 15 | filled at 11 | rejected | rejected | filled at 11
+
+| 18 | rejected | rejected | rejected | rejected
+|===
+
+Each SenderCompID (49) can execute a quote once: after an order is filled against a level of a quote, no level of that quote can be executed by another order of the same SenderCompID, while orders of other SenderCompIDs can still execute it.
+A rejected order does not count.
+This holds across logouts and reconnections for as long as the quote is active.
+
+An execution changes nothing else: the quote stays active, it is not sent again to the market data subscriptions, and no trade or other market data is published.
 
 
 

@@ -619,7 +619,7 @@ When every entry has an `upperLimit`, the entry with the highest one also applie
 The entries are stored and returned in the order of the request. That order has no effect on the ranges, except that of several entries with the same `upperLimit` only the first one applies.
 A listing without entries has no tick size: any price is accepted.
 
-The tick size of the range of a price is applied to the prices of orders and amends, of <<admincmds-quotes-publish,published quotes>> and of a <<general-persiststate-dataverification,recovered market state>>.
+The tick size of the range of a price is applied to the prices of orders and amends on a Matching listing, of <<admincmds-quotes-publish,published quotes>> and of a <<general-persiststate-dataverification,recovered market state>>.
 It is also used to round the average price reported for an order and to derive the prices created by the Random Order Generator (see <<general-randomorder-distrprice,this section>>).
 
 [cols="15,15,70"]

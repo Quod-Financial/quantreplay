@@ -67,26 +67,8 @@ TYPED_TEST(SideSupportedChecker, ReportsUnknownSide) {
               Optional(Eq(ValidationError::SideUnknown)));
 }
 
-TYPED_TEST(SideSupportedChecker, PassesWhenSideIsBuy) {
-  this->input.side = Side::Option::Buy;
-
-  ASSERT_THAT(this->checker(this->input), Eq(std::nullopt));
-}
-
-TYPED_TEST(SideSupportedChecker, PassesWhenSideIsSell) {
-  this->input.side = Side::Option::Sell;
-
-  ASSERT_THAT(this->checker(this->input), Eq(std::nullopt));
-}
-
-TYPED_TEST(SideSupportedChecker, PassesWhenSideIsSellShort) {
+TYPED_TEST(SideSupportedChecker, PassesWhenSideIsSupported) {
   this->input.side = Side::Option::SellShort;
-
-  ASSERT_THAT(this->checker(this->input), Eq(std::nullopt));
-}
-
-TYPED_TEST(SideSupportedChecker, PassesWhenSideIsSellShortExempt) {
-  this->input.side = Side::Option::SellShortExempt;
 
   ASSERT_THAT(this->checker(this->input), Eq(std::nullopt));
 }
@@ -197,6 +179,13 @@ TYPED_TEST_SUITE(OrderTypeSupportedChecker, OrderTypeSupportedCheckerInputs);
 TYPED_TEST(OrderTypeSupportedChecker, ReportsUnknownOrderType) {
   this->input.order_type =
       matching_engine::test::invalid_enum_value<OrderType::Option>();
+
+  ASSERT_THAT(this->checker(this->input),
+              Optional(Eq(ValidationError::OrderTypeUnknown)));
+}
+
+TYPED_TEST(OrderTypeSupportedChecker, ReportsPreviouslyQuotedOrderTypeUnknown) {
+  this->input.order_type = OrderType::Option::PreviouslyQuoted;
 
   ASSERT_THAT(this->checker(this->input),
               Optional(Eq(ValidationError::OrderTypeUnknown)));

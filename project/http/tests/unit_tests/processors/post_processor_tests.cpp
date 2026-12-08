@@ -18,8 +18,8 @@
 #include "mocks/generator_controller.hpp"
 #include "mocks/get_processor.hpp"
 #include "mocks/head_processor.hpp"
+#include "mocks/ladder_controller.hpp"
 #include "mocks/put_processor.hpp"
-#include "mocks/quote_controller.hpp"
 #include "mocks/redirection_processor.hpp"
 #include "mocks/trading_controller.hpp"
 #include "test_utils/processors.hpp"
@@ -47,14 +47,14 @@ class HttpPostProcessor : public ::testing::Test {
     redirector = std::make_shared<mock::RedirectionProcessor>();
     generator_controller = std::make_shared<mock::GeneratorController>();
     trading_controller = std::make_shared<mock::TradingController>();
-    quote_controller = std::make_shared<mock::QuoteController>();
+    ladder_controller = std::make_shared<mock::LadderController>();
 
     post_processor = std::make_shared<PostProcessorImpl>(redirector,
                                                          nullptr,
                                                          generator_controller,
                                                          nullptr,
                                                          nullptr,
-                                                         quote_controller,
+                                                         ladder_controller,
                                                          nullptr,
                                                          trading_controller,
                                                          nullptr,
@@ -79,7 +79,7 @@ class HttpPostProcessor : public ::testing::Test {
   std::shared_ptr<mock::RedirectionProcessor> redirector;
   std::shared_ptr<mock::GeneratorController> generator_controller;
   std::shared_ptr<mock::TradingController> trading_controller;
-  std::shared_ptr<mock::QuoteController> quote_controller;
+  std::shared_ptr<mock::LadderController> ladder_controller;
   std::shared_ptr<PostProcessorImpl> post_processor;
   std::unique_ptr<Router> router;
 };
@@ -290,15 +290,15 @@ class HttpPostProcessorPublishQuote : public HttpPostProcessor {
  protected:
   auto SetUp() -> void override {
     HttpPostProcessor::SetUp();
-    ON_CALL(*quote_controller, publish_quote)
-        .WillByDefault(Return(http::QuoteController::Result{
+    ON_CALL(*ladder_controller, publish_ladder)
+        .WillByDefault(Return(http::LadderController::Result{
             Pistache::Http::Code::Created, R"({"quoteId":"QT-1"})"}));
     ON_CALL(*redirector, redirect_to_venue)
         .WillByDefault(Return(redirect::Result{Pistache::Http::Code::Created}));
   }
 
   auto publish_quote_of(const std::optional<std::string>& venue_id) -> void {
-    ON_CALL(*quote_controller, publication_venue_id(Eq(QuoteBody)))
+    ON_CALL(*ladder_controller, publication_venue_id(Eq(QuoteBody)))
         .WillByDefault(Return(venue_id));
 
     const auto request = util::make_request(
@@ -312,7 +312,7 @@ class HttpPostProcessorPublishQuote : public HttpPostProcessor {
 
 TEST_F(HttpPostProcessorPublishQuote, PublishesQuoteOfCurrentVenueLocally) {
   EXPECT_CALL(*redirector, redirect_to_venue).Times(0);
-  EXPECT_CALL(*quote_controller, publish_quote(Eq(QuoteBody))).Times(1);
+  EXPECT_CALL(*ladder_controller, publish_ladder(Eq(QuoteBody))).Times(1);
 
   publish_quote_of(VenueName);
 }
@@ -320,13 +320,13 @@ TEST_F(HttpPostProcessorPublishQuote, PublishesQuoteOfCurrentVenueLocally) {
 TEST_F(HttpPostProcessorPublishQuote,
        PublishesQuoteWithoutPublicationVenueLocally) {
   EXPECT_CALL(*redirector, redirect_to_venue).Times(0);
-  EXPECT_CALL(*quote_controller, publish_quote(Eq(QuoteBody))).Times(1);
+  EXPECT_CALL(*ladder_controller, publish_ladder(Eq(QuoteBody))).Times(1);
 
   publish_quote_of(std::nullopt);
 }
 
 TEST_F(HttpPostProcessorPublishQuote, DoesNotPublishQuoteOfOtherVenueLocally) {
-  EXPECT_CALL(*quote_controller, publish_quote).Times(0);
+  EXPECT_CALL(*ladder_controller, publish_ladder).Times(0);
 
   publish_quote_of(OtherVenueName);
 }
@@ -349,8 +349,8 @@ struct HttpPostProcessorPublishQuoteReply : public ::testing::Test {
                        "application/json");
   }
 
-  std::shared_ptr<NiceMock<mock::QuoteController>> quote_controller =
-      std::make_shared<NiceMock<mock::QuoteController>>();
+  std::shared_ptr<NiceMock<mock::LadderController>> ladder_controller =
+      std::make_shared<NiceMock<mock::LadderController>>();
   std::shared_ptr<NiceMock<mock::RedirectionProcessor>> redirector =
       std::make_shared<NiceMock<mock::RedirectionProcessor>>();
   Pistache::Http::Endpoint server{
@@ -358,7 +358,7 @@ struct HttpPostProcessorPublishQuoteReply : public ::testing::Test {
 
  private:
   auto SetUp() -> void override {
-    ON_CALL(*quote_controller, publication_venue_id)
+    ON_CALL(*ladder_controller, publication_venue_id)
         .WillByDefault(Return(std::make_optional<std::string>("other_venue")));
 
     server.init(Pistache::Http::Endpoint::options().threads(1));
@@ -370,7 +370,7 @@ struct HttpPostProcessorPublishQuoteReply : public ::testing::Test {
                                             nullptr,
                                             nullptr,
                                             nullptr,
-                                            quote_controller,
+                                            ladder_controller,
                                             nullptr,
                                             nullptr,
                                             nullptr,

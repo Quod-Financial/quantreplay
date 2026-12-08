@@ -34,14 +34,14 @@ struct TradingAdminRequestReceiverMock : public TradingAdminRequestReceiver {
 
   MOCK_METHOD(void,
               process,
-              (const protocol::QuotePublicationRequest& request,
-               protocol::QuotePublicationReply& reply),
+              (const protocol::LadderPublicationRequest& request,
+               protocol::LadderPublicationReply& reply),
               (override));
 
   MOCK_METHOD(void,
               process,
-              (const protocol::QuoteCancellationRequest& request,
-               protocol::QuoteCancellationReply& reply),
+              (const protocol::LadderCancellationRequest& request,
+               protocol::LadderCancellationReply& reply),
               (override));
 };
 

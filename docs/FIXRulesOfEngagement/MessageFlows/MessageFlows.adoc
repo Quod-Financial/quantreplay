@@ -132,7 +132,8 @@ and a *Text* field specifying the reason for a new order rejection:
 
 image::06MktDataNewOrderRct.png[width = 600, height=300]
 
-NewOrderSingle message rejection reasons are listed in the table below:
+NewOrderSingle message rejection reasons are listed in the table below.
+On a Quoting listing, only the first two apply; its other rejection reasons are listed in <<message-flows-trd-msg-quoting>>.
 
 [cols="1,1,1"]
 
@@ -143,6 +144,8 @@ NewOrderSingle message rejection reasons are listed in the table below:
 
 | Listing identification attributes cannot be used to identify the listing (see Instrument Resolution section) | – |
 ‘listing identification attributes set is malformed’
+
+| OrdType (40) is PreviouslyQuoted (D) | – | ‘unsupported order type value’
 
 | Price (44) is missing in NewOrderSingle request | Reported when an order with OrdType=Limit is specified without a price | ‘order price missing'
 
@@ -278,6 +281,10 @@ OrderCancelReplaceRequest message rejection reasons are listed in the table belo
 
 | Listing identification attributes cannot be used to identify the listing (see Instrument Resolution section) | – | ‘listing identification attributes set is malformed’
 
+| The requested listing is a Quoting listing | Any OrderCancelReplaceRequest, see <<message-flows-trd-msg-quoting>> | ‘orders are not supported on a quoting listing’
+
+| OrdType (40) is PreviouslyQuoted (D) | – | ‘unsupported order type value’
+
 | Given OrigClOrdID (41), ClOrdID (11), or OrderID (37) do not match any client order for a requested listing.
 Side (54) does not match the original order side value.
 Order is terminated (e.g. filled or cancelled)
@@ -365,6 +372,8 @@ OrderCancelRequest message rejection reasons are listed in the table below:
 
 | Listing identification attributes cannot be used to identify the listing (see Instrument Resolution section) | – | ‘listing identification attributes set is malformed’
 
+| The requested listing is a Quoting listing | Any OrderCancelRequest, see <<message-flows-trd-msg-quoting>> | ‘orders are not supported on a quoting listing’
+
 | Given OrigClOrdID (41), ClOrdID (11), or OrderID (37) do not match any client order for a requested listing.
 Side (54) does not match the original order side value.
 Order is terminated (e.g. filled or cancelled) | – | ‘order not found’
@@ -384,6 +393,65 @@ It means that in the message SecurityStatus (35=f), the tags are:
 | A cancel submitted during the TradeAtLast phase does not identify an order placed during that phase | During the TradeAtLast phase (TradingSessionSubID 625=5) cancels are resolved only against the orders accepted in that phase, a halted phase that allows cancels included; an order resting from an earlier phase is left untouched | ‘order not found’
 
 |===
+
+[[message-flows-trd-msg-quoting]]
+==== Orders on Quoting Listings
+
+On a <<general-quoting-listings,Quoting listing>>, a NewOrderSingle executes right away against a quote level, as described in <<trading-msg-quoting>>, or is rejected.
+An executed order is reported with two *ExecutionReport* messages:
+
+. *ExecType=New* and *OrdStatus=New*, with LeavesQty (151) = OrderQty (38), CumQty (14) = 0 and AvgPx (6) = 0;
+. *ExecType=Trade* and *OrdStatus=Filled*, with LastPx (31) = AvgPx (6) = the price of the quote level, LastQty (32) = CumQty (14) = OrderQty (38) and LeavesQty (151) = 0.
+
+Both carry the OrdType (40), Side (54), OrderQty (38) and ClOrdID (11) of the order, the same OrderID (37) and each its own ExecID (17).
+Price (44) is reported only for a PreviouslyQuoted order; TimeInForce (59), ExpireTime (126) and ExpireDate (432) are not reported.
+
+A rejected order is reported with an *ExecutionReport* with *ExecType=Rejected*, *OrdStatus=Rejected* and a *Text* field specifying the reason, as on a Matching listing, and nothing is executed.
+Besides the listing resolution rejections listed in <<message-flows-trd-msg-new-odr>>, a Quoting listing rejects a NewOrderSingle for the reasons in the table below.
+When several reasons apply, the first one listed is reported.
+
+[cols="1,1,1"]
+
+|===
+| Reason | Condition |  Text (tag 58) value
+
+| OrdType (40) is Limit (2) | – | ‘order type Limit is not supported on a quoting listing’
+
+| OrderQty (38) is missing | – | ‘order quantity missing’
+
+| TimeInForce (59) is specified | Reported for any value | ‘time in force is not allowed’
+
+| ExpireTime (126) is specified | – | ‘expire time is not allowed’
+
+| ExpireDate (432) is specified | – | ‘expire date is not allowed’
+
+| Price (44) is specified | Reported for OrdType=Market | ‘order price is not allowed’
+
+| QuoteID (117) is specified | Reported for OrdType=Market | ‘quote id is not allowed’
+
+| Price (44) is missing | Reported for OrdType=PreviouslyQuoted | ‘order price missing’
+
+| QuoteID (117) is missing | Reported for OrdType=PreviouslyQuoted | ‘quote id missing’
+
+| No quote is active on the listing | Reported for OrdType=Market | ‘no executable quote’
+
+| QuoteID (117) is not the MDEntryID of a level of an active quote on the side facing the order | Reported for OrdType=PreviouslyQuoted; covers the levels of cancelled quotes and of the other side | ‘quote not found’
+
+| The SenderCompID (49) of the order has already executed the quote: for OrdType=Market, the most recently published quote that is still active; for OrdType=PreviouslyQuoted, the quote holding the level named by QuoteID (117) | – | ‘quote already executed by this client’
+
+| OrderQty (38) is not greater than 0 | – | ‘order quantity must be positive’
+
+| The quote has no level on the side facing the order | Reported for OrdType=Market | ‘quote has no levels facing the order side’
+
+| OrderQty (38) is greater than the largest level quantity of the side facing the order | – | ‘quantity exceeds the quote’
+
+| Price (44) is not equal to the price of the level | Reported for OrdType=PreviouslyQuoted | ‘price does not match the quote level’
+
+| OrderQty (38) is outside the quantity range of the level | Reported for OrdType=PreviouslyQuoted | ‘quantity is outside the quote level range’
+
+|===
+
+An *OrderCancelReplaceRequest* or *OrderCancelRequest* for a Quoting listing is rejected with an *OrderCancelReject* with *CxlRejResponseTo=OrderCancelReplaceRequest* or *CxlRejResponseTo=OrderCancelRequest*, *OrdStatus=Rejected* and *Text* ‘orders are not supported on a quoting listing’.
 
 [[message-flows-trd-phase]]
 === Trading Phase and Trading Status Reporting

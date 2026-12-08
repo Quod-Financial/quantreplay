@@ -457,15 +457,15 @@ auto send_admin_request(const protocol::RecoverMarketStateRequest& request,
   send_via_trading_admin_channel(request, reply);
 }
 
-auto send_admin_request(const protocol::QuotePublicationRequest& request,
-                        protocol::QuotePublicationReply& reply) -> void {
-  log::debug("trading admin channel is transferring QuotePublicationRequest");
+auto send_admin_request(const protocol::LadderPublicationRequest& request,
+                        protocol::LadderPublicationReply& reply) -> void {
+  log::debug("trading admin channel is transferring LadderPublicationRequest");
   send_via_trading_admin_channel(request, reply);
 }
 
-auto send_admin_request(const protocol::QuoteCancellationRequest& request,
-                        protocol::QuoteCancellationReply& reply) -> void {
-  log::debug("trading admin channel is transferring QuoteCancellationRequest");
+auto send_admin_request(const protocol::LadderCancellationRequest& request,
+                        protocol::LadderCancellationReply& reply) -> void {
+  log::debug("trading admin channel is transferring LadderCancellationRequest");
   send_via_trading_admin_channel(request, reply);
 }
 

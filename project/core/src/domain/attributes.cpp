@@ -55,7 +55,7 @@ SIMULATOR_DEFINE_ATTRIBUTE(simulator, MarketEntryId, Literal);
 SIMULATOR_DEFINE_ATTRIBUTE(simulator, BuyerId, Literal);
 SIMULATOR_DEFINE_ATTRIBUTE(simulator, SellerId, Literal);
 SIMULATOR_DEFINE_ATTRIBUTE(simulator, SecurityStatusReqId, Literal);
-SIMULATOR_DEFINE_ATTRIBUTE(simulator, QuoteId, Literal);
+SIMULATOR_DEFINE_ATTRIBUTE(simulator, LadderId, Literal);
 
 SIMULATOR_DEFINE_ATTRIBUTE(simulator, OrderPrice, Derived);
 SIMULATOR_DEFINE_ATTRIBUTE(simulator, BestBidPrice, Derived);

@@ -29,7 +29,7 @@ class TradingEngineFactory {
       -> void = 0;
 };
 
-// The quoting engines of one factory share a quote id generator.
+// The quoting engines of one factory share a ladder id generator.
 [[nodiscard]]
 auto create_trading_engine_factory(const Config& config,
                                    runtime::Service& executor)

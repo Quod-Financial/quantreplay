@@ -277,8 +277,11 @@ A published quote stays active until it is cancelled with the <<admincmds-quotes
 * Each published quote is sent right away to every active FIX market data subscription of the listing, as a full snapshot holding the entries of that quote only.
 A new subscription first receives the most recently published quote that is still active, or an empty snapshot when no quote is active.
 A cancel is not sent to the subscriptions, which keep the prices they last received until the next quote is published.
-Only bids and offers are published: a Quoting listing has no trades and no other market data values, such as the session high and low prices.
+Only bids and offers are published: a Quoting listing publishes no trades and no other market data values, such as the session high and low prices.
 The FIX messages are described in the Market Simulator FIX Rules of Engagement.
+* The active quotes are executed by the FIX orders sent to the listing, each FIX client (SenderCompID) executing a quote at most once, as described in the Market Simulator FIX Rules of Engagement.
+An execution leaves the quote active and unchanged, and is not sent to the market data subscriptions.
+The qtyMinimum, qtyMaximum, qtyMultiple and priceTickRanges of the listing apply to the entries of the published quotes, not to these orders, whose quantity and price must fit a level of the quote.
 * A Quoting listing has no market phases and is always open.
 The phase schedule of the venue and the <<admincmds-mktphshalt-haltresume,halt and resume>> requests do not affect it: it keeps accepting and streaming quotes, and its trading status is always reported as Open.
 * The automatic generator skips a Quoting listing: no random actions are generated for it and no datasource is played back into it, although the REST API accepts such a configuration.

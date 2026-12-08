@@ -6,8 +6,8 @@
 #include "core/common/std_formatter.hpp"
 #include "core/tools/format.hpp"
 #include "protocol/admin/generator.hpp"
+#include "protocol/admin/ladder.hpp"
 #include "protocol/admin/market_state.hpp"
-#include "protocol/admin/quote.hpp"
 #include "protocol/admin/trading_phase.hpp"
 
 namespace protocol = simulator::protocol;
@@ -182,30 +182,30 @@ auto fmt::formatter<protocol::RecoverMarketStateReply>::format(
                    reply.error_message);
 }
 
-auto fmt::formatter<protocol::QuoteEntry>::format(const formattable& entry,
-                                                  format_context& context)
+auto fmt::formatter<protocol::LadderLevel>::format(const formattable& entry,
+                                                   format_context& context)
     -> decltype(context.out()) {
   using simulator::core::name_of;
   return format_to(context.out(),
-                   "QuoteEntry={{ {}={}, {}={} }}",
+                   "LadderLevel={{ {}={}, {}={} }}",
                    name_of(entry.price),
                    entry.price,
                    name_of(entry.quantity),
                    entry.quantity);
 }
 
-auto fmt::formatter<protocol::QuotePublicationRequest>::format(
+auto fmt::formatter<protocol::LadderPublicationRequest>::format(
     const formattable& request, format_context& context)
     -> decltype(context.out()) {
   using simulator::core::format_collection;
   return format_to(context.out(),
-                   "QuotePublicationRequest={{ {}, Bids={}, Asks={} }}",
+                   "LadderPublicationRequest={{ {}, Bids={}, Asks={} }}",
                    request.instrument,
                    format_collection(request.bids),
                    format_collection(request.asks));
 }
 
-auto fmt::formatter<protocol::QuotePublicationReply::Result>::format(
+auto fmt::formatter<protocol::LadderPublicationReply::Result>::format(
     formattable result, format_context& context) const
     -> decltype(context.out()) {
   using base_formatter = formatter<std::string_view>;
@@ -222,43 +222,43 @@ auto fmt::formatter<protocol::QuotePublicationReply::Result>::format(
   return base_formatter::format("undefined", context);
 }
 
-auto fmt::formatter<protocol::QuotePublicationReply>::format(
+auto fmt::formatter<protocol::LadderPublicationReply>::format(
     const formattable& reply, format_context& context)
     -> decltype(context.out()) {
   return format_to(
       context.out(),
-      "QuotePublicationReply={{ Result={}, QuoteId={}, ErrorMessage={} }}",
+      "LadderPublicationReply={{ Result={}, LadderId={}, ErrorMessage={} }}",
       reply.result,
-      reply.quote_id,
+      reply.ladder_id,
       reply.error_message);
 }
 
-auto fmt::formatter<protocol::QuoteCancellationRequest>::format(
+auto fmt::formatter<protocol::LadderCancellationRequest>::format(
     const formattable& request, format_context& context)
     -> decltype(context.out()) {
   using simulator::core::name_of;
   return format_to(context.out(),
-                   "QuoteCancellationRequest={{ {}={} }}",
-                   name_of(request.quote_id),
-                   request.quote_id);
+                   "LadderCancellationRequest={{ {}={} }}",
+                   name_of(request.ladder_id),
+                   request.ladder_id);
 }
 
-auto fmt::formatter<protocol::QuoteCancellationReply::Result>::format(
+auto fmt::formatter<protocol::LadderCancellationReply::Result>::format(
     formattable result, format_context& context) const
     -> decltype(context.out()) {
   using base_formatter = formatter<std::string_view>;
   switch (result) {
     case formattable::Cancelled:
       return base_formatter::format("Cancelled", context);
-    case formattable::QuoteNotFound:
-      return base_formatter::format("QuoteNotFound", context);
+    case formattable::LadderNotFound:
+      return base_formatter::format("LadderNotFound", context);
   }
   return base_formatter::format("undefined", context);
 }
 
-auto fmt::formatter<protocol::QuoteCancellationReply>::format(
+auto fmt::formatter<protocol::LadderCancellationReply>::format(
     const formattable& reply, format_context& context)
     -> decltype(context.out()) {
   return format_to(
-      context.out(), "QuoteCancellationReply={{ Result={} }}", reply.result);
+      context.out(), "LadderCancellationReply={{ Result={} }}", reply.result);
 }

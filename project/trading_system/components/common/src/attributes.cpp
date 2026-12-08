@@ -5,6 +5,7 @@
 // clang-format off
 
 SIMULATOR_DEFINE_ATTRIBUTE(simulator::trading_system, InstrumentId, Arithmetic);
+SIMULATOR_DEFINE_ATTRIBUTE(simulator::trading_system, ClientId, Literal);
 SIMULATOR_DEFINE_ATTRIBUTE(simulator::trading_system, DatabaseId, Arithmetic);
 SIMULATOR_DEFINE_ATTRIBUTE(simulator::trading_system, OrderId, Arithmetic);
 SIMULATOR_DEFINE_ATTRIBUTE(simulator::trading_system, OrderTime, UtcTimestamp);

@@ -19,10 +19,10 @@
 #include "ih/router.hpp"
 #include "mocks/get_processor.hpp"
 #include "mocks/head_processor.hpp"
+#include "mocks/ladder_controller.hpp"
 #include "mocks/post_processor.hpp"
 #include "mocks/price_seed_accessor.hpp"
 #include "mocks/put_processor.hpp"
-#include "mocks/quote_controller.hpp"
 #include "mocks/redirection_processor.hpp"
 #include "test_utils/processors.hpp"
 
@@ -34,7 +34,7 @@ using namespace ::testing;  // NOLINT
 constexpr std::string_view CurrentVenue{"current_venue"};
 
 [[nodiscard]]
-auto make_router(std::shared_ptr<QuoteController> quote_controller,
+auto make_router(std::shared_ptr<LadderController> ladder_controller,
                  std::shared_ptr<redirect::RedirectionProcessor> redirector,
                  std::shared_ptr<PriceSeedController> price_seed_controller =
                      nullptr) -> std::shared_ptr<Router> {
@@ -45,7 +45,7 @@ auto make_router(std::shared_ptr<QuoteController> quote_controller,
       std::make_shared<mock::PutProcessor>(),
       std::make_shared<DeleteProcessorImpl>(std::move(redirector),
                                             std::move(price_seed_controller),
-                                            std::move(quote_controller),
+                                            std::move(ladder_controller),
                                             std::string{CurrentVenue}));
 }
 
@@ -124,52 +124,52 @@ struct HttpDeleteProcessorCancelQuote : public Test {
     router->onRequest(request, std::move(response_writer.writer));
   }
 
-  std::shared_ptr<NiceMock<mock::QuoteController>> quote_controller =
-      std::make_shared<NiceMock<mock::QuoteController>>();
+  std::shared_ptr<NiceMock<mock::LadderController>> ladder_controller =
+      std::make_shared<NiceMock<mock::LadderController>>();
   std::shared_ptr<NiceMock<mock::RedirectionProcessor>> redirector =
       std::make_shared<NiceMock<mock::RedirectionProcessor>>();
-  std::shared_ptr<Router> router = make_router(quote_controller, redirector);
+  std::shared_ptr<Router> router = make_router(ladder_controller, redirector);
 
  private:
   auto SetUp() -> void override {
-    ON_CALL(*quote_controller, cancel_quote)
+    ON_CALL(*ladder_controller, cancel_ladder)
         .WillByDefault(Return(
-            QuoteController::Result{Pistache::Http::Code::No_Content, ""}));
+            LadderController::Result{Pistache::Http::Code::No_Content, ""}));
     ON_CALL(*redirector, redirect_to_venue)
         .WillByDefault(
             Return(redirect::Result{Pistache::Http::Code::No_Content}));
   }
 };
 
-TEST_F(HttpDeleteProcessorCancelQuote, PassesPathQuoteIdToQuoteController) {
-  EXPECT_CALL(*quote_controller, cancel_quote(Eq(QuoteId{"42"})));
+TEST_F(HttpDeleteProcessorCancelQuote, PassesPathQuoteIdToLadderController) {
+  EXPECT_CALL(*ladder_controller, cancel_ladder(Eq(LadderId{"42"})));
 
   delete_request("/api/quotes/42");
 }
 
 TEST_F(HttpDeleteProcessorCancelQuote, CancelsQuoteLocallyWithoutVenueId) {
   EXPECT_CALL(*redirector, redirect_to_venue).Times(0);
-  EXPECT_CALL(*quote_controller, cancel_quote).Times(1);
+  EXPECT_CALL(*ladder_controller, cancel_ladder).Times(1);
 
   delete_request("/api/quotes/42");
 }
 
 TEST_F(HttpDeleteProcessorCancelQuote, CancelsQuoteLocallyWithEmptyVenueId) {
   EXPECT_CALL(*redirector, redirect_to_venue).Times(0);
-  EXPECT_CALL(*quote_controller, cancel_quote).Times(1);
+  EXPECT_CALL(*ladder_controller, cancel_ladder).Times(1);
 
   delete_request("/api/quotes/42?venueId=");
 }
 
 TEST_F(HttpDeleteProcessorCancelQuote, CancelsQuoteOfCurrentVenueLocally) {
   EXPECT_CALL(*redirector, redirect_to_venue).Times(0);
-  EXPECT_CALL(*quote_controller, cancel_quote).Times(1);
+  EXPECT_CALL(*ladder_controller, cancel_ladder).Times(1);
 
   delete_request("/api/quotes/42?venueId=current_venue");
 }
 
 TEST_F(HttpDeleteProcessorCancelQuote, DoesNotCancelQuoteOfOtherVenueLocally) {
-  EXPECT_CALL(*quote_controller, cancel_quote).Times(0);
+  EXPECT_CALL(*ladder_controller, cancel_ladder).Times(0);
 
   delete_request("/api/quotes/42?venueId=other_venue");
 }
@@ -206,8 +206,8 @@ struct HttpDeleteProcessorCancelQuoteReply : public Test {
     return client.Delete(target);
   }
 
-  std::shared_ptr<NiceMock<mock::QuoteController>> quote_controller =
-      std::make_shared<NiceMock<mock::QuoteController>>();
+  std::shared_ptr<NiceMock<mock::LadderController>> ladder_controller =
+      std::make_shared<NiceMock<mock::LadderController>>();
   std::shared_ptr<NiceMock<mock::RedirectionProcessor>> redirector =
       std::make_shared<NiceMock<mock::RedirectionProcessor>>();
   Pistache::Http::Endpoint endpoint{
@@ -216,7 +216,7 @@ struct HttpDeleteProcessorCancelQuoteReply : public Test {
  private:
   auto SetUp() -> void override {
     endpoint.init(Pistache::Http::Endpoint::options().threads(1));
-    endpoint.setHandler(make_router(quote_controller, redirector));
+    endpoint.setHandler(make_router(ladder_controller, redirector));
     endpoint.serveThreaded();
   }
 
@@ -224,9 +224,9 @@ struct HttpDeleteProcessorCancelQuoteReply : public Test {
 };
 
 TEST_F(HttpDeleteProcessorCancelQuoteReply,
-       RespondsWithReplyOfQuoteController) {
-  ON_CALL(*quote_controller, cancel_quote)
-      .WillByDefault(Return(QuoteController::Result{
+       RespondsWithReplyOfLadderController) {
+  ON_CALL(*ladder_controller, cancel_ladder)
+      .WillByDefault(Return(LadderController::Result{
           Code::Not_Found, R"({"result":"quote not found"})"}));
 
   const auto response = delete_request("/api/quotes/42");

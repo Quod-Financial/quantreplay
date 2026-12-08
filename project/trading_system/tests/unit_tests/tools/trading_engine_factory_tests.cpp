@@ -6,15 +6,15 @@
 #include <stdexcept>
 
 #include "common/instrument.hpp"
+#include "common/ladder_publishing_engine.hpp"
 #include "common/phase_aware_engine.hpp"
-#include "common/quote_publishing_engine.hpp"
 #include "common/trading_engine.hpp"
 #include "ih/config/config.hpp"
 #include "ih/repository/trading_engines_repository.hpp"
 #include "ih/tools/trading_engine_factory.hpp"
 #include "matching_engine/matching_engine.hpp"
 #include "mocks/service_mock.hpp"
-#include "protocol/admin/quote.hpp"
+#include "protocol/admin/ladder.hpp"
 #include "quoting_engine/quoting_engine.hpp"
 #include "test_utils/utils.hpp"
 
@@ -92,10 +92,10 @@ TEST_F(TradingSystemTradingEngineFactory,
 }
 
 TEST_F(TradingSystemTradingEngineFactory,
-       DoesNotRegisterMatchingEngineAsQuotePublishingEngine) {
+       DoesNotRegisterMatchingEngineAsLadderPublishingEngine) {
   create_engine(EngineType::Matching, InstrumentId{1});
 
-  ASSERT_THAT(repository.find_quote_publishing_engine(InstrumentId{1}),
+  ASSERT_THAT(repository.find_ladder_publishing_engine(InstrumentId{1}),
               IsNull());
 }
 
@@ -130,10 +130,10 @@ TEST_F(TradingSystemTradingEngineFactory,
 }
 
 TEST_F(TradingSystemTradingEngineFactory,
-       RegistersQuotingEngineAsQuotePublishingEngine) {
+       RegistersQuotingEngineAsLadderPublishingEngine) {
   create_engine(EngineType::Quoting, InstrumentId{1});
 
-  ASSERT_THAT(repository.find_quote_publishing_engine(InstrumentId{1}),
+  ASSERT_THAT(repository.find_ladder_publishing_engine(InstrumentId{1}),
               NotNull());
 }
 
@@ -145,27 +145,28 @@ struct TradingSystemTradingEngineFactoryQuoting
   }
 
   [[nodiscard]]
-  auto publish_quote(InstrumentId identifier) const -> std::optional<QuoteId> {
-    protocol::QuotePublicationRequest request;
+  auto publish_ladder(InstrumentId identifier) const
+      -> std::optional<LadderId> {
+    protocol::LadderPublicationRequest request;
     request.bids.push_back(
-        protocol::QuoteEntry{.price = Price{1.0}, .quantity = Quantity{1.0}});
-    protocol::QuotePublicationReply reply;
-    repository.find_quote_publishing_engine(identifier)
+        protocol::LadderLevel{.price = Price{1.0}, .quantity = Quantity{1.0}});
+    protocol::LadderPublicationReply reply;
+    repository.find_ladder_publishing_engine(identifier)
         ->execute(request, reply);
-    return reply.quote_id;
+    return reply.ladder_id;
   }
 };
 
 TEST_F(TradingSystemTradingEngineFactoryQuoting,
-       CreatesQuotingEnginesThatNeverAssignSameQuoteId) {
+       CreatesQuotingEnginesThatNeverAssignSameLadderId) {
   create_engine(EngineType::Quoting, InstrumentId{1});
   create_engine(EngineType::Quoting, InstrumentId{2});
 
-  const auto first_quote_id = publish_quote(InstrumentId{1});
-  const auto second_quote_id = publish_quote(InstrumentId{2});
+  const auto first_ladder_id = publish_ladder(InstrumentId{1});
+  const auto second_ladder_id = publish_ladder(InstrumentId{2});
 
-  ASSERT_THAT(second_quote_id, Ne(std::nullopt));
-  ASSERT_THAT(first_quote_id, AllOf(Ne(std::nullopt), Ne(second_quote_id)));
+  ASSERT_THAT(second_ladder_id, Ne(std::nullopt));
+  ASSERT_THAT(first_ladder_id, AllOf(Ne(std::nullopt), Ne(second_ladder_id)));
 }
 
 }  // namespace

@@ -104,6 +104,14 @@ TEST_F(OrderPlacementRequestValidation, FailsWhenOrderTypeInvalid) {
   ASSERT_THAT(conclusion, IsError("unsupported order type value"));
 }
 
+TEST_F(OrderPlacementRequestValidation, FailsWhenOrderTypePreviouslyQuoted) {
+  request.order_type = OrderType::Option::PreviouslyQuoted;
+
+  const auto conclusion = validate(request);
+
+  ASSERT_THAT(conclusion, IsError("unsupported order type value"));
+}
+
 TEST_F(OrderPlacementRequestValidation, FailsWhenOrderQuantityUnspecified) {
   request.order_quantity = std::nullopt;
 
@@ -265,6 +273,14 @@ TEST_F(OrderModificationRequestValidation, FailsWhenOrderTypeUnspecified) {
 TEST_F(OrderModificationRequestValidation, FailsWhenOrderTypeInvalid) {
   request.order_type =
       matching_engine::test::invalid_enum_value<OrderType::Option>();
+
+  const auto conclusion = validate(request);
+
+  ASSERT_THAT(conclusion, IsError("unsupported order type value"));
+}
+
+TEST_F(OrderModificationRequestValidation, FailsWhenOrderTypePreviouslyQuoted) {
+  request.order_type = OrderType::Option::PreviouslyQuoted;
 
   const auto conclusion = validate(request);
 

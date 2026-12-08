@@ -6,20 +6,29 @@ add_static_library(
   NAME ${COMPONENT_NAME}
   ALIAS ts::quoting_engine
   HEADERS
-    ih/market_data/quote_streamer.hpp
-    ih/orders/order_rejecter.hpp
-    ih/quotes/quote.hpp
-    ih/quotes/quote_book.hpp
-    ih/quotes/quote_validator.hpp
+    ih/actions/ladder_actions.hpp
+    ih/ladders/execution_failure.hpp
+    ih/ladders/ladder.hpp
+    ih/ladders/ladder_book.hpp
+    ih/ladders/ladder_validator.hpp
+    ih/ladders/tiered_levels.hpp
+    ih/market_data/ladder_streamer.hpp
+    ih/orders/execution_lookup.hpp
+    ih/orders/ladder_order.hpp
     ih/implementation.hpp
-    include/quoting_engine/quote_id_generator.hpp
+    include/quoting_engine/ladder_id_generator.hpp
     include/quoting_engine/quoting_engine.hpp
   SOURCES
-    src/market_data/quote_streamer.cpp
-    src/orders/order_rejecter.cpp
-    src/quotes/quote_book.cpp
-    src/quotes/quote_id_generator.cpp
-    src/quotes/quote_validator.cpp
+    src/actions/ladder_cancellation.cpp
+    src/actions/ladder_publication.cpp
+    src/actions/order_execution.cpp
+    src/ladders/ladder_book.cpp
+    src/ladders/ladder_id_generator.cpp
+    src/ladders/ladder_validator.cpp
+    src/ladders/tiered_levels.cpp
+    src/market_data/ladder_streamer.cpp
+    src/orders/execution_lookup.cpp
+    src/orders/ladder_order.cpp
     src/implementation.cpp
     src/quoting_engine.cpp
   PUBLIC_INCLUDE_DIRECTORIES
@@ -36,7 +45,8 @@ add_static_library(
     Microsoft.GSL::GSL
     simulator::core
     simulator::middleware
-    simulator::log)
+    simulator::log
+    tl::expected)
 
 #------------------------------------------------------------------------------#
 

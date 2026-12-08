@@ -226,7 +226,8 @@ TEST_F(ToFixOrderTypeConversion, ReportsErrorOnUnknownValueConversion) {
 INSTANTIATE_TEST_SUITE_P(InternalEnum, ToFixOrderTypeConversion,
   Values(
     std::make_tuple(OrderType::Option::Market, FIX::OrdType_MARKET),
-    std::make_tuple(OrderType::Option::Limit, FIX::OrdType_LIMIT)
+    std::make_tuple(OrderType::Option::Limit, FIX::OrdType_LIMIT),
+    std::make_tuple(OrderType::Option::PreviouslyQuoted, FIX::OrdType_PREVIOUSLY_QUOTED)
   )
 );
 // clang-format on

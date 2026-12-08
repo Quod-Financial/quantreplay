@@ -3,6 +3,7 @@
 #include <optional>
 #include <utility>
 
+#include "common/order_field_checks.hpp"
 #include "core/tools/price_tick_ranges.hpp"
 #include "ih/orders/actions/auction_placement.hpp"
 #include "ih/orders/actions/order_type_conversion.hpp"
@@ -132,7 +133,7 @@ TEST_F(MatchingEngineOrderTypeConversionToMarket,
 
   EXPECT_CALL(event_listener,
               on(IsOrderModificationRejectWithStatus(
-                  TimeInForceNotAllowedReject, OrderStatus::Option::New)));
+                  TimeInForceNotAllowedReason, OrderStatus::Option::New)));
 
   convert(amend_to_market_with_time_in_force(OrderQuantity{100}));
 }

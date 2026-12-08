@@ -41,7 +41,8 @@ auto make_order_type_association()
   // clang-format off
   return {
     {OrderType::Limit, FIX::OrdType_LIMIT},
-    {OrderType::Market, FIX::OrdType_MARKET}};
+    {OrderType::Market, FIX::OrdType_MARKET},
+    {OrderType::PreviouslyQuoted, FIX::OrdType_PREVIOUSLY_QUOTED}};
   // clang-format on
 }
 

@@ -10,7 +10,7 @@
 namespace simulator::trading_system {
 
 class OrderModifyingEngine;
-class QuotePublishingEngine;
+class LadderPublishingEngine;
 class StatePersistingEngine;
 class TradingEngine;
 class TradingEnginesRepository;
@@ -20,8 +20,10 @@ class RepositoryAccessor {
   using Action = tl::function_ref<void(TradingEngine&)>;
   using OrderModifyingAction = tl::function_ref<void(OrderModifyingEngine&)>;
   using StatePersistingAction = tl::function_ref<void(StatePersistingEngine&)>;
-  using QuotePublishingAction = tl::function_ref<void(QuotePublishingEngine&)>;
-  using QuotePublishingAttempt = tl::function_ref<bool(QuotePublishingEngine&)>;
+  using LadderPublishingAction =
+      tl::function_ref<void(LadderPublishingEngine&)>;
+  using LadderPublishingAttempt =
+      tl::function_ref<bool(LadderPublishingEngine&)>;
 
   RepositoryAccessor() = default;
   RepositoryAccessor(const RepositoryAccessor&) = default;
@@ -63,16 +65,16 @@ class RepositoryAccessor {
 
   template <typename ActionType>
   [[nodiscard]]
-  auto unicast_quote_publishing(InstrumentId instrument_id,
-                                ActionType&& action) const -> bool {
-    return unicast_quote_publishing_impl(instrument_id,
-                                         std::forward<ActionType>(action));
+  auto unicast_ladder_publishing(InstrumentId instrument_id,
+                                 ActionType&& action) const -> bool {
+    return unicast_ladder_publishing_impl(instrument_id,
+                                          std::forward<ActionType>(action));
   }
 
   template <typename ActionType>
   [[nodiscard]]
-  auto try_quote_publishing_until_handled(ActionType&& action) const -> bool {
-    return try_quote_publishing_until_handled_impl(
+  auto try_ladder_publishing_until_handled(ActionType&& action) const -> bool {
+    return try_ladder_publishing_until_handled_impl(
         std::forward<ActionType>(action));
   }
 
@@ -93,12 +95,12 @@ class RepositoryAccessor {
                                              StatePersistingAction action) const
       -> bool = 0;
 
-  virtual auto unicast_quote_publishing_impl(InstrumentId instrument_id,
-                                             QuotePublishingAction action) const
+  virtual auto unicast_ladder_publishing_impl(
+      InstrumentId instrument_id, LadderPublishingAction action) const
       -> bool = 0;
 
-  virtual auto try_quote_publishing_until_handled_impl(
-      QuotePublishingAttempt action) const -> bool = 0;
+  virtual auto try_ladder_publishing_until_handled_impl(
+      LadderPublishingAttempt action) const -> bool = 0;
 };
 
 }  // namespace simulator::trading_system

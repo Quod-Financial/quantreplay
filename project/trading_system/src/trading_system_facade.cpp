@@ -89,16 +89,16 @@ auto TradingSystemFacade::execute(
 }
 
 auto TradingSystemFacade::execute(
-    const protocol::QuotePublicationRequest& request,
-    protocol::QuotePublicationReply& reply) -> void {
+    const protocol::LadderPublicationRequest& request,
+    protocol::LadderPublicationReply& reply) -> void {
   log::debug("trading system received {}", request);
   execution_system_.execute_request(request, reply);
   log::debug("trading system replies {}", reply);
 }
 
 auto TradingSystemFacade::execute(
-    const protocol::QuoteCancellationRequest& request,
-    protocol::QuoteCancellationReply& reply) -> void {
+    const protocol::LadderCancellationRequest& request,
+    protocol::LadderCancellationReply& reply) -> void {
   log::debug("trading system received {}", request);
   execution_system_.execute_request(request, reply);
   log::debug("trading system replies {}", reply);

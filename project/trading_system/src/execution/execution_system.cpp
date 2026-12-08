@@ -3,8 +3,8 @@
 #include <string_view>
 
 #include "common/instrument_state.hpp"
+#include "common/ladder_publishing_engine.hpp"
 #include "common/order_modifying_engine.hpp"
-#include "common/quote_publishing_engine.hpp"
 #include "common/state_persisting_engine.hpp"
 #include "common/trading_engine.hpp"
 #include "instruments/lookup_error.hpp"
@@ -16,7 +16,7 @@ namespace {
 constexpr std::string_view OrdersNotSupportedReason{
     "orders are not supported on a quoting listing"};
 
-constexpr std::string_view QuotesNotSupportedReason{
+constexpr std::string_view LaddersNotSupportedReason{
     "quotes are supported only on a quoting listing"};
 
 [[nodiscard]]
@@ -66,20 +66,20 @@ auto make_recover_operation(market_state::InstrumentState& state) {
   };
 }
 
-auto make_operation(const protocol::QuotePublicationRequest& request,
-                    protocol::QuotePublicationReply& reply) {
-  return [&request, &reply](QuotePublishingEngine& engine) {
+auto make_operation(const protocol::LadderPublicationRequest& request,
+                    protocol::LadderPublicationReply& reply) {
+  return [&request, &reply](LadderPublishingEngine& engine) {
     engine.execute(request, reply);
   };
 }
 
-auto make_operation(const protocol::QuoteCancellationRequest& request,
-                    protocol::QuoteCancellationReply& reply) {
-  return [&request, &reply](QuotePublishingEngine& engine) {
-    protocol::QuoteCancellationReply engine_reply;
+auto make_operation(const protocol::LadderCancellationRequest& request,
+                    protocol::LadderCancellationReply& reply) {
+  return [&request, &reply](LadderPublishingEngine& engine) {
+    protocol::LadderCancellationReply engine_reply;
     engine.execute(request, engine_reply);
     if (engine_reply.result !=
-        protocol::QuoteCancellationReply::Result::Cancelled) {
+        protocol::LadderCancellationReply::Result::Cancelled) {
       return false;
     }
     reply = engine_reply;
@@ -87,9 +87,9 @@ auto make_operation(const protocol::QuoteCancellationRequest& request,
   };
 }
 
-constexpr auto to_quote_publication_result(instrument::LookupError error)
-    -> protocol::QuotePublicationReply::Result {
-  using Result = protocol::QuotePublicationReply::Result;
+constexpr auto to_ladder_publication_result(instrument::LookupError error)
+    -> protocol::LadderPublicationReply::Result {
+  using Result = protocol::LadderPublicationReply::Result;
   switch (error) {
     case instrument::LookupError::InstrumentNotFound:
       return Result::ListingNotFound;
@@ -185,35 +185,35 @@ auto ExecutionSystem::execute_request(
 }
 
 auto ExecutionSystem::execute_request(
-    const protocol::QuotePublicationRequest& request,
-    protocol::QuotePublicationReply& reply) const -> void {
+    const protocol::LadderPublicationRequest& request,
+    protocol::LadderPublicationReply& reply) const -> void {
   const auto view = instrument_resolver_.resolve_instrument(request.instrument);
   if (!view.has_value()) {
-    reply.result = to_quote_publication_result(view.error());
+    reply.result = to_ladder_publication_result(view.error());
     reply.error_message = describe(view.error());
-  } else if (!repository_accessor_.unicast_quote_publishing(
+  } else if (!repository_accessor_.unicast_ladder_publishing(
                  view->instrument().identifier,
                  make_operation(request, reply))) {
     log::debug("refusing {}, the listing is not a quoting listing", request);
-    reply.result = protocol::QuotePublicationReply::Result::InvalidRequest;
-    reply.error_message = QuotesNotSupportedReason;
+    reply.result = protocol::LadderPublicationReply::Result::InvalidRequest;
+    reply.error_message = LaddersNotSupportedReason;
   }
 }
 
 auto ExecutionSystem::execute_request(
-    const protocol::QuoteCancellationRequest& request,
-    protocol::QuoteCancellationReply& reply) const -> void {
-  if (!repository_accessor_.try_quote_publishing_until_handled(
+    const protocol::LadderCancellationRequest& request,
+    protocol::LadderCancellationReply& reply) const -> void {
+  if (!repository_accessor_.try_ladder_publishing_until_handled(
           make_operation(request, reply))) {
     log::debug("no quoting listing holds an active quote with {}", request);
-    reply.result = protocol::QuoteCancellationReply::Result::QuoteNotFound;
+    reply.result = protocol::LadderCancellationReply::Result::LadderNotFound;
   }
 }
 
 auto ExecutionSystem::store_state_request(
     const std::vector<std::pair<InstrumentId, market_state::InstrumentState&>>&
         instruments) const -> void {
-  for (auto& [identifier, instrument_data] : instruments) {
+  for (const auto& [identifier, instrument_data] : instruments) {
     if (!repository_accessor_.unicast_state_persisting(
             identifier, make_store_operation(instrument_data))) {
       log::debug("the engine of instrument {} has no market state to store",

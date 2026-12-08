@@ -16,9 +16,6 @@
 
 namespace simulator::trading_system::matching_engine {
 
-constexpr std::string_view TimeInForceNotAllowedReject =
-    "time in force is not allowed";
-
 constexpr std::string_view TimeInForceMissingReject = "time in force missing";
 
 template <typename Order>

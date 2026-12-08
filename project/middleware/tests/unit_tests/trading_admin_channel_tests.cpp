@@ -70,26 +70,26 @@ TEST_F(TradingAdminChannel, SendsSyncRecoverMarketStateRequest) {
   ASSERT_NO_THROW(send_admin_request(request, reply));
 }
 
-TEST_F(TradingAdminChannel, SendsSyncQuotePublicationRequest) {
+TEST_F(TradingAdminChannel, SendsSyncLadderPublicationRequest) {
   bind_channel();
-  const protocol::QuotePublicationRequest request;
-  protocol::QuotePublicationReply reply;
+  const protocol::LadderPublicationRequest request;
+  protocol::LadderPublicationReply reply;
 
   EXPECT_CALL(receiver,
-              process(A<const protocol::QuotePublicationRequest&>(),
-                      A<protocol::QuotePublicationReply&>()));
+              process(A<const protocol::LadderPublicationRequest&>(),
+                      A<protocol::LadderPublicationReply&>()));
 
   ASSERT_NO_THROW(send_admin_request(request, reply));
 }
 
-TEST_F(TradingAdminChannel, SendsSyncQuoteCancellationRequest) {
+TEST_F(TradingAdminChannel, SendsSyncLadderCancellationRequest) {
   bind_channel();
-  const protocol::QuoteCancellationRequest request{.quote_id = QuoteId{"1"}};
-  protocol::QuoteCancellationReply reply;
+  const protocol::LadderCancellationRequest request{.ladder_id = LadderId{"1"}};
+  protocol::LadderCancellationReply reply;
 
   EXPECT_CALL(receiver,
-              process(A<const protocol::QuoteCancellationRequest&>(),
-                      A<protocol::QuoteCancellationReply&>()));
+              process(A<const protocol::LadderCancellationRequest&>(),
+                      A<protocol::LadderCancellationReply&>()));
 
   ASSERT_NO_THROW(send_admin_request(request, reply));
 }

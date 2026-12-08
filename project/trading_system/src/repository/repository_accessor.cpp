@@ -47,16 +47,16 @@ class TradingEngineRepositoryAccessor : public RepositoryAccessor {
         repository_->find_state_persisting_engine(instrument_id), action);
   }
 
-  auto unicast_quote_publishing_impl(InstrumentId instrument_id,
-                                     QuotePublishingAction action) const
+  auto unicast_ladder_publishing_impl(InstrumentId instrument_id,
+                                      LadderPublishingAction action) const
       -> bool override {
     return apply_if_found(
-        repository_->find_quote_publishing_engine(instrument_id), action);
+        repository_->find_ladder_publishing_engine(instrument_id), action);
   }
 
-  auto try_quote_publishing_until_handled_impl(
-      QuotePublishingAttempt action) const -> bool override {
-    return repository_->try_quote_publishing_until_handled(action);
+  auto try_ladder_publishing_until_handled_impl(
+      LadderPublishingAttempt action) const -> bool override {
+    return repository_->try_ladder_publishing_until_handled(action);
   }
 
   gsl::not_null<const TradingEnginesRepository*> repository_;

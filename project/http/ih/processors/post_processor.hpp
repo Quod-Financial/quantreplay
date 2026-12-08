@@ -10,9 +10,9 @@
 #include "ih/controllers/app_controller.hpp"
 #include "ih/controllers/datasource_controller.hpp"
 #include "ih/controllers/generator_controller.hpp"
+#include "ih/controllers/ladder_controller.hpp"
 #include "ih/controllers/listing_controller.hpp"
 #include "ih/controllers/price_seed_controller.hpp"
-#include "ih/controllers/quote_controller.hpp"
 #include "ih/controllers/setting_controller.hpp"
 #include "ih/controllers/trading_controller.hpp"
 #include "ih/controllers/venue_controller.hpp"
@@ -81,7 +81,7 @@ class PostProcessorImpl : public PostProcessor {
                     std::shared_ptr<GeneratorController> generator_controller,
                     std::shared_ptr<ListingController> listing_controller,
                     std::shared_ptr<PriceSeedController> price_seed_controller,
-                    std::shared_ptr<QuoteController> quote_controller,
+                    std::shared_ptr<LadderController> ladder_controller,
                     std::shared_ptr<SettingController> setting_controller,
                     std::shared_ptr<TradingController> trading_controller,
                     std::shared_ptr<VenueController> venue_controller,
@@ -147,7 +147,7 @@ class PostProcessorImpl : public PostProcessor {
   std::shared_ptr<GeneratorController> generator_controller_;
   std::shared_ptr<ListingController> listing_controller_;
   std::shared_ptr<PriceSeedController> price_seed_controller_;
-  std::shared_ptr<QuoteController> quote_controller_;
+  std::shared_ptr<LadderController> ladder_controller_;
   std::shared_ptr<SettingController> setting_controller_;
   std::shared_ptr<TradingController> trading_controller_;
   std::shared_ptr<VenueController> venue_controller_;

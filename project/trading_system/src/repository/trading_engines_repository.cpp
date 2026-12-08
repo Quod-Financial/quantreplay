@@ -47,9 +47,9 @@ auto TradingEnginesRepository::find_state_persisting_engine(
   return find_engine(state_persisting_engines_, identifier);
 }
 
-auto TradingEnginesRepository::find_quote_publishing_engine(
-    InstrumentId identifier) const -> QuotePublishingEngine* {
-  return find_engine(quote_publishing_engines_, identifier);
+auto TradingEnginesRepository::find_ladder_publishing_engine(
+    InstrumentId identifier) const -> LadderPublishingEngine* {
+  return find_engine(ladder_publishing_engines_, identifier);
 }
 
 auto TradingEnginesRepository::associate_instrument_with_engine(

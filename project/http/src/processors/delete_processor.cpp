@@ -16,11 +16,11 @@ namespace simulator::http {
 DeleteProcessorImpl::DeleteProcessorImpl(
     std::shared_ptr<redirect::RedirectionProcessor> redirector,
     std::shared_ptr<PriceSeedController> price_seed_controller,
-    std::shared_ptr<QuoteController> quote_controller,
+    std::shared_ptr<LadderController> ladder_controller,
     std::string venue_id) noexcept
     : redirector_{std::move(redirector)},
       price_seed_controller_{std::move(price_seed_controller)},
-      quote_controller_{std::move(quote_controller)},
+      ladder_controller_{std::move(ladder_controller)},
       venue_id_{std::move(venue_id)} {}
 
 auto DeleteProcessorImpl::delete_price_seed(
@@ -36,12 +36,12 @@ auto DeleteProcessorImpl::delete_price_seed(
 auto DeleteProcessorImpl::cancel_quote(const Pistache::Rest::Request& request,
                                        Pistache::Http::ResponseWriter response)
     -> void {
-  const QuoteId quote_id{request.param(":quoteId").as<std::string>()};
-  log::info("requested cancellation of the `{}' quote", quote_id.value());
+  const LadderId ladder_id{request.param(":quoteId").as<std::string>()};
+  log::info("requested cancellation of the `{}' quote", ladder_id.value());
 
   const auto venue_id = request.query().get("venueId").value_or(std::string{});
   if (venue_id.empty() || venue_id == venue_id_) {
-    const auto [code, body] = quote_controller_->cancel_quote(quote_id);
+    const auto [code, body] = ladder_controller_->cancel_ladder(ladder_id);
     respond(request, response, code, body);
   } else {
     const auto redirect_response = redirector_->redirect_to_venue(

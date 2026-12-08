@@ -11,9 +11,9 @@
 #include <vector>
 
 #include "common/instrument.hpp"
+#include "common/ladder_publishing_engine.hpp"
 #include "common/order_modifying_engine.hpp"
 #include "common/phase_aware_engine.hpp"
-#include "common/quote_publishing_engine.hpp"
 #include "common/state_persisting_engine.hpp"
 #include "common/trading_engine.hpp"
 
@@ -61,8 +61,8 @@ class TradingEnginesRepository {
       -> StatePersistingEngine*;
 
   [[nodiscard]]
-  auto find_quote_publishing_engine(InstrumentId identifier) const
-      -> QuotePublishingEngine*;
+  auto find_ladder_publishing_engine(InstrumentId identifier) const
+      -> LadderPublishingEngine*;
 
   template <typename FunctionType>
     requires std::invocable<FunctionType, TradingEngine&>
@@ -80,12 +80,12 @@ class TradingEnginesRepository {
   }
 
   template <typename ActionType>
-    requires std::is_invocable_r_v<bool, ActionType, QuotePublishingEngine&>
+    requires std::is_invocable_r_v<bool, ActionType, LadderPublishingEngine&>
   [[nodiscard]]
-  auto try_quote_publishing_until_handled(const ActionType& action) const
+  auto try_ladder_publishing_until_handled(const ActionType& action) const
       -> bool {
     // NOLINTNEXTLINE(readability-use-anyofallof): the action has side effects
-    for (const auto& entry : quote_publishing_engines_) {
+    for (const auto& entry : ladder_publishing_engines_) {
       if (action(entry.second.get())) {
         return true;
       }
@@ -103,7 +103,7 @@ class TradingEnginesRepository {
   ByInstrumentLookupTable<TradingEngine> by_instrument_lookup_;
   ByInstrumentLookupTable<OrderModifyingEngine> order_modifying_engines_;
   ByInstrumentLookupTable<StatePersistingEngine> state_persisting_engines_;
-  ByInstrumentLookupTable<QuotePublishingEngine> quote_publishing_engines_;
+  ByInstrumentLookupTable<LadderPublishingEngine> ladder_publishing_engines_;
   std::vector<PhaseAwareEngineReference> phase_aware_engines_;
   Storage engines_;
 };
@@ -124,8 +124,8 @@ auto TradingEnginesRepository::add_engine(InstrumentId instrument_id,
   if constexpr (std::derived_from<EngineType, StatePersistingEngine>) {
     state_persisting_engines_.emplace(instrument_id, engine_reference);
   }
-  if constexpr (std::derived_from<EngineType, QuotePublishingEngine>) {
-    quote_publishing_engines_.emplace(instrument_id, engine_reference);
+  if constexpr (std::derived_from<EngineType, LadderPublishingEngine>) {
+    ladder_publishing_engines_.emplace(instrument_id, engine_reference);
   }
   if constexpr (std::derived_from<EngineType, PhaseAwareEngine>) {
     phase_aware_engines_.emplace_back(engine_reference);

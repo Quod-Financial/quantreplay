@@ -7,8 +7,8 @@
 #include <memory>
 #include <string>
 
+#include "ih/controllers/ladder_controller.hpp"
 #include "ih/controllers/price_seed_controller.hpp"
-#include "ih/controllers/quote_controller.hpp"
 #include "ih/redirect/redirection_processor.hpp"
 
 namespace simulator::http {
@@ -31,7 +31,7 @@ class DeleteProcessorImpl : public DeleteProcessor {
   DeleteProcessorImpl(
       std::shared_ptr<redirect::RedirectionProcessor> redirector,
       std::shared_ptr<PriceSeedController> price_seed_controller,
-      std::shared_ptr<QuoteController> quote_controller,
+      std::shared_ptr<LadderController> ladder_controller,
       std::string venue_id) noexcept;
 
   auto delete_price_seed(const Pistache::Rest::Request& request,
@@ -49,7 +49,7 @@ class DeleteProcessorImpl : public DeleteProcessor {
 
   std::shared_ptr<redirect::RedirectionProcessor> redirector_;
   std::shared_ptr<PriceSeedController> price_seed_controller_;
-  std::shared_ptr<QuoteController> quote_controller_;
+  std::shared_ptr<LadderController> ladder_controller_;
   std::string venue_id_;
 };
 

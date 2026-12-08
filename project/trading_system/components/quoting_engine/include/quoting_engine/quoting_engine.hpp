@@ -4,25 +4,26 @@
 #include <memory>
 
 #include "common/instrument.hpp"
-#include "common/quote_publishing_engine.hpp"
+#include "common/ladder_publishing_engine.hpp"
 #include "common/trading_engine.hpp"
-#include "protocol/admin/quote.hpp"
+#include "protocol/admin/ladder.hpp"
 #include "protocol/app/market_data_request.hpp"
 #include "protocol/app/order_placement_request.hpp"
 #include "protocol/app/security_status_request.hpp"
 #include "protocol/app/session_terminated_event.hpp"
-#include "quoting_engine/quote_id_generator.hpp"
+#include "quoting_engine/ladder_id_generator.hpp"
 #include "runtime/mux.hpp"
 #include "runtime/service.hpp"
 
 namespace simulator::trading_system::quoting_engine {
 
-class QuotingEngine final : public TradingEngine, public QuotePublishingEngine {
+class QuotingEngine final : public TradingEngine,
+                            public LadderPublishingEngine {
  public:
   class Implementation;
 
   QuotingEngine(const Instrument& instrument,
-                std::shared_ptr<QuoteIdGenerator> quote_id_generator,
+                std::shared_ptr<LadderIdGenerator> ladder_id_generator,
                 runtime::Service& executor);
 
   QuotingEngine() = delete;
@@ -39,11 +40,11 @@ class QuotingEngine final : public TradingEngine, public QuotePublishingEngine {
 
   auto execute(protocol::SecurityStatusRequest request) -> void override;
 
-  auto execute(const protocol::QuotePublicationRequest& request,
-               protocol::QuotePublicationReply& reply) -> void override;
+  auto execute(const protocol::LadderPublicationRequest& request,
+               protocol::LadderPublicationReply& reply) -> void override;
 
-  auto execute(const protocol::QuoteCancellationRequest& request,
-               protocol::QuoteCancellationReply& reply) -> void override;
+  auto execute(const protocol::LadderCancellationRequest& request,
+               protocol::LadderCancellationReply& reply) -> void override;
 
   auto handle(const protocol::SessionTerminatedEvent& event) -> void override;
 

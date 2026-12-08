@@ -224,6 +224,15 @@ TEST_F(AcceptorFromFixNewOrderSingleMapping, MapsOrderPrice) {
   ASSERT_THAT(internal_message.order_price, Optional(Eq(OrderPrice{120.0})));
 }
 
+TEST_F(AcceptorFromFixNewOrderSingleMapping, MapsQuoteIdToQuoteEntryId) {
+  set_field(FIX::QuoteID{"1700000000:3"});
+
+  FromFixMapper::map(fix_message, internal_message);
+
+  ASSERT_THAT(internal_message.quote_entry_id,
+              Optional(Eq(MarketEntryId{"1700000000:3"})));
+}
+
 TEST_F(AcceptorFromFixNewOrderSingleMapping, MapsExpireTime) {
   // 2024-09-01 12:01:02.138567
   set_field(

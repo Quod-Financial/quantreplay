@@ -8,14 +8,14 @@
 #include <vector>
 
 #include "common/instrument.hpp"
+#include "common/ladder_publishing_engine.hpp"
 #include "common/order_modifying_engine.hpp"
 #include "common/phase_aware_engine.hpp"
-#include "common/quote_publishing_engine.hpp"
 #include "common/state_persisting_engine.hpp"
 #include "ih/repository/trading_engines_repository.hpp"
+#include "mocks/ladder_publishing_engine_mock.hpp"
 #include "mocks/order_modifying_engine_mock.hpp"
 #include "mocks/phase_aware_engine_mock.hpp"
-#include "mocks/quote_publishing_engine_mock.hpp"
 #include "mocks/state_persisting_engine_mock.hpp"
 #include "mocks/trading_engine_mock.hpp"
 
@@ -40,9 +40,9 @@ struct OrderModifyingTradingEngineMock : TradingEngineMock,
 struct StatePersistingTradingEngineMock : TradingEngineMock,
                                           StatePersistingEngineMock {};
 
-struct QuotePublishingTradingEngineMock : TradingEngineMock,
-                                          QuotePublishingEngineMock {
-  using QuotePublishingEngineMock::execute;
+struct LadderPublishingTradingEngineMock : TradingEngineMock,
+                                           LadderPublishingEngineMock {
+  using LadderPublishingEngineMock::execute;
   using TradingEngineMock::execute;
 };
 
@@ -185,34 +185,34 @@ TEST_F(TradingSystemTradingEnginesRepository,
 }
 
 TEST_F(TradingSystemTradingEnginesRepository,
-       ProvidesNoQuotePublishingEngineForEngineThatCannotPublishQuotes) {
+       ProvidesNoLadderPublishingEngineForEngineThatCannotPublishLadders) {
   add_engine(InstrumentId{1});
 
-  ASSERT_THAT(repository.find_quote_publishing_engine(InstrumentId{1}),
+  ASSERT_THAT(repository.find_ladder_publishing_engine(InstrumentId{1}),
               IsNull());
 }
 
 TEST_F(TradingSystemTradingEnginesRepository,
-       ProvidesQuotePublishingEngineByInstrumentId) {
+       ProvidesLadderPublishingEngineByInstrumentId) {
   add_engine(InstrumentId{1});
-  const QuotePublishingEngine& engine =
-      add_engine<QuotePublishingTradingEngineMock>(InstrumentId{2});
+  const LadderPublishingEngine& engine =
+      add_engine<LadderPublishingTradingEngineMock>(InstrumentId{2});
 
-  ASSERT_THAT(repository.find_quote_publishing_engine(InstrumentId{2}),
+  ASSERT_THAT(repository.find_ladder_publishing_engine(InstrumentId{2}),
               Eq(&engine));
 }
 
 TEST_F(TradingSystemTradingEnginesRepository,
-       TriesEveryQuotePublishingEngineWhileNoneHandlesAction) {
+       TriesEveryLadderPublishingEngineWhileNoneHandlesAction) {
   add_engine(InstrumentId{1});
-  const QuotePublishingEngine& first_engine =
-      add_engine<QuotePublishingTradingEngineMock>(InstrumentId{2});
-  const QuotePublishingEngine& second_engine =
-      add_engine<QuotePublishingTradingEngineMock>(InstrumentId{3});
-  std::vector<const QuotePublishingEngine*> tried;
+  const LadderPublishingEngine& first_engine =
+      add_engine<LadderPublishingTradingEngineMock>(InstrumentId{2});
+  const LadderPublishingEngine& second_engine =
+      add_engine<LadderPublishingTradingEngineMock>(InstrumentId{3});
+  std::vector<const LadderPublishingEngine*> tried;
 
-  std::ignore = repository.try_quote_publishing_until_handled(
-      [&tried](QuotePublishingEngine& engine) {
+  std::ignore = repository.try_ladder_publishing_until_handled(
+      [&tried](LadderPublishingEngine& engine) {
         tried.push_back(&engine);
         return false;
       });
@@ -221,13 +221,13 @@ TEST_F(TradingSystemTradingEnginesRepository,
 }
 
 TEST_F(TradingSystemTradingEnginesRepository,
-       StopsTryingQuotePublishingEnginesOnceOneHandlesAction) {
-  add_engine<QuotePublishingTradingEngineMock>(InstrumentId{1});
-  add_engine<QuotePublishingTradingEngineMock>(InstrumentId{2});
-  std::vector<const QuotePublishingEngine*> tried;
+       StopsTryingLadderPublishingEnginesOnceOneHandlesAction) {
+  add_engine<LadderPublishingTradingEngineMock>(InstrumentId{1});
+  add_engine<LadderPublishingTradingEngineMock>(InstrumentId{2});
+  std::vector<const LadderPublishingEngine*> tried;
 
-  std::ignore = repository.try_quote_publishing_until_handled(
-      [&tried](QuotePublishingEngine& engine) {
+  std::ignore = repository.try_ladder_publishing_until_handled(
+      [&tried](LadderPublishingEngine& engine) {
         tried.push_back(&engine);
         return true;
       });
@@ -236,20 +236,20 @@ TEST_F(TradingSystemTradingEnginesRepository,
 }
 
 TEST_F(TradingSystemTradingEnginesRepository,
-       ReportsActionUnhandledByQuotePublishingEngines) {
+       ReportsActionUnhandledByLadderPublishingEngines) {
   add_engine(InstrumentId{1});
-  add_engine<QuotePublishingTradingEngineMock>(InstrumentId{2});
+  add_engine<LadderPublishingTradingEngineMock>(InstrumentId{2});
 
-  ASSERT_FALSE(repository.try_quote_publishing_until_handled(
-      [](QuotePublishingEngine& /*engine*/) { return false; }));
+  ASSERT_FALSE(repository.try_ladder_publishing_until_handled(
+      [](LadderPublishingEngine& /*engine*/) { return false; }));
 }
 
 TEST_F(TradingSystemTradingEnginesRepository,
-       ReportsActionHandledByQuotePublishingEngine) {
-  add_engine<QuotePublishingTradingEngineMock>(InstrumentId{1});
+       ReportsActionHandledByLadderPublishingEngine) {
+  add_engine<LadderPublishingTradingEngineMock>(InstrumentId{1});
 
-  ASSERT_TRUE(repository.try_quote_publishing_until_handled(
-      [](QuotePublishingEngine& /*engine*/) { return true; }));
+  ASSERT_TRUE(repository.try_ladder_publishing_until_handled(
+      [](LadderPublishingEngine& /*engine*/) { return true; }));
 }
 
 // NOLINTEND(*magic-numbers*)
