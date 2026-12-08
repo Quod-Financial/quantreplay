@@ -54,9 +54,6 @@ class DatasourceListingPatchWriter final {
 template <typename Marshaller>
 inline auto DatasourceListingReader<Marshaller>::read(
     const DatasourceListing& listing) -> void {
-  static_assert(can_marshall_v<decltype(listing.datasource_id())>);
-  marshaller_(Attribute::DatasourceId, listing.datasource_id());
-
   static_assert(can_marshall_v<decltype(listing.symbol())>);
   marshaller_(Attribute::Symbol, listing.symbol());
 }

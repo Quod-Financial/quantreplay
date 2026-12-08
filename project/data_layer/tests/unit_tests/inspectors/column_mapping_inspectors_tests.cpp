@@ -25,23 +25,12 @@ class DataLayerInspectorsColumnMappingReader : public ::testing::Test {
 
  protected:
   auto SetUp() -> void override {
-    EXPECT_CALL(marshaller(), uint64).Times(AnyNumber());
     EXPECT_CALL(marshaller(), string).Times(AnyNumber());
   }
 
  private:
   MarshallerType marshaller_;
 };
-
-TEST_F(DataLayerInspectorsColumnMappingReader, ReadsDatasourceID) {
-  const auto column_mapping = ColumnMapping::create(patch, 42);
-  ASSERT_EQ(column_mapping.datasource_id(), 42);
-
-  EXPECT_CALL(marshaller(), uint64(Eq(Attribute::DatasourceId), Eq(42)))
-      .Times(1);
-
-  make_reader().read(column_mapping);
-}
 
 TEST_F(DataLayerInspectorsColumnMappingReader, ReadsColumnFrom) {
   patch.with_column_from("ReceiveTimestamp");

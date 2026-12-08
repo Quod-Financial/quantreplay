@@ -29,10 +29,6 @@ TEST_F(HttpJsonKeyResolverColumnMapping,
                std::logic_error);
 }
 
-TEST_F(HttpJsonKeyResolverColumnMapping, ResolvesDatasourceId) {
-  EXPECT_EQ(KeyResolver::resolve_key(Attribute::DatasourceId), "datasourceId");
-}
-
 TEST_F(HttpJsonKeyResolverColumnMapping, ResolvesColumnFrom) {
   EXPECT_EQ(KeyResolver::resolve_key(Attribute::ColumnFrom), "columnFrom");
 }
@@ -125,10 +121,6 @@ TEST_F(HttpJsonKeyResolverDatasourceListing,
   EXPECT_THROW((void)KeyResolver::resolve_key(
                    http::test::util::invalid_enum_value<Attribute>()),
                std::logic_error);
-}
-
-TEST_F(HttpJsonKeyResolverDatasourceListing, ResolvesDatasourceId) {
-  EXPECT_EQ(KeyResolver::resolve_key(Attribute::DatasourceId), "datasourceId");
 }
 
 TEST_F(HttpJsonKeyResolverDatasourceListing, ResolvesSymbol) {

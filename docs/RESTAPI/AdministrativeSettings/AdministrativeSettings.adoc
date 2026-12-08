@@ -1281,8 +1281,6 @@ see <<adminsets-data-colmapping>>
 |===
 | Path | Type |Description
 
-| datasourceId	| Integer	| An identifier of the datasource record which has a column mapping config.
-Users may omit to send this value in the requests.
 | columnFrom	| Enum	a| Internal simulator field for mapping data. Supported values (part 1, continued on next page):
 
 *	ReceivedTimeStamp - timestamp market data update was received (required, date/time precision to the ms, e.g. `2019-03-07 15:00:00.243`)
@@ -1327,7 +1325,6 @@ A random price source naming an unlisted symbol therefore gets no prices from th
 |===
 | Path | Type |Description
 
-| datasourceId	| Integer	| An identifier of the datasource record which has a listing entry. Users may omit to send this value in requests.
 | symbol	| Text	| For FIX format, the symbol requested from the market data feed (tag 55).
 See <<general-datasource-formatconfig-fix,this section>> for how the received market data is applied.
 For CSV and PSQL formats, the symbol is matched exactly, including case, against the Instrument value of each row.
@@ -1373,19 +1370,18 @@ Content-Length: XXX
     "textHeaderRow" : 0,
     "textDataRow" : 1,
     "maxDepthLevels" : 3,
+    "randomPriceOnly" : false,
+    "incrementalSubscriptions" : false,
     "columnMapping" : [
         {
-            "datasourceId" : 1,
             "columnFrom" : "ReceivedTimeStamp",
             "columnTo" : "ActionTime"
         },
         {
-            "datasourceId" : 1,
             "columnFrom" : "MessageTimeStamp",
             "columnTo" : "2"
         },
         {
-            "datasourceId" : 1,
             "columnFrom" : "BidPrice3",
             "columnTo" : "bid_price_three"
         }
@@ -1444,15 +1440,18 @@ Content-Length: XXX
             "format" : "PSQL",
             "type" : "OrderBook",
             "repeat" : true,
+            "textDelimiter" : ",",
+            "textHeaderRow" : 0,
+            "textDataRow" : 1,
             "tableName" : "historical_data",
+            "randomPriceOnly" : false,
+            "incrementalSubscriptions" : false,
             "columnMapping" : [
                 {
-                    "datasourceId" : 1,
                     "columnFrom" : "ReceivedTimeStamp",
                     "columnTo" : "ActionTime"
                 },
                 {
-                    "datasourceId" : 1,
                     "columnFrom" : "MessageTimeStamp",
                     "columnTo" : "2"
                 }
@@ -1471,6 +1470,8 @@ Content-Length: XXX
             "textDelimiter" : ";",
             "textHeaderRow" : 1,
             "textDataRow" : 2,
+            "randomPriceOnly" : false,
+            "incrementalSubscriptions" : false,
             "columnMapping" : [],
             "listings" : []
         },
@@ -1482,17 +1483,19 @@ Content-Length: XXX
             "connection" : "FIXT.1.1:XETRA_FEED_CLIENT->FEED_SERVER",
             "format" : "FIX",
             "type" : "OrderBook",
+            "repeat" : false,
+            "textDelimiter" : ",",
+            "textHeaderRow" : 0,
+            "textDataRow" : 1,
             "maxDepthLevels" : 1,
             "randomPriceOnly" : false,
             "incrementalSubscriptions" : false,
             "columnMapping" : [],
             "listings" : [
                 {
-                    "datasourceId" : 3,
                     "symbol" : "VOW"
                 },
                 {
-                    "datasourceId" : 3,
                     "symbol" : "BMW"
                 }
             ]
@@ -1617,7 +1620,6 @@ Content-Length: XXX
     "columnMapping" : [],
     "listings" : [
         {
-            "datasourceId" : 4,
             "symbol" : "VOW"
         }
     ]
@@ -1689,12 +1691,10 @@ Content-Length: XXX
     "incrementalSubscriptions" : false,
     "columnMapping" : [
         {
-            "datasourceId" : 1,
             "columnFrom" : "ReceivedTimeStamp",
             "columnTo" : "ActionTime"
         },
         {
-            "datasourceId" : 1,
             "columnFrom" : "MessageTimeStamp",
             "columnTo" : "2"
         }

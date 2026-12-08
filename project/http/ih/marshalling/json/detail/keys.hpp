@@ -7,7 +7,6 @@ namespace simulator::http::json {
 
 namespace column_mapping_key {
 
-constexpr std::string_view DatasourceId{"datasourceId"};
 constexpr std::string_view ColumnFrom{"columnFrom"};
 constexpr std::string_view ColumnTo{"columnTo"};
 
@@ -15,7 +14,6 @@ constexpr std::string_view ColumnTo{"columnTo"};
 
 namespace datasource_listing_key {
 
-constexpr std::string_view DatasourceId{"datasourceId"};
 constexpr std::string_view Symbol{"symbol"};
 
 }  // namespace datasource_listing_key

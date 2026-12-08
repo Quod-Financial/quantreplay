@@ -6,6 +6,7 @@
 #include "api/exceptions/exceptions.hpp"
 #include "api/models/column_mapping.hpp"
 #include "api/models/datasource.hpp"
+#include "api/models/datasource_listing.hpp"
 #include "ih/pqxx/queries/datasource_queries.hpp"
 #include "tests/test_utils/sanitizer_stub.hpp"
 
@@ -169,6 +170,19 @@ TEST(DataLayerPqxxColumnMappingQueryDelete, ComposesWithPredicate) {
 
   EXPECT_EQ(query.compose(),
             "DELETE FROM column_mapping WHERE data_source_id = `42`");
+}
+
+TEST(DataLayerPqxxDatasourceListingQueryInsert, ComposedFromDatasourceListing) {
+  SanitizerStub sanitizer;
+  const auto listing = DatasourceListing::create(
+      DatasourceListing::Patch{}.with_symbol("AAPL"), 42);
+
+  const auto query = internal_pqxx::datasource_listing_query::Insert::prepare(
+      listing, sanitizer);
+
+  EXPECT_EQ(query.compose(),
+            "INSERT INTO data_source_listing (data_source_id, symbol) "
+            "VALUES (`42`, `AAPL`)");
 }
 
 // NOLINTEND(*magic-numbers*)

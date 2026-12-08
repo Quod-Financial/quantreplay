@@ -35,8 +35,9 @@ auto KeyResolver::resolve_key(data_layer::ColumnMapping::Attribute attribute)
       return column_mapping_key::ColumnFrom;
     case data_layer::ColumnMapping::Attribute::ColumnTo:
       return column_mapping_key::ColumnTo;
+    // Stored only, without a JSON key.
     case data_layer::ColumnMapping::Attribute::DatasourceId:
-      return column_mapping_key::DatasourceId;
+      break;
   }
 
   raise_bad_attribute_error("ColumnMapping", attribute);
@@ -47,8 +48,9 @@ auto KeyResolver::resolve_key(
   switch (attribute) {
     case data_layer::DatasourceListing::Attribute::Symbol:
       return datasource_listing_key::Symbol;
+    // Stored only, without a JSON key.
     case data_layer::DatasourceListing::Attribute::DatasourceId:
-      return datasource_listing_key::DatasourceId;
+      break;
   }
 
   raise_bad_attribute_error("DatasourceListing", attribute);
