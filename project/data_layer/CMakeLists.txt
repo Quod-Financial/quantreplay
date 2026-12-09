@@ -5,7 +5,7 @@ project(data_layer
 
 #------------------------------------------------------------------------------#
 
-ensure_project_dependency_exist(libpqxx::libpqxx)
+ensure_project_dependency_exist(libpqxx::pqxx)
 ensure_project_dependency_exist(date::date)
 ensure_project_dependency_exist(simulator::core)
 ensure_project_dependency_exist(simulator::log)
@@ -136,7 +136,7 @@ add_static_library(
     simulator::cfg
     simulator::core
   PRIVATE_DEPENDENCIES
-    libpqxx::libpqxx
+    libpqxx::pqxx
     date::date
     simulator::log)
 

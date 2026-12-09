@@ -5,7 +5,7 @@ set(TEST_TARGET ${TESTED_TARGET}_tests)
 # Component tests dependencies                                                 #
 #------------------------------------------------------------------------------#
 
-ensure_project_dependency_exist(GTest::GTest)
+ensure_project_dependency_exist(GTest::gmock)
 ensure_project_dependency_exist(simulator::cfg)
 
 #------------------------------------------------------------------------------#
@@ -53,7 +53,7 @@ target_include_directories(${TEST_TARGET}
 
 target_link_libraries(${TEST_TARGET}
   PRIVATE
-    GTest::GTest
+    GTest::gmock
     simulator::cfg
     ${TESTED_TARGET}
     $<TARGET_PROPERTY:${TESTED_TARGET},LINK_LIBRARIES>)

@@ -2,6 +2,7 @@
 
 #include <quickfix/Exceptions.h>
 #include <quickfix/FieldTypes.h>
+#include <quickfix/Fields.h>
 
 #include <chrono>
 #include <cstddef>
@@ -9,7 +10,6 @@
 #include <utility>
 #include <vector>
 
-#include "common/custom_fields.hpp"
 #include "common/mapping/checks.hpp"
 #include "core/domain/instrument_descriptor.hpp"
 #include "core/domain/market_data_entry.hpp"
@@ -50,7 +50,7 @@ auto map_market_entry_time(const FIX::FieldMap& source,
       std::chrono::sys_days{day} + std::chrono::hours{time.getHour()} +
       std::chrono::minutes{time.getMinute()} +
       std::chrono::seconds{time.getSecond()} +
-      std::chrono::microseconds{time.getMicroecond()}};
+      std::chrono::microseconds{time.getMicrosecond()}};
 }
 
 // An unsupported update action must not lose the whole incremental refresh,

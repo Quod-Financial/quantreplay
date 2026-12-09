@@ -109,7 +109,7 @@ auto make_md_reject_reason_association()
   // clang-format off
   return {
       {FIX::MDReqRejReason_UNKNOWN_SYMBOL, MdRejectReason::Option::UnknownSymbol},
-      {FIX::MDReqRejReason_DUPLICATE_MDREQID, MdRejectReason::Option::DuplicateMdReqId}};
+      {FIX::MDReqRejReason_DUPLICATE_MD_REQ_ID, MdRejectReason::Option::DuplicateMdReqId}};
   // clang-format on
 }
 

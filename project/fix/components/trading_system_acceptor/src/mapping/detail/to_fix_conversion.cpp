@@ -134,29 +134,29 @@ auto make_party_id_source_association()
     {PartyIdentifierSource::AustralianTaxFileNumber, FIX::PartyIDSource_AUSTRALIAN_TAX_FILE_NUMBER},
     {PartyIdentifierSource::TaxID, FIX::PartyIDSource_TAX_ID},
     {PartyIdentifierSource::KoreanInvestorID, FIX::PartyIDSource_KOREAN_INVESTOR_ID},
-    {PartyIdentifierSource::TaiwaneseForeignInvestorID, FIX::PartyIDSource_TAIWANESE_QUALIFIED_FOREIGN_INVESTOR_ID_QFII_FID},
-    {PartyIdentifierSource::TaiwaneseTradingAcct, FIX::PartyIDSource_TAIWANESE_TRADING_ACCOUNT},
+    {PartyIdentifierSource::TaiwaneseForeignInvestorID, FIX::PartyIDSource_TAIWANESE_FOREIGN_INVESTOR_ID},
+    {PartyIdentifierSource::TaiwaneseTradingAcct, FIX::PartyIDSource_TAIWANESE_TRADING_ACCT},
     {PartyIdentifierSource::MalaysianCentralDepository, FIX::PartyIDSource_MALAYSIAN_CENTRAL_DEPOSITORY},
     {PartyIdentifierSource::ChineseInvestorID, FIX::PartyIDSource_CHINESE_INVESTOR_ID},
-    {PartyIdentifierSource::ISITCAcronym, FIX::PartyIDSource_DIRECTED_BROKER_THREE_CHARACTER_ACRONYM_AS_DEFINED_IN_ISITC_ETC_BEST_PRACTICE_GUIDELINES_DOCUMENT},
+    {PartyIdentifierSource::ISITCAcronym, FIX::PartyIDSource_ISITC_ACRONYM},
     {PartyIdentifierSource::BIC, FIX::PartyIDSource_BIC},
-    {PartyIdentifierSource::GeneralIdentifier, FIX::PartyIDSource_GENERALLY_ACCEPTED_MARKET_PARTICIPANT_IDENTIFIER},
+    {PartyIdentifierSource::GeneralIdentifier, FIX::PartyIDSource_GENERAL_IDENTIFIER},
     {PartyIdentifierSource::Proprietary, FIX::PartyIDSource_PROPRIETARY},
     {PartyIdentifierSource::ISOCountryCode, FIX::PartyIDSource_ISO_COUNTRY_CODE},
     {PartyIdentifierSource::SettlementEntityLocation, FIX::PartyIDSource_SETTLEMENT_ENTITY_LOCATION},
     {PartyIdentifierSource::MIC, FIX::PartyIDSource_MIC},
-    {PartyIdentifierSource::CSDParticipant, FIX::PartyIDSource_CSD_PARTICIPANT_MEMBER_CODE},
+    {PartyIdentifierSource::CSDParticipant, FIX::PartyIDSource_CSD_PARTICIPANT},
     {PartyIdentifierSource::AustralianCompanyNumber, FIX::PartyIDSource_AUSTRALIAN_COMPANY_NUMBER},
     {PartyIdentifierSource::AustralianRegisteredBodyNumber, FIX::PartyIDSource_AUSTRALIAN_REGISTERED_BODY_NUMBER},
     {PartyIdentifierSource::CFTCReportingFirmIdentifier, FIX::PartyIDSource_CFTC_REPORTING_FIRM_IDENTIFIER},
-    {PartyIdentifierSource::LegalEntityIdentifier, FIX::PartyIDSource_LEI},
+    {PartyIdentifierSource::LegalEntityIdentifier, FIX::PartyIDSource_LEGAL_ENTITY_IDENTIFIER},
     {PartyIdentifierSource::InterimIdentifier, FIX::PartyIDSource_INTERIM_IDENTIFIER},
     {PartyIdentifierSource::ShortCodeIdentifier, FIX::PartyIDSource_SHORT_CODE_IDENTIFIER},
     {PartyIdentifierSource::NationalIDNaturalPerson, FIX::PartyIDSource_NATIONAL_ID_NATURAL_PERSON},
     {PartyIdentifierSource::IndiaPermanentAccountNumber, FIX::PartyIDSource_INDIA_PERMANENT_ACCOUNT_NUMBER},
     {PartyIdentifierSource::FDID, FIX::PartyIDSource_FDID},
-    {PartyIdentifierSource::SPSAID, FIX::PartyIDSource_SPASAID},
-    {PartyIdentifierSource::MasterSPSAID, FIX::PartyIDSource_MASTER_SPASAID},
+    {PartyIdentifierSource::SPSAID, FIX::PartyIDSource_SPSAID},
+    {PartyIdentifierSource::MasterSPSAID, FIX::PartyIDSource_MASTER_SPSAID},
     {PartyIdentifierSource::KoreaShortSellingRegistrationNumber, FIX::PartyIDSource_KOREA_SHORT_SELLING_REGISTRATION_NUMBER}};
   // clang-format on
 }
@@ -193,7 +193,7 @@ auto make_party_role_mapping_association()
       {PartyRole::CustomerAccount, FIX::PartyRole_CUSTOMER_ACCOUNT},
       {PartyRole::CorrespondentClearingOrganization, FIX::PartyRole_CORRESPONDENT_CLEARING_ORGANIZATION},
       {PartyRole::CorrespondentBroker, FIX::PartyRole_CORRESPONDENT_BROKER},
-      {PartyRole::Buyer, FIX::PartyRole_BUYER_SELLER},
+      {PartyRole::Buyer, FIX::PartyRole_BUYER},
       {PartyRole::Custodian, FIX::PartyRole_CUSTODIAN},
       {PartyRole::Intermediary, FIX::PartyRole_INTERMEDIARY},
       {PartyRole::Agent, FIX::PartyRole_AGENT},
@@ -236,8 +236,8 @@ auto make_party_role_mapping_association()
       {PartyRole::InvestmentFirm, FIX::PartyRole_INVESTMENT_FIRM},
       {PartyRole::HostCompetentAuthority, FIX::PartyRole_HOST_COMPETENT_AUTHORITY},
       {PartyRole::HomeCompetentAuthority, FIX::PartyRole_HOME_COMPETENT_AUTHORITY},
-      {PartyRole::CompetentAuthorityLiquidity, FIX::PartyRole_COMPETENT_AUTHORITY_OF_THE_MOST_RELEVANT_MARKET_IN_TERMS_OF_LIQUIDITY},
-      {PartyRole::CompetentAuthorityTransactionVenue, FIX::PartyRole_COMPETENT_AUTHORITY_OF_THE_TRANSACTION},
+      {PartyRole::CompetentAuthorityLiquidity, FIX::PartyRole_COMPETENT_AUTHORITY_LIQUIDITY},
+      {PartyRole::CompetentAuthorityTransactionVenue, FIX::PartyRole_COMPETENT_AUTHORITY_TRANSACTION_VENUE},
       {PartyRole::ReportingIntermediary, FIX::PartyRole_REPORTING_INTERMEDIARY},
       {PartyRole::ExecutionVenue, FIX::PartyRole_EXECUTION_VENUE},
       {PartyRole::MarketDataEntryOriginator, FIX::PartyRole_MARKET_DATA_ENTRY_ORIGINATOR},
@@ -245,9 +245,9 @@ auto make_party_role_mapping_association()
       {PartyRole::DeskID, FIX::PartyRole_DESK_ID},
       {PartyRole::MarketDataMarket, FIX::PartyRole_MARKET_DATA_MARKET},
       {PartyRole::AllocationEntity, FIX::PartyRole_ALLOCATION_ENTITY},
-      {PartyRole::PrimeBroker, FIX::PartyRole_PRIME_BROKER_PROVIDING_GENERAL_TRADE_SERVICES},
+      {PartyRole::PrimeBroker, FIX::PartyRole_PRIME_BROKER},
       {PartyRole::StepOutFirm, FIX::PartyRole_STEP_OUT_FIRM},
-      {PartyRole::BrokerClearingID, FIX::PartyRole_BROKERCLEARINGID},
+      {PartyRole::BrokerClearingID, FIX::PartyRole_BROKER_CLEARING_ID},
       {PartyRole::CentralRegistrationDepository, FIX::PartyRole_CENTRAL_REGISTRATION_DEPOSITORY},
       {PartyRole::ClearingAccount, FIX::PartyRole_CLEARING_ACCOUNT},
       {PartyRole::AcceptableSettlingCounterparty, FIX::PartyRole_ACCEPTABLE_SETTLING_COUNTERPARTY},
@@ -263,7 +263,7 @@ auto make_party_role_mapping_association()
       {PartyRole::AwayMarket, FIX::PartyRole_AWAY_MARKET},
       {PartyRole::GiveupTradingFirm, FIX::PartyRole_GIVEUP_TRADING_FIRM},
       {PartyRole::TakeupTradingFirm, FIX::PartyRole_TAKEUP_TRADING_FIRM},
-      {PartyRole::GiveupClearingFirm, FIX::NEW_PartyRole_GIVEUP_CLEARING_FIRM},
+      {PartyRole::GiveupClearingFirm, FIX::PartyRole_GIVEUP_CLEARING_FIRM},
       {PartyRole::TakeupClearingFirm, FIX::PartyRole_TAKEUP_CLEARING_FIRM},
       {PartyRole::OriginatingMarket, FIX::PartyRole_ORIGINATING_MARKET},
       {PartyRole::MarginAccount, FIX::PartyRole_MARGIN_ACCOUNT},
@@ -322,10 +322,10 @@ auto make_md_reject_reason_association()
   // clang-format off
   return {
     {MdRejectReason::UnknownSymbol, FIX::MDReqRejReason_UNKNOWN_SYMBOL},
-    {MdRejectReason::DuplicateMdReqId, FIX::MDReqRejReason_DUPLICATE_MDREQID},
-    {MdRejectReason::UnsupportedMarketDepth, FIX::MDReqRejReason_UNSUPPORTED_MARKETDEPTH},
-    {MdRejectReason::UnsupportedMdUpdateType, FIX::MDReqRejReason_UNSUPPORTED_MDUPDATETYPE},
-    {MdRejectReason::UnsupportedMdEntryType, FIX::MDReqRejReason_UNSUPPORTED_MDENTRYTYPE}};
+    {MdRejectReason::DuplicateMdReqId, FIX::MDReqRejReason_DUPLICATE_MD_REQ_ID},
+    {MdRejectReason::UnsupportedMarketDepth, FIX::MDReqRejReason_UNSUPPORTED_MARKET_DEPTH},
+    {MdRejectReason::UnsupportedMdUpdateType, FIX::MDReqRejReason_UNSUPPORTED_MD_UPDATE_TYPE},
+    {MdRejectReason::UnsupportedMdEntryType, FIX::MDReqRejReason_UNSUPPORTED_MD_ENTRY_TYPE}};
   // clang-format on
 }
 
@@ -375,8 +375,8 @@ auto make_trading_phase_association()
 
   // clang-format off
   return {
-      {TradingPhase::Open, FIX::TradingSessionSubID_OPEN},
-      {TradingPhase::Closed, FIX::TradingSessionSubID_CLOSED},
+      {TradingPhase::Open, FIX::TradingSessionSubID_CONTINUOUS},
+      {TradingPhase::Closed, FIX::TradingSessionSubID_OUT_OF_MAIN_SESSION_TRADING},
       {TradingPhase::PostTrading, FIX::TradingSessionSubID_POST_TRADING},
       {TradingPhase::OpeningAuction, FIX::TradingSessionSubID_OPENING_OR_OPENING_AUCTION},
       {TradingPhase::IntradayAuction, FIX::TradingSessionSubID_INTRADAY_AUCTION},
@@ -401,7 +401,7 @@ auto make_quote_condition_association()
     -> EnumAssociationTable<core::enumerators::QuoteCondition, std::string> {
   using core::enumerators::QuoteCondition;
 
-  return {{QuoteCondition::Open, FIX::QuoteCondition_OPEN_ACTIVE}};
+  return {{QuoteCondition::Open, FIX::QuoteCondition_OPEN}};
 }
 
 [[nodiscard]]

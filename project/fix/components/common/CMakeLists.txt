@@ -18,7 +18,6 @@ add_static_library(
     include/common/mapping/detail/definitions.hpp
     include/common/mapping/detail/error_reporting.hpp
     include/common/mapping/checks.hpp
-    include/common/custom_fields.hpp
     include/common/custom_values.hpp
     include/common/fix_logger.hpp
     include/common/mapping/setting/mapping_settings.hpp

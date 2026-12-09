@@ -48,6 +48,7 @@ class FixSessions : public Test {
 
   auto create_session(const std::string& target_comp_id) -> FIX::Session& {
     created_sessions_.push_back(std::make_unique<FIX::Session>(
+        [] { return FIX::UtcTimeStamp::now(); },
         application_,
         memory_store_factory_,
         FIX::SessionID{"FIXT.1.1", "Sender", target_comp_id},

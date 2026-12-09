@@ -8,7 +8,6 @@
 #include <concepts>
 #include <limits>
 
-#include "common/custom_fields.hpp"
 #include "common/mapping/detail/definitions.hpp"
 #include "common/mapping/detail/error_reporting.hpp"
 #include "common/mapping/setting/timestamp_precision.hpp"
@@ -47,6 +46,18 @@ struct ToFixConverter<FixFieldType> {
       return static_cast<int>(value);
     }
     fix::detail::to_fix_error::value_out_of_range<limits>(value);
+  }
+};
+
+// Produces unsigned 64-bit integers,
+// required for FIX::SeqNumField-family fields construction.
+template <typename FixFieldType>
+  requires std::derived_from<FixFieldType, FIX::UInt64Field>
+struct ToFixConverter<FixFieldType> {
+  template <typename ValueType>
+    requires std::unsigned_integral<ValueType>
+  auto convert(ValueType value) -> std::uint64_t {
+    return static_cast<std::uint64_t>(value);
   }
 };
 
@@ -256,6 +267,12 @@ auto convert_to_fix(const auto& value) -> FixFieldType {
 
 template <typename FixFieldType>
   requires std::derived_from<FixFieldType, FIX::IntField>
+auto convert_to_fix(const auto& value) -> FixFieldType {
+  return FixFieldType{detail::ToFixConverter<FixFieldType>{}.convert(value)};
+}
+
+template <typename FixFieldType>
+  requires std::derived_from<FixFieldType, FIX::UInt64Field>
 auto convert_to_fix(const auto& value) -> FixFieldType {
   return FixFieldType{detail::ToFixConverter<FixFieldType>{}.convert(value)};
 }

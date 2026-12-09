@@ -133,7 +133,7 @@ TEST_F(InitiatorToFixMarketDataRequestMapping, MapsRequestParties) {
   const auto& party = fix_message.getGroupRef(1, FIX::FIELD::NoPartyIDs);
   EXPECT_THAT(get_fix_field<FIX::PartyID>(party), Optional(Eq("IP")));
   EXPECT_THAT(get_fix_field<FIX::PartyIDSource>(party),
-              Optional(Eq(FIX::PartyIDSource_PROPRIETARY_CUSTOM_CODE)));
+              Optional(Eq(FIX::PartyIDSource_PROPRIETARY)));
   EXPECT_THAT(get_fix_field<FIX::PartyRole>(party),
               Optional(Eq(FIX::PartyRole_CLIENT_ID)));
 }
@@ -152,7 +152,7 @@ TEST_F(InitiatorToFixMarketDataRequestMapping, MapsSubscriptionRequestType) {
   map();
 
   ASSERT_THAT(get_fix_field<FIX::SubscriptionRequestType>(fix_message),
-              Optional(Eq(FIX::SubscriptionRequestType_SNAPSHOT_PLUS_UPDATES)));
+              Optional(Eq(FIX::SubscriptionRequestType_SNAPSHOT_AND_UPDATES)));
 }
 
 TEST_F(InitiatorToFixMarketDataRequestMapping, MapsMarketDataUpdateType) {

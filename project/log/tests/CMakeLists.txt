@@ -12,4 +12,4 @@ add_target_tests(
     unit_tests/logging_tests.cpp
     unit_tests/util_tests.cpp
   DEPENDENCIES
-    RapidJSON::RapidJSON)
+    rapidjson)

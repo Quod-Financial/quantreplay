@@ -5,9 +5,9 @@ project(generator
 
 #------------------------------------------------------------------------------#
 
-ensure_project_dependency_exist(RapidJSON::RapidJSON)
+ensure_project_dependency_exist(rapidjson)
 ensure_project_dependency_exist(date::date)
-ensure_project_dependency_exist(libpqxx::libpqxx)
+ensure_project_dependency_exist(libpqxx::pqxx)
 ensure_project_dependency_exist(quickfix::quickfix)
 ensure_project_dependency_exist(vincentlaucsb-csv-parser::vincentlaucsb-csv-parser)
 ensure_project_dependency_exist(simulator::core)
@@ -180,9 +180,9 @@ add_static_library(
   PUBLIC_DEPENDENCIES
     simulator::protocol
   PRIVATE_DEPENDENCIES
-    RapidJSON::RapidJSON
+    rapidjson
     date::date
-    libpqxx::libpqxx
+    libpqxx::pqxx
     quickfix::quickfix
     vincentlaucsb-csv-parser::vincentlaucsb-csv-parser
     tl::expected

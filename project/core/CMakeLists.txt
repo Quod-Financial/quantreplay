@@ -51,7 +51,7 @@ add_static_library(
   PUBLIC_INCLUDE_DIRECTORIES
     ${PROJECT_SOURCE_DIR}/include
   PUBLIC_DEPENDENCIES
-    RapidJSON::RapidJSON
+    rapidjson
     fmt::fmt
   PRIVATE_DEPENDENCIES
     date::date

@@ -1,5 +1,6 @@
 #include "ih/mapping/to_fix_mapper.hpp"
 
+#include <quickfix/Fields.h>
 #include <quickfix/fix50sp2/ExecutionReport.h>
 #include <quickfix/fix50sp2/MarketDataIncrementalRefresh.h>
 #include <quickfix/fix50sp2/MarketDataSnapshotFullRefresh.h>
@@ -7,7 +8,6 @@
 
 #include <memory>
 
-#include "common/custom_fields.hpp"
 #include "core/tools/time.hpp"
 #include "ih/mapping/to_fix_mapping.hpp"
 

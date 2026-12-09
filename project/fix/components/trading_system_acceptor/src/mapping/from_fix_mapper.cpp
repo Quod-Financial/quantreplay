@@ -1,8 +1,8 @@
 #include "ih/mapping/from_fix_mapper.hpp"
 
 #include <quickfix/Exceptions.h>
+#include <quickfix/Fields.h>
 
-#include "common/custom_fields.hpp"
 #include "common/mapping/checks.hpp"
 #include "ih/mapping/from_fix_mapping.hpp"
 #include "log/logging.hpp"

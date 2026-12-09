@@ -2,7 +2,7 @@
   "version": 2,
   "cmakeMinimumRequired": {
     "major": 3,
-    "minor": 20,
+    "minor": 24,
     "patch": 0
   },
   "configurePresets": [
@@ -69,7 +69,9 @@
       "hidden": true,
       "cacheVariables": {
         "CMAKE_C_COMPILER": "cc",
-        "CMAKE_CXX_COMPILER": "c++"
+        "CMAKE_CXX_COMPILER": "c++",
+        "CMAKE_CXX_STANDARD": "20",
+        "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "${sourceDir}/cmake/ConanProvider.cmake"
       }
     },
     {

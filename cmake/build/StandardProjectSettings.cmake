@@ -38,10 +38,11 @@ option(FORCE_CONAN_DEPENDENCIES_BUILD
   OFF
 )
 
+# Read by the Conan dependency provider (cmake/ConanProvider.cmake)
 if(FORCE_CONAN_DEPENDENCIES_BUILD)
-  set(CONAN_BUILD_STRATEGY all)
+  set(CONAN_INSTALL_ARGS "--build=*")
   message(STATUS "Conan is configured to download and build all dependencies from sources")
 else()
-  set(CONAN_BUILD_STRATEGY missing)
+  set(CONAN_INSTALL_ARGS "--build=missing")
   message(STATUS "Conan is configured to download and build missing dependencies only")
 endif()

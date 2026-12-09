@@ -6,7 +6,6 @@
 #include <chrono>
 #include <optional>
 
-#include "common/custom_fields.hpp"
 #include "core/domain/attributes.hpp"
 #include "core/tools/time.hpp"
 #include "ih/mapping/to_fix_mapper.hpp"
@@ -1398,7 +1397,7 @@ TEST_F(AcceptorToFixMarketDataSnapshotMapping,
 
   const auto& entry = fix_message.getGroupRef(1, FIX::FIELD::NoMDEntries);
   EXPECT_THAT(get_fix_field_string<FIX::QuoteCondition>(entry),
-              Optional(Eq(FIX::QuoteCondition_OPEN_ACTIVE)));
+              Optional(Eq(FIX::QuoteCondition_OPEN)));
   EXPECT_THAT(get_fix_field<FIX::MDQuoteType>(entry),
               Optional(Eq(FIX::MDQuoteType_TRADEABLE)));
 }
@@ -1432,7 +1431,7 @@ TEST_F(AcceptorToFixMarketDataSnapshotMapping,
 
   auto& entry = fix_message.getGroupRef(1, FIX::FIELD::NoMDEntries);
   EXPECT_THAT(get_fix_field<FIX::TradingSessionSubID>(entry),
-              Optional(Eq(FIX::TradingSessionSubID_3)));
+              Optional(Eq(FIX::TradingSessionSubID_CONTINUOUS)));
   EXPECT_THAT(get_fix_field<FIX::SecurityTradingStatus>(entry),
               Optional(Eq(FIX::SecurityTradingStatus_TRADING_HALT)));
 }
@@ -1536,7 +1535,7 @@ TEST_F(AcceptorToFixMarketDataUpdateMapping,
 
   auto& entry = fix_message.getGroupRef(1, FIX::FIELD::NoMDEntries);
   EXPECT_THAT(get_fix_field<FIX::TradingSessionSubID>(entry),
-              Optional(Eq(FIX::TradingSessionSubID_3)));
+              Optional(Eq(FIX::TradingSessionSubID_CONTINUOUS)));
   EXPECT_THAT(get_fix_field<FIX::SecurityTradingStatus>(entry),
               Optional(Eq(FIX::SecurityTradingStatus_TRADING_HALT)));
 }

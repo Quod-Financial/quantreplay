@@ -6,7 +6,7 @@ project(http
 #------------------------------------------------------------------------------#
 
 ensure_project_dependency_exist(Pistache::Pistache)
-ensure_project_dependency_exist(RapidJSON::RapidJSON)
+ensure_project_dependency_exist(rapidjson)
 ensure_project_dependency_exist(httplib::httplib)
 ensure_project_dependency_exist(libzip::zip)
 ensure_project_dependency_exist(simulator::core)
@@ -136,7 +136,7 @@ add_static_library(
     ${PROJECT_SOURCE_DIR}
   PRIVATE_DEPENDENCIES
     Pistache::Pistache
-    RapidJSON::RapidJSON
+    rapidjson
     httplib::httplib
     libzip::zip
     tl::expected

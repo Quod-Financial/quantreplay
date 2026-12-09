@@ -107,29 +107,29 @@ auto make_party_id_source_mapping_association()
       {FIX::PartyIDSource_AUSTRALIAN_TAX_FILE_NUMBER, PartyIdSource::Option::AustralianTaxFileNumber},
       {FIX::PartyIDSource_TAX_ID, PartyIdSource::Option::TaxID},
       {FIX::PartyIDSource_KOREAN_INVESTOR_ID, PartyIdSource::Option::KoreanInvestorID},
-      {FIX::PartyIDSource_TAIWANESE_QUALIFIED_FOREIGN_INVESTOR_ID_QFII_FID, PartyIdSource::Option::TaiwaneseForeignInvestorID},
-      {FIX::PartyIDSource_TAIWANESE_TRADING_ACCOUNT, PartyIdSource::Option::TaiwaneseTradingAcct},
+      {FIX::PartyIDSource_TAIWANESE_FOREIGN_INVESTOR_ID, PartyIdSource::Option::TaiwaneseForeignInvestorID},
+      {FIX::PartyIDSource_TAIWANESE_TRADING_ACCT, PartyIdSource::Option::TaiwaneseTradingAcct},
       {FIX::PartyIDSource_MALAYSIAN_CENTRAL_DEPOSITORY, PartyIdSource::Option::MalaysianCentralDepository},
       {FIX::PartyIDSource_CHINESE_INVESTOR_ID, PartyIdSource::Option::ChineseInvestorID},
-      {FIX::PartyIDSource_DIRECTED_BROKER_THREE_CHARACTER_ACRONYM_AS_DEFINED_IN_ISITC_ETC_BEST_PRACTICE_GUIDELINES_DOCUMENT, PartyIdSource::Option::ISITCAcronym},
+      {FIX::PartyIDSource_ISITC_ACRONYM, PartyIdSource::Option::ISITCAcronym},
       {FIX::PartyIDSource_BIC, PartyIdSource::Option::BIC},
-      {FIX::PartyIDSource_GENERALLY_ACCEPTED_MARKET_PARTICIPANT_IDENTIFIER, PartyIdSource::Option::GeneralIdentifier},
+      {FIX::PartyIDSource_GENERAL_IDENTIFIER, PartyIdSource::Option::GeneralIdentifier},
       {FIX::PartyIDSource_PROPRIETARY, PartyIdSource::Option::Proprietary},
       {FIX::PartyIDSource_ISO_COUNTRY_CODE, PartyIdSource::Option::ISOCountryCode},
       {FIX::PartyIDSource_SETTLEMENT_ENTITY_LOCATION, PartyIdSource::Option::SettlementEntityLocation},
       {FIX::PartyIDSource_MIC, PartyIdSource::Option::MIC},
-      {FIX::PartyIDSource_CSD_PARTICIPANT_MEMBER_CODE, PartyIdSource::Option::CSDParticipant},
+      {FIX::PartyIDSource_CSD_PARTICIPANT, PartyIdSource::Option::CSDParticipant},
       {FIX::PartyIDSource_AUSTRALIAN_COMPANY_NUMBER, PartyIdSource::Option::AustralianCompanyNumber},
       {FIX::PartyIDSource_AUSTRALIAN_REGISTERED_BODY_NUMBER, PartyIdSource::Option::AustralianRegisteredBodyNumber},
       {FIX::PartyIDSource_CFTC_REPORTING_FIRM_IDENTIFIER, PartyIdSource::Option::CFTCReportingFirmIdentifier},
-      {FIX::PartyIDSource_LEI, PartyIdSource::Option::LegalEntityIdentifier},
+      {FIX::PartyIDSource_LEGAL_ENTITY_IDENTIFIER, PartyIdSource::Option::LegalEntityIdentifier},
       {FIX::PartyIDSource_INTERIM_IDENTIFIER, PartyIdSource::Option::InterimIdentifier},
       {FIX::PartyIDSource_SHORT_CODE_IDENTIFIER, PartyIdSource::Option::ShortCodeIdentifier},
       {FIX::PartyIDSource_NATIONAL_ID_NATURAL_PERSON, PartyIdSource::Option::NationalIDNaturalPerson},
       {FIX::PartyIDSource_INDIA_PERMANENT_ACCOUNT_NUMBER, PartyIdSource::Option::IndiaPermanentAccountNumber},
       {FIX::PartyIDSource_FDID, PartyIdSource::Option::FDID},
-      {FIX::PartyIDSource_SPASAID, PartyIdSource::Option::SPSAID},
-      {FIX::PartyIDSource_MASTER_SPASAID, PartyIdSource::Option::MasterSPSAID},
+      {FIX::PartyIDSource_SPSAID, PartyIdSource::Option::SPSAID},
+      {FIX::PartyIDSource_MASTER_SPSAID, PartyIdSource::Option::MasterSPSAID},
       {FIX::PartyIDSource_KOREA_SHORT_SELLING_REGISTRATION_NUMBER, PartyIdSource::Option::KoreaShortSellingRegistrationNumber}};
   // clang-format on
 }
@@ -164,7 +164,7 @@ auto make_party_role_mapping_association()
       {FIX::PartyRole_CUSTOMER_ACCOUNT, PartyRole::Option::CustomerAccount},
       {FIX::PartyRole_CORRESPONDENT_CLEARING_ORGANIZATION, PartyRole::Option::CorrespondentClearingOrganization},
       {FIX::PartyRole_CORRESPONDENT_BROKER, PartyRole::Option::CorrespondentBroker},
-      {FIX::PartyRole_BUYER_SELLER, PartyRole::Option::Buyer},
+      {FIX::PartyRole_BUYER, PartyRole::Option::Buyer},
       {FIX::PartyRole_CUSTODIAN, PartyRole::Option::Custodian},
       {FIX::PartyRole_INTERMEDIARY, PartyRole::Option::Intermediary},
       {FIX::PartyRole_AGENT, PartyRole::Option::Agent},
@@ -207,8 +207,8 @@ auto make_party_role_mapping_association()
       {FIX::PartyRole_INVESTMENT_FIRM, PartyRole::Option::InvestmentFirm},
       {FIX::PartyRole_HOST_COMPETENT_AUTHORITY, PartyRole::Option::HostCompetentAuthority},
       {FIX::PartyRole_HOME_COMPETENT_AUTHORITY, PartyRole::Option::HomeCompetentAuthority},
-      {FIX::PartyRole_COMPETENT_AUTHORITY_OF_THE_MOST_RELEVANT_MARKET_IN_TERMS_OF_LIQUIDITY, PartyRole::Option::CompetentAuthorityLiquidity},
-      {FIX::PartyRole_COMPETENT_AUTHORITY_OF_THE_TRANSACTION, PartyRole::Option::CompetentAuthorityTransactionVenue},
+      {FIX::PartyRole_COMPETENT_AUTHORITY_LIQUIDITY, PartyRole::Option::CompetentAuthorityLiquidity},
+      {FIX::PartyRole_COMPETENT_AUTHORITY_TRANSACTION_VENUE, PartyRole::Option::CompetentAuthorityTransactionVenue},
       {FIX::PartyRole_REPORTING_INTERMEDIARY, PartyRole::Option::ReportingIntermediary},
       {FIX::PartyRole_EXECUTION_VENUE, PartyRole::Option::ExecutionVenue},
       {FIX::PartyRole_MARKET_DATA_ENTRY_ORIGINATOR, PartyRole::Option::MarketDataEntryOriginator},
@@ -216,9 +216,9 @@ auto make_party_role_mapping_association()
       {FIX::PartyRole_DESK_ID, PartyRole::Option::DeskID},
       {FIX::PartyRole_MARKET_DATA_MARKET, PartyRole::Option::MarketDataMarket},
       {FIX::PartyRole_ALLOCATION_ENTITY, PartyRole::Option::AllocationEntity},
-      {FIX::PartyRole_PRIME_BROKER_PROVIDING_GENERAL_TRADE_SERVICES, PartyRole::Option::PrimeBroker},
+      {FIX::PartyRole_PRIME_BROKER, PartyRole::Option::PrimeBroker},
       {FIX::PartyRole_STEP_OUT_FIRM, PartyRole::Option::StepOutFirm},
-      {FIX::PartyRole_BROKERCLEARINGID, PartyRole::Option::BrokerClearingID},
+      {FIX::PartyRole_BROKER_CLEARING_ID, PartyRole::Option::BrokerClearingID},
       {FIX::PartyRole_CENTRAL_REGISTRATION_DEPOSITORY, PartyRole::Option::CentralRegistrationDepository},
       {FIX::PartyRole_CLEARING_ACCOUNT, PartyRole::Option::ClearingAccount},
       {FIX::PartyRole_ACCEPTABLE_SETTLING_COUNTERPARTY, PartyRole::Option::AcceptableSettlingCounterparty},
@@ -234,7 +234,7 @@ auto make_party_role_mapping_association()
       {FIX::PartyRole_AWAY_MARKET, PartyRole::Option::AwayMarket},
       {FIX::PartyRole_GIVEUP_TRADING_FIRM, PartyRole::Option::GiveupTradingFirm},
       {FIX::PartyRole_TAKEUP_TRADING_FIRM, PartyRole::Option::TakeupTradingFirm},
-      {FIX::NEW_PartyRole_GIVEUP_CLEARING_FIRM, PartyRole::Option::GiveupClearingFirm},
+      {FIX::PartyRole_GIVEUP_CLEARING_FIRM, PartyRole::Option::GiveupClearingFirm},
       {FIX::PartyRole_TAKEUP_CLEARING_FIRM, PartyRole::Option::TakeupClearingFirm},
       {FIX::PartyRole_ORIGINATING_MARKET, PartyRole::Option::OriginatingMarket},
       {FIX::PartyRole_MARGIN_ACCOUNT, PartyRole::Option::MarginAccount},
@@ -309,8 +309,8 @@ auto make_md_subscription_request_type_association()
     -> EnumAssociationTable<char, MdSubscriptionRequestType::Option> {
   // clang-format off
 return {
-    {FIX::SubscriptionRequestType_SNAPSHOT_PLUS_UPDATES, MdSubscriptionRequestType::Option::Subscribe},
-    {FIX::SubscriptionRequestType_DISABLE_PREVIOUS_SNAPSHOT_PLUS_UPDATE_REQUEST, MdSubscriptionRequestType::Option::Unsubscribe},
+    {FIX::SubscriptionRequestType_SNAPSHOT_AND_UPDATES, MdSubscriptionRequestType::Option::Subscribe},
+    {FIX::SubscriptionRequestType_DISABLE_PREVIOUS_SNAPSHOT, MdSubscriptionRequestType::Option::Unsubscribe},
     {FIX::SubscriptionRequestType_SNAPSHOT, MdSubscriptionRequestType::Option::Snapshot}};
   // clang-format on
 }
@@ -330,7 +330,7 @@ auto FromFixConverter<std::chrono::sys_time<std::chrono::microseconds>>::
   return std::chrono::sys_days{ymd} + std::chrono::hours{timestamp.getHour()} +
          std::chrono::minutes{timestamp.getMinute()} +
          std::chrono::seconds{timestamp.getSecond()} +
-         std::chrono::microseconds{timestamp.getMicroecond()};
+         std::chrono::microseconds{timestamp.getMicrosecond()};
 }
 
 auto FromFixConverter<std::chrono::local_days>::convert(

@@ -61,6 +61,20 @@ struct FromFixConverter<TargetType> {
 
     fix::detail::from_fix_error::field_value_out_of_range<limits>(field);
   }
+
+  // For FIX::SeqNumField-family fields, which are unsigned 64-bit.
+  static auto convert(const FIX::UInt64Field& field) -> TargetType {
+    static_assert(std::same_as<decltype(field.getValue()), std::uint64_t>);
+    using limits = std::numeric_limits<TargetType>;
+    constexpr auto max = static_cast<std::uint64_t>(limits::max());
+
+    const auto value = field.getValue();
+    if (value <= max) {
+      return static_cast<TargetType>(value);
+    }
+
+    fix::detail::from_fix_error::field_value_out_of_range<limits>(field);
+  }
 };
 
 // Produces a double type from compatible FIX fields.
