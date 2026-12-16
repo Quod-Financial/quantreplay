@@ -36,6 +36,7 @@ add_static_library(
     include/core/tools/price_tick_ranges.hpp
     include/core/tools/string_checkers.hpp
     include/core/tools/time.hpp
+    include/core/tools/trim.hpp
     include/core/version.hpp
   SOURCES
     src/common/json/type.cpp

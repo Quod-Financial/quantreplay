@@ -56,6 +56,7 @@ _Sessions Sub-List_
 [[admincmds-vensts-getsgl]]
 ==== Get Single Venue Status
 Request the status of the current market simulator venue instance.
+Sent to an <<general-adminonly,admin-only instance>>, the request returns the status of that instance, as in the example below.
 
 _Resource URI_
 
@@ -159,6 +160,25 @@ Content-Length: XXX
 }
 ----
 
+_Example_: Possible reply of an admin-only instance
+
+[,http]
+----
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=UTF-8
+Content-Length: XXX
+
+{
+    "id" : "",
+    "name" : "",
+    "startTime" : "2026-03-19 16:54:48.874227",
+    "version" : "12.1773921825_8f0c76bf(2026-03-19 12:03:45 +0000)",
+    "sessionSettings" : [],
+    "sessions" : [],
+    "statusCode" : 200
+}
+----
+
 _Example_: Request specific venue status
 
 [,http]
@@ -250,6 +270,7 @@ Content-Length: XXX
 [[admincmds-vensts-getmultil]]
 ==== Get Multiple Venue Status
 Request the status of all market simulator venue instances.
+Admin-only instances are not listed, except that an <<general-adminonly,admin-only instance>> receiving the request lists itself first, as in its <<admincmds-vensts-getsgl,single venue status>>.
 
 _Resource URI_
 
@@ -574,7 +595,7 @@ Content-Type: application/json;charset=UTF-8
 Content-Length: XXX
 
 {
-    "result" : "NotRunning"
+    "result" : "Stopped"
 }
 ----
 
@@ -609,7 +630,7 @@ Content-Type: application/json;charset=UTF-8
 Content-Length: XXX
 
 {
-    "result" : "NotRunning"
+    "result" : "Stopped"
 }
 ----
 
@@ -1581,7 +1602,7 @@ Cancel a quote published with the <<admincmds-quotes-publish,quote publication>>
 
 No FIX message is sent on a cancel: the market data subscriptions of the listing keep the prices they last received until the next quote is published on the listing. A market data request received afterwards is answered with the most recently published quote of the listing that is still active, or with no entries when none is, as described in the Market Simulator FIX Rules of Engagement.
 
-The request is processed by the instance of the venue named by venueId. When venueId names another venue, the receiving instance forwards the request to the instance of that venue and returns its reply. When venueId is absent or empty, the receiving instance cancels the quote among its own active quotes.
+The request is processed by the instance of the venue named by venueId. When venueId names another venue, the receiving instance forwards the request to the instance of that venue and returns its reply. When venueId is absent or empty, the receiving instance cancels the quote among its own active quotes; an <<general-adminonly,admin-only instance>> rejects the request instead.
 
 _Request Properties_
 

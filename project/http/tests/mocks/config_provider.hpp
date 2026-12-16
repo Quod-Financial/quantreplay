@@ -3,14 +3,15 @@
 
 #include <gmock/gmock.h>
 
+#include <string>
+#include <vector>
+
 #include "ih/config_provider.hpp"
 
 namespace simulator::http::mock {
 
 class ConfigProvider : public http::ConfigProvider {
  public:
-  MOCK_METHOD(const std::string&, venue_id, (), (const, override));
-
   MOCK_METHOD(const core::tz_us&, venue_start_time, (), (const, override));
 
   MOCK_METHOD(const std::string&, version, (), (const, override));

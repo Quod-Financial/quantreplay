@@ -6,6 +6,7 @@
 
 #include <cassert>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -20,9 +21,11 @@ namespace simulator::http {
 
 HeadProcessorImpl::HeadProcessorImpl(
     std::shared_ptr<redirect::RedirectionProcessor> redirector,
-    std::shared_ptr<ConfigProvider> config_provider)
+    std::shared_ptr<ConfigProvider> config_provider,
+    std::optional<std::string> venue_id)
     : redirector_{std::move(redirector)},
-      config_provider_{std::move(config_provider)} {}
+      config_provider_{std::move(config_provider)},
+      venue_id_{std::move(venue_id)} {}
 
 auto HeadProcessorImpl::get_data_dictionaries(
     const Pistache::Rest::Request& request,
@@ -33,7 +36,7 @@ auto HeadProcessorImpl::get_data_dictionaries(
             venue_id,
             session_id);
 
-  if (venue_id != config_provider_->venue_id()) {
+  if (venue_id != venue_id_) {
     relay_data_dictionaries(request, response, venue_id, session_id);
     return;
   }

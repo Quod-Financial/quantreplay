@@ -14,7 +14,6 @@
 namespace simulator::http {
 
 struct RuntimeConfiguration {
-  std::string venue_id;
   core::tz_us venue_start_time;
   std::string version;
   std::vector<core::FixSessionSettings> session_settings;
@@ -23,9 +22,6 @@ struct RuntimeConfiguration {
 class ConfigProvider {
  public:
   virtual ~ConfigProvider() = default;
-
-  [[nodiscard]]
-  virtual auto venue_id() const -> const std::string& = 0;
 
   [[nodiscard]]
   virtual auto venue_start_time() const -> const core::tz_us& = 0;
@@ -41,9 +37,6 @@ class ConfigProvider {
 class ConfigProviderImpl : public ConfigProvider {
  public:
   explicit ConfigProviderImpl(RuntimeConfiguration runtime_configuration);
-
-  [[nodiscard]]
-  auto venue_id() const -> const std::string& override;
 
   [[nodiscard]]
   auto venue_start_time() const -> const core::tz_us& override;

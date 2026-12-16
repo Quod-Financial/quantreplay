@@ -7,16 +7,17 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <tl/expected.hpp>
 #include <utility>
 
 #include "core/domain/attributes.hpp"
 #include "ih/controllers/price_seed_controller.hpp"
+#include "ih/current_venue.hpp"
 #include "ih/data_bridge/operation_failure.hpp"
 #include "ih/processors/delete_processor.hpp"
 #include "ih/redirect/result.hpp"
 #include "ih/router.hpp"
+#include "ih/utils/response_formatters.hpp"
 #include "mocks/get_processor.hpp"
 #include "mocks/head_processor.hpp"
 #include "mocks/ladder_controller.hpp"
@@ -31,13 +32,13 @@ namespace {
 
 using namespace ::testing;  // NOLINT
 
-constexpr std::string_view CurrentVenue{"current_venue"};
-
 [[nodiscard]]
-auto make_router(std::shared_ptr<LadderController> ladder_controller,
-                 std::shared_ptr<redirect::RedirectionProcessor> redirector,
-                 std::shared_ptr<PriceSeedController> price_seed_controller =
-                     nullptr) -> std::shared_ptr<Router> {
+auto make_router(
+    std::shared_ptr<LadderController> ladder_controller,
+    std::shared_ptr<redirect::RedirectionProcessor> redirector,
+    std::shared_ptr<PriceSeedController> price_seed_controller = nullptr,
+    std::optional<CurrentVenue> current_venue =
+        util::make_current_venue("current_venue")) -> std::shared_ptr<Router> {
   return std::make_shared<Router>(
       std::make_shared<mock::GetProcessor>(),
       std::make_shared<mock::HeadProcessor>(),
@@ -46,7 +47,7 @@ auto make_router(std::shared_ptr<LadderController> ladder_controller,
       std::make_shared<DeleteProcessorImpl>(std::move(redirector),
                                             std::move(price_seed_controller),
                                             std::move(ladder_controller),
-                                            std::string{CurrentVenue}));
+                                            std::move(current_venue)));
 }
 
 struct HttpDeleteProcessorDeletePriceSeed : public Test {
@@ -249,6 +250,73 @@ TEST_F(HttpDeleteProcessorCancelQuoteReply,
   ASSERT_THAT(std::make_pair(response->status, response->body),
               Pair(static_cast<int>(Code::Not_Found), "body-content"));
 }
+
+struct HttpDeleteProcessorOfAdminOnlyInstance : public Test {
+  using Code = Pistache::Http::Code;
+
+  auto delete_request(const std::string& target) const -> httplib::Result {
+    httplib::Client client{"127.0.0.1", endpoint.getPort()};
+    return client.Delete(target);
+  }
+
+  std::shared_ptr<NiceMock<mock::LadderController>> ladder_controller =
+      std::make_shared<NiceMock<mock::LadderController>>();
+  std::shared_ptr<NiceMock<mock::RedirectionProcessor>> redirector =
+      std::make_shared<NiceMock<mock::RedirectionProcessor>>();
+  Pistache::Http::Endpoint endpoint{
+      Pistache::Address{Pistache::Ipv4::loopback(), Pistache::Port{0}}};
+
+ private:
+  auto SetUp() -> void override {
+    ON_CALL(*redirector, redirect_to_venue)
+        .WillByDefault(Return(redirect::Result{Code::No_Content}));
+
+    endpoint.init(Pistache::Http::Endpoint::options().threads(1));
+    endpoint.setHandler(
+        make_router(ladder_controller, redirector, nullptr, std::nullopt));
+    endpoint.serveThreaded();
+  }
+
+  auto TearDown() -> void override { endpoint.shutdown(); }
+};
+
+TEST_F(HttpDeleteProcessorOfAdminOnlyInstance,
+       ForwardsCancellationWithVenueIdInQueryToInstanceOfThatVenue) {
+  EXPECT_CALL(*redirector,
+              redirect_to_venue(Eq(std::string{"other_venue"}),
+                                Eq(Pistache::Http::Method::Delete),
+                                _,
+                                _));
+
+  delete_request("/api/quotes/42?venueId=other_venue");
+}
+
+struct HttpDeleteProcessorOfAdminOnlyInstanceCancellationWithoutVenue
+    : public HttpDeleteProcessorOfAdminOnlyInstance,
+      public WithParamInterface<std::string> {};
+
+TEST_P(HttpDeleteProcessorOfAdminOnlyInstanceCancellationWithoutVenue,
+       RespondsNotFound) {
+  const auto response = delete_request(GetParam());
+
+  ASSERT_TRUE(response);
+  ASSERT_THAT(std::make_pair(response->status, response->body),
+              Pair(static_cast<int>(Code::Not_Found),
+                   format_venue_required_response()));
+}
+
+TEST_P(HttpDeleteProcessorOfAdminOnlyInstanceCancellationWithoutVenue,
+       DoesNotCancelQuote) {
+  EXPECT_CALL(*ladder_controller, cancel_ladder).Times(0);
+  EXPECT_CALL(*redirector, redirect_to_venue).Times(0);
+
+  delete_request(GetParam());
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    QuoteCancellations,
+    HttpDeleteProcessorOfAdminOnlyInstanceCancellationWithoutVenue,
+    Values("/api/quotes/42", "/api/quotes/42?venueId="));
 
 }  // namespace
 }  // namespace simulator::http::test

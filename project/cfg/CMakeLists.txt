@@ -29,3 +29,7 @@ add_static_library(
     date::date
     tinyxml2::tinyxml2
     fmt::fmt)
+
+#------------------------------------------------------------------------------#
+
+add_subdirectory(tests)

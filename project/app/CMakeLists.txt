@@ -30,6 +30,7 @@ add_static_library(
     ih/components/trading_engine.hpp
     ih/dispatchers/market_data_request_dispatcher.hpp
     ih/dispatchers/venue_trading_reply_dispatcher.hpp
+    ih/platforms/admin_only_platform.hpp
     ih/platforms/platform.hpp
     ih/platforms/venue_simulation_platform.hpp
     ih/application.hpp
@@ -40,6 +41,7 @@ add_static_library(
     ih/loop.hpp
   SOURCES
     src/dispatchers/market_data_request_dispatcher.cpp
+    src/platforms/admin_only_platform.cpp
     src/platforms/venue_simulation_platform.cpp
     src/application.cpp
     src/command_options.cpp

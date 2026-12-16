@@ -3,6 +3,7 @@
 
 #include <pistache/http.h>
 
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -31,6 +32,7 @@ class RedirectionProcessorImpl : public RedirectionProcessor {
 
   explicit RedirectionProcessorImpl(
       std::shared_ptr<data_bridge::VenueAccessor> venue_accessor,
+      std::optional<std::string> current_venue_id,
       std::uint16_t current_rest_port);
 
   RedirectionProcessorImpl(std::shared_ptr<Resolver> resolver,
@@ -41,10 +43,6 @@ class RedirectionProcessorImpl : public RedirectionProcessor {
                          const std::string& url,
                          std::optional<std::string> body) const
       -> Result override;
-
-  static auto create(std::shared_ptr<data_bridge::VenueAccessor> venue_accessor,
-                     std::uint16_t current_rest_port)
-      -> std::shared_ptr<RedirectionProcessor>;
 
  private:
   static auto process_resolve_error(Resolver::Error status,

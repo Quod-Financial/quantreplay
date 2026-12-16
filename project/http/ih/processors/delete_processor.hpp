@@ -5,10 +5,12 @@
 #include <pistache/router.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 
 #include "ih/controllers/ladder_controller.hpp"
 #include "ih/controllers/price_seed_controller.hpp"
+#include "ih/current_venue.hpp"
 #include "ih/redirect/redirection_processor.hpp"
 
 namespace simulator::http {
@@ -32,7 +34,7 @@ class DeleteProcessorImpl : public DeleteProcessor {
       std::shared_ptr<redirect::RedirectionProcessor> redirector,
       std::shared_ptr<PriceSeedController> price_seed_controller,
       std::shared_ptr<LadderController> ladder_controller,
-      std::string venue_id) noexcept;
+      std::optional<CurrentVenue> current_venue) noexcept;
 
   auto delete_price_seed(const Pistache::Rest::Request& request,
                          Pistache::Http::ResponseWriter response)
@@ -50,7 +52,7 @@ class DeleteProcessorImpl : public DeleteProcessor {
   std::shared_ptr<redirect::RedirectionProcessor> redirector_;
   std::shared_ptr<PriceSeedController> price_seed_controller_;
   std::shared_ptr<LadderController> ladder_controller_;
-  std::string venue_id_;
+  std::optional<CurrentVenue> current_venue_;
 };
 
 }  // namespace simulator::http

@@ -3,7 +3,7 @@
 
 #include <gmock/gmock.h>
 
-#include "http/ih/controllers/app_controller.hpp"
+#include "ih/controllers/app_controller.hpp"
 
 namespace simulator::http::mock {
 

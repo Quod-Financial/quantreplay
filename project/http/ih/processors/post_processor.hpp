@@ -4,10 +4,12 @@
 #include <pistache/http.h>
 #include <pistache/router.h>
 
+#include <functional>
 #include <memory>
+#include <optional>
 #include <string>
+#include <string_view>
 
-#include "ih/controllers/app_controller.hpp"
 #include "ih/controllers/datasource_controller.hpp"
 #include "ih/controllers/generator_controller.hpp"
 #include "ih/controllers/ladder_controller.hpp"
@@ -16,6 +18,7 @@
 #include "ih/controllers/setting_controller.hpp"
 #include "ih/controllers/trading_controller.hpp"
 #include "ih/controllers/venue_controller.hpp"
+#include "ih/current_venue.hpp"
 #include "ih/redirect/redirection_processor.hpp"
 #include "ih/redirect/result.hpp"
 
@@ -85,8 +88,7 @@ class PostProcessorImpl : public PostProcessor {
                     std::shared_ptr<SettingController> setting_controller,
                     std::shared_ptr<TradingController> trading_controller,
                     std::shared_ptr<VenueController> venue_controller,
-                    std::unique_ptr<AppController> app_controller,
-                    std::string venue_id);
+                    std::optional<CurrentVenue> current_venue);
 
   auto add_venue(const Pistache::Rest::Request& request,
                  Pistache::Http::ResponseWriter response) -> void override;
@@ -133,6 +135,13 @@ class PostProcessorImpl : public PostProcessor {
                      Pistache::Http::ResponseWriter response) -> void override;
 
  private:
+  auto process_venue_request(
+      const Pistache::Rest::Request& request,
+      Pistache::Http::ResponseWriter& response,
+      std::string_view requested_action,
+      const std::function<void(const CurrentVenue&)>& process_locally) const
+      -> void;
+
   static auto respond(const Pistache::Rest::Request& request,
                       Pistache::Http::ResponseWriter& response,
                       Pistache::Http::Code code,
@@ -151,8 +160,7 @@ class PostProcessorImpl : public PostProcessor {
   std::shared_ptr<SettingController> setting_controller_;
   std::shared_ptr<TradingController> trading_controller_;
   std::shared_ptr<VenueController> venue_controller_;
-  std::unique_ptr<AppController> app_controller_;
-  std::string venue_id_;
+  std::optional<CurrentVenue> current_venue_;
 };
 
 }  // namespace simulator::http

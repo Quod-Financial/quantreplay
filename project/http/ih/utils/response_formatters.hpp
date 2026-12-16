@@ -28,6 +28,13 @@ inline auto format_result_response(std::string_view result_message)
   return format_response("result", result_message);
 }
 
+[[nodiscard]]
+inline auto format_venue_required_response() -> std::string {
+  return format_result_response(
+      "This simulator instance is admin-only and is not associated with a "
+      "venue. Specify a venue ID.");
+}
+
 template <typename Marshaller, typename Entity>
 [[nodiscard]]
 auto format_written_entity_response(const Entity& entity) -> std::string {
@@ -60,6 +67,10 @@ auto format_current_venue_status(
     const ConfigProvider& config_provider,
     const std::unordered_map<std::string, FixSessionController::FixSessionInfo>&
         fix_sessions) -> std::string;
+
+[[nodiscard]]
+auto format_admin_only_instance_status(const ConfigProvider& config_provider)
+    -> std::string;
 
 }  // namespace simulator::http
 

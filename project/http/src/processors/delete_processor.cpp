@@ -1,14 +1,17 @@
 #include "ih/processors/delete_processor.hpp"
 
+#include <fmt/format.h>
 #include <pistache/http_defs.h>
 #include <pistache/router.h>
 
 #include <optional>
 #include <string>
 #include <utility>
+#include <variant>
 
 #include "core/domain/attributes.hpp"
-#include "ih/utils/response_formatters.hpp"
+#include "core/tools/overload.hpp"
+#include "ih/processors/target_venue.hpp"
 #include "log/logging.hpp"
 
 namespace simulator::http {
@@ -17,11 +20,11 @@ DeleteProcessorImpl::DeleteProcessorImpl(
     std::shared_ptr<redirect::RedirectionProcessor> redirector,
     std::shared_ptr<PriceSeedController> price_seed_controller,
     std::shared_ptr<LadderController> ladder_controller,
-    std::string venue_id) noexcept
+    std::optional<CurrentVenue> current_venue) noexcept
     : redirector_{std::move(redirector)},
       price_seed_controller_{std::move(price_seed_controller)},
       ladder_controller_{std::move(ladder_controller)},
-      venue_id_{std::move(venue_id)} {}
+      current_venue_{std::move(current_venue)} {}
 
 auto DeleteProcessorImpl::delete_price_seed(
     const Pistache::Rest::Request& request,
@@ -37,20 +40,29 @@ auto DeleteProcessorImpl::cancel_quote(const Pistache::Rest::Request& request,
                                        Pistache::Http::ResponseWriter response)
     -> void {
   const LadderId ladder_id{request.param(":quoteId").as<std::string>()};
-  log::info("requested cancellation of the `{}' quote", ladder_id.value());
-
-  const auto venue_id = request.query().get("venueId").value_or(std::string{});
-  if (venue_id.empty() || venue_id == venue_id_) {
-    const auto [code, body] = ladder_controller_->cancel_ladder(ladder_id);
-    respond(request, response, code, body);
-  } else {
-    const auto redirect_response = redirector_->redirect_to_venue(
-        venue_id, request.method(), request.resource(), std::nullopt);
-    respond(request,
-            response,
-            redirect_response.http_code(),
-            redirect_response.body_content());
-  }
+  std::visit(
+      core::overload(
+          [&](const LocalVenue& /*local*/) {
+            const auto [code, body] =
+                ladder_controller_->cancel_ladder(ladder_id);
+            respond(request, response, code, body);
+          },
+          [&](const ForeignVenue& foreign) {
+            const auto redirect_response = redirector_->redirect_to_venue(
+                foreign.id, request.method(), request.resource(), std::nullopt);
+            respond(request,
+                    response,
+                    redirect_response.http_code(),
+                    redirect_response.body_content());
+          },
+          [&](const VenueRequired& rejection) {
+            respond(request, response, rejection.code, rejection.body);
+          }),
+      resolve_target_venue(
+          request.query().get("venueId").value_or(std::string{}),
+          current_venue_,
+          fmt::format("requested cancellation of the `{}' quote",
+                      ladder_id.value())));
 }
 
 auto DeleteProcessorImpl::respond(const Pistache::Rest::Request& request,

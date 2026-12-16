@@ -14,6 +14,7 @@
 #include "ih/processors/post_processor.hpp"
 #include "ih/redirect/result.hpp"
 #include "ih/router.hpp"
+#include "ih/utils/response_formatters.hpp"
 #include "mocks/delete_processor.hpp"
 #include "mocks/generator_controller.hpp"
 #include "mocks/get_processor.hpp"
@@ -36,6 +37,10 @@ using ::testing::Optional;
 using ::testing::Pair;
 using ::testing::Return;
 using ::testing::SaveArg;
+using ::testing::StrictMock;
+using ::testing::Test;
+using ::testing::Values;
+using ::testing::WithParamInterface;
 
 class HttpPostProcessor : public ::testing::Test {
  protected:
@@ -49,17 +54,17 @@ class HttpPostProcessor : public ::testing::Test {
     trading_controller = std::make_shared<mock::TradingController>();
     ladder_controller = std::make_shared<mock::LadderController>();
 
-    post_processor = std::make_shared<PostProcessorImpl>(redirector,
-                                                         nullptr,
-                                                         generator_controller,
-                                                         nullptr,
-                                                         nullptr,
-                                                         ladder_controller,
-                                                         nullptr,
-                                                         trading_controller,
-                                                         nullptr,
-                                                         nullptr,
-                                                         VenueName);
+    post_processor = std::make_shared<PostProcessorImpl>(
+        redirector,
+        nullptr,
+        generator_controller,
+        nullptr,
+        nullptr,
+        ladder_controller,
+        nullptr,
+        trading_controller,
+        nullptr,
+        util::make_current_venue(VenueName));
 
     router = std::make_unique<Router>(std::move(get_processor),
                                       std::make_shared<mock::HeadProcessor>(),
@@ -388,22 +393,22 @@ struct HttpPostProcessorPublishQuoteReply : public ::testing::Test {
         .WillByDefault(Return(std::make_optional<std::string>("other_venue")));
 
     server.init(Pistache::Http::Endpoint::options().threads(1));
-    server.setHandler(std::make_shared<Router>(
-        std::make_shared<mock::GetProcessor>(),
-        std::make_shared<mock::HeadProcessor>(),
-        std::make_shared<PostProcessorImpl>(redirector,
-                                            nullptr,
-                                            nullptr,
-                                            nullptr,
-                                            nullptr,
-                                            ladder_controller,
-                                            nullptr,
-                                            nullptr,
-                                            nullptr,
-                                            nullptr,
-                                            "current_venue"),
-        std::make_shared<mock::PutProcessor>(),
-        std::make_shared<mock::DeleteProcessor>()));
+    server.setHandler(
+        std::make_shared<Router>(std::make_shared<mock::GetProcessor>(),
+                                 std::make_shared<mock::HeadProcessor>(),
+                                 std::make_shared<PostProcessorImpl>(
+                                     redirector,
+                                     nullptr,
+                                     nullptr,
+                                     nullptr,
+                                     nullptr,
+                                     ladder_controller,
+                                     nullptr,
+                                     nullptr,
+                                     nullptr,
+                                     util::make_current_venue("current_venue")),
+                                 std::make_shared<mock::PutProcessor>(),
+                                 std::make_shared<mock::DeleteProcessor>()));
     server.serveThreaded();
   }
 
@@ -423,6 +428,124 @@ TEST_F(HttpPostProcessorPublishQuoteReply,
       std::make_pair(response->status, response->body),
       Pair(static_cast<int>(Pistache::Http::Code::Not_Found), "body-content"));
 }
+
+struct HttpPostProcessorOfAdminOnlyInstance : public Test {
+  using Code = Pistache::Http::Code;
+
+  auto post(const std::string& target, const std::string& body = "") const
+      -> httplib::Result {
+    httplib::Client client{"127.0.0.1", server.getPort()};
+    return body.empty() ? client.Post(target)
+                        : client.Post(target, body, "application/json");
+  }
+
+  static constexpr std::string OtherVenueName{"other_venue"};
+
+  std::shared_ptr<NiceMock<mock::RedirectionProcessor>> redirector =
+      std::make_shared<NiceMock<mock::RedirectionProcessor>>();
+  std::shared_ptr<NiceMock<mock::LadderController>> ladder_controller =
+      std::make_shared<NiceMock<mock::LadderController>>();
+  std::shared_ptr<StrictMock<mock::GeneratorController>> generator_controller =
+      std::make_shared<StrictMock<mock::GeneratorController>>();
+  std::shared_ptr<StrictMock<mock::TradingController>> trading_controller =
+      std::make_shared<StrictMock<mock::TradingController>>();
+  Pistache::Http::Endpoint server{
+      Pistache::Address{Pistache::Ipv4::loopback(), Pistache::Port{0}}};
+
+ private:
+  auto SetUp() -> void override {
+    ON_CALL(*redirector, redirect_to_venue)
+        .WillByDefault(Return(redirect::Result{Code::Ok}));
+
+    server.init(Pistache::Http::Endpoint::options().threads(1));
+    server.setHandler(std::make_shared<Router>(
+        std::make_shared<mock::GetProcessor>(),
+        std::make_shared<mock::HeadProcessor>(),
+        std::make_shared<PostProcessorImpl>(redirector,
+                                            nullptr,
+                                            generator_controller,
+                                            nullptr,
+                                            nullptr,
+                                            ladder_controller,
+                                            nullptr,
+                                            trading_controller,
+                                            nullptr,
+                                            std::nullopt),
+        std::make_shared<mock::PutProcessor>(),
+        std::make_shared<mock::DeleteProcessor>()));
+    server.serveThreaded();
+  }
+
+  auto TearDown() -> void override { server.shutdown(); }
+};
+
+TEST_F(HttpPostProcessorOfAdminOnlyInstance,
+       RespondsWithReplyOfLadderControllerToUnreadableQuote) {
+  ON_CALL(*ladder_controller, publication_venue_id)
+      .WillByDefault(Return(std::nullopt));
+  ON_CALL(*ladder_controller, publish_ladder)
+      .WillByDefault(Return(LadderController::Result{
+          Code::Bad_Request, R"({"result":"Bad request: unreadable"})"}));
+
+  const auto response = post(std::string{endpoint::Quotes}, "{");
+
+  ASSERT_TRUE(response);
+  ASSERT_THAT(std::make_pair(response->status, response->body),
+              Pair(static_cast<int>(Code::Bad_Request),
+                   R"({"result":"Bad request: unreadable"})"));
+}
+
+TEST_F(HttpPostProcessorOfAdminOnlyInstance,
+       ForwardsQuoteWithVenueIdInBodyToInstanceOfThatVenue) {
+  ON_CALL(*ladder_controller, publication_venue_id)
+      .WillByDefault(Return(std::make_optional(OtherVenueName)));
+
+  EXPECT_CALL(*redirector,
+              redirect_to_venue(Eq(OtherVenueName),
+                                Eq(Pistache::Http::Method::Post),
+                                Eq(std::string{endpoint::Quotes}),
+                                _));
+
+  post(std::string{endpoint::Quotes}, R"({"venueId":"other_venue"})");
+}
+
+struct HttpPostProcessorOfAdminOnlyInstanceCurrentVenueRoute
+    : public HttpPostProcessorOfAdminOnlyInstance,
+      public WithParamInterface<std::string> {};
+
+TEST_P(HttpPostProcessorOfAdminOnlyInstanceCurrentVenueRoute,
+       RespondsNotFoundToRequestWithoutVenueId) {
+  const auto response = post(GetParam());
+
+  ASSERT_TRUE(response);
+  ASSERT_THAT(std::make_pair(response->status, response->body),
+              Pair(static_cast<int>(Code::Not_Found),
+                   format_venue_required_response()));
+}
+
+TEST_P(HttpPostProcessorOfAdminOnlyInstanceCurrentVenueRoute,
+       DoesNotProcessRequestWithoutVenueId) {
+  EXPECT_CALL(*redirector, redirect_to_venue).Times(0);
+
+  post(GetParam());
+}
+
+TEST_P(HttpPostProcessorOfAdminOnlyInstanceCurrentVenueRoute,
+       RedirectsRequestWithVenueId) {
+  EXPECT_CALL(*redirector, redirect_to_venue(Eq(OtherVenueName), _, _, _));
+
+  post(GetParam() + "/" + OtherVenueName);
+}
+
+INSTANTIATE_TEST_SUITE_P(PostRoutes,
+                         HttpPostProcessorOfAdminOnlyInstanceCurrentVenueRoute,
+                         Values(endpoint::GenStart,
+                                endpoint::GenStop,
+                                endpoint::Store,
+                                endpoint::Recover,
+                                endpoint::Reset,
+                                endpoint::Halt,
+                                endpoint::Resume));
 
 }  // namespace
 }  // namespace simulator::http::test

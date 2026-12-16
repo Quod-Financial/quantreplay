@@ -1,16 +1,30 @@
 #include <fmt/format.h>
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
+#include <httplib.h>
+#include <pistache/endpoint.h>
+#include <pistache/http_defs.h>
 
+#include <chrono>
 #include <cstdint>
+#include <memory>
+#include <optional>
 #include <string>
+#include <tl/expected.hpp>
+#include <utility>
+#include <vector>
 
 #include "core/common/session_settings.hpp"
+#include "data_layer/api/models/venue.hpp"
 #include "ih/controllers/listing_controller.hpp"
+#include "ih/current_venue.hpp"
+#include "ih/data_bridge/operation_failure.hpp"
 #include "ih/data_bridge/venue_listing_key.hpp"
 #include "ih/endpoint.hpp"
 #include "ih/processors/get_processor.hpp"
+#include "ih/redirect/result.hpp"
 #include "ih/router.hpp"
+#include "ih/utils/response_formatters.hpp"
 #include "middleware/channels/generator_admin_channel.hpp"
 #include "middleware/routing/generator_admin_channel.hpp"
 #include "mocks/config_provider.hpp"
@@ -35,8 +49,10 @@ using ::testing::Eq;
 using ::testing::Field;
 using ::testing::Matcher;
 using ::testing::NiceMock;
+using ::testing::Pair;
 using ::testing::Return;
 using ::testing::ReturnRef;
+using ::testing::Test;
 
 class HttpGetProcessor : public ::testing::Test {
  protected:
@@ -57,23 +73,24 @@ class HttpGetProcessor : public ::testing::Test {
     fix_session_controller =
         std::make_shared<NiceMock<http::mock::FixSessionController>>();
 
-    ON_CALL(*config_provider, venue_id).WillByDefault(ReturnRef(VenueName));
     ON_CALL(*config_provider, venue_start_time)
         .WillByDefault(ReturnRef(venue_start_time));
     ON_CALL(*config_provider, version).WillByDefault(ReturnRef(version));
     ON_CALL(*config_provider, session_settings)
         .WillByDefault(ReturnRef(session_settings));
 
-    get_processor =
-        std::make_shared<GetProcessorImpl>(venue_accessor,
-                                           redirector,
-                                           nullptr,
-                                           std::move(listing_controller),
-                                           nullptr,
-                                           nullptr,
-                                           nullptr,
-                                           config_provider,
-                                           fix_session_controller);
+    get_processor = std::make_shared<GetProcessorImpl>(
+        venue_accessor,
+        redirector,
+        nullptr,
+        std::move(listing_controller),
+        nullptr,
+        nullptr,
+        nullptr,
+        config_provider,
+        CurrentVenue{.id = VenueName,
+                     .app_controller = nullptr,
+                     .fix_session_controller = fix_session_controller});
 
     router = std::make_unique<Router>(get_processor,
                                       std::make_shared<mock::HeadProcessor>(),
@@ -391,6 +408,190 @@ TEST_F(HttpGetProcessorGetVenueListings, SelectsListingByUrlDecodedSymbol) {
       MethodName, make_venue_listing_path(VenueName, "EUR%2FUSD"));
   auto response_writer = util::make_response_writer(*router);
   router->onRequest(request, std::move(response_writer.writer));
+}
+
+struct HttpGetProcessorReply : public Test {
+  using Code = Pistache::Http::Code;
+
+  explicit HttpGetProcessorReply(std::optional<CurrentVenue> venue)
+      : current_venue{std::move(venue)} {}
+
+  auto get(const std::string& target) const -> httplib::Result {
+    httplib::Client client{"127.0.0.1", server.getPort()};
+    return client.Get(target);
+  }
+
+  static auto make_venue(const std::string& venue_id) -> data_layer::Venue {
+    return data_layer::Venue::create(
+        data_layer::Venue::Patch{}.with_venue_id(venue_id));
+  }
+
+  static auto make_redirect_result(std::string body) -> redirect::Result {
+    redirect::Result result{Code::Ok};
+    result.set_body_content(std::move(body));
+    return result;
+  }
+
+  static constexpr std::string OtherVenueName{"other_venue"};
+
+  std::optional<CurrentVenue> current_venue;
+  const core::tz_us start_time{std::chrono::microseconds(1773840208583000)};
+  const std::string version{"test-version"};
+  const std::vector<core::FixSessionSettings> session_settings;
+
+  std::shared_ptr<NiceMock<http::mock::VenueAccessor>> venue_accessor =
+      std::make_shared<NiceMock<http::mock::VenueAccessor>>();
+  std::shared_ptr<NiceMock<mock::RedirectionProcessor>> redirector =
+      std::make_shared<NiceMock<mock::RedirectionProcessor>>();
+  std::shared_ptr<NiceMock<http::mock::ConfigProvider>> config_provider =
+      std::make_shared<NiceMock<http::mock::ConfigProvider>>();
+  NiceMock<mock::GeneratorAdminRequestReceiver> generator_receiver;
+  Pistache::Http::Endpoint server{
+      Pistache::Address{Pistache::Ipv4::loopback(), Pistache::Port{0}}};
+
+ private:
+  auto SetUp() -> void override {
+    ON_CALL(*config_provider, venue_start_time)
+        .WillByDefault(ReturnRef(start_time));
+    ON_CALL(*config_provider, version).WillByDefault(ReturnRef(version));
+    ON_CALL(*config_provider, session_settings)
+        .WillByDefault(ReturnRef(session_settings));
+    ON_CALL(*venue_accessor, select_single)
+        .WillByDefault(Return(
+            tl::unexpected{data_bridge::Failure::ResponseCardinalityError}));
+    ON_CALL(*redirector, redirect_to_venue)
+        .WillByDefault(Return(redirect::Result{Code::Ok}));
+
+    middleware::bind_generator_admin_channel(
+        std::shared_ptr<middleware::GeneratorAdminRequestReceiver>{
+            std::addressof(generator_receiver), [](auto* /*pointer*/) {}});
+
+    server.init(Pistache::Http::Endpoint::options().threads(1));
+    server.setHandler(std::make_shared<Router>(
+        std::make_shared<GetProcessorImpl>(venue_accessor,
+                                           redirector,
+                                           nullptr,
+                                           nullptr,
+                                           nullptr,
+                                           nullptr,
+                                           nullptr,
+                                           config_provider,
+                                           current_venue),
+        std::make_shared<mock::HeadProcessor>(),
+        std::make_shared<mock::PostProcessor>(),
+        std::make_shared<mock::PutProcessor>(),
+        std::make_shared<mock::DeleteProcessor>()));
+    server.serveThreaded();
+  }
+
+  auto TearDown() -> void override {
+    server.shutdown();
+    middleware::release_generator_admin_channel();
+  }
+};
+
+struct HttpGetProcessorOfAdminOnlyInstance : public HttpGetProcessorReply {
+  HttpGetProcessorOfAdminOnlyInstance() : HttpGetProcessorReply{std::nullopt} {}
+};
+
+TEST_F(HttpGetProcessorOfAdminOnlyInstance,
+       RespondsNotFoundToGenerationStatusRequestWithoutVenueId) {
+  const auto response = get(endpoint::GenStatus);
+
+  ASSERT_TRUE(response);
+  ASSERT_THAT(std::make_pair(response->status, response->body),
+              Pair(static_cast<int>(Code::Not_Found),
+                   format_venue_required_response()));
+}
+
+TEST_F(HttpGetProcessorOfAdminOnlyInstance,
+       DoesNotRequestGenerationStatusWithoutVenueId) {
+  EXPECT_CALL(generator_receiver,
+              process(A<const protocol::GenerationStatusRequest&>(), _))
+      .Times(0);
+  EXPECT_CALL(*redirector, redirect_to_venue).Times(0);
+
+  get(endpoint::GenStatus);
+}
+
+TEST_F(HttpGetProcessorOfAdminOnlyInstance,
+       RedirectsGenerationStatusRequestWithVenueId) {
+  EXPECT_CALL(*redirector, redirect_to_venue(Eq(OtherVenueName), _, _, _));
+
+  get(endpoint::GenStatus + "/" + OtherVenueName);
+}
+
+TEST_F(HttpGetProcessorOfAdminOnlyInstance,
+       RespondsWithOwnStatusToVenueStatusRequestWithoutVenueId) {
+  const auto response = get(endpoint::VenueStatus);
+
+  ASSERT_TRUE(response);
+  ASSERT_THAT(std::make_pair(response->status, response->body),
+              Pair(static_cast<int>(Code::Ok),
+                   format_admin_only_instance_status(*config_provider)));
+}
+
+TEST_F(
+    HttpGetProcessorOfAdminOnlyInstance,
+    RespondsServiceUnavailableToAllVenueStatusRequestIfVenuesAreNotSelected) {
+  ON_CALL(*venue_accessor, select_all)
+      .WillByDefault(Return(
+          tl::unexpected{data_bridge::Failure::DatabaseConnectionError}));
+
+  const auto response = get(endpoint::AllVenueStatus);
+
+  ASSERT_TRUE(response);
+  ASSERT_THAT(std::make_pair(response->status, response->body),
+              Pair(static_cast<int>(Code::Service_Unavailable),
+                   R"({"result":"failed to select venues"})"));
+}
+
+TEST_F(HttpGetProcessorOfAdminOnlyInstance,
+       ListsOwnStatusBeforeDatabaseVenuesInAllVenueStatus) {
+  ON_CALL(*venue_accessor, select_all)
+      .WillByDefault(
+          Return(std::vector{make_venue("venue_a"), make_venue("venue_b")}));
+  ON_CALL(*redirector, redirect_to_venue(Eq("venue_a"), _, _, _))
+      .WillByDefault(Return(make_redirect_result(R"({"id":"venue_a"})")));
+  ON_CALL(*redirector, redirect_to_venue(Eq("venue_b"), _, _, _))
+      .WillByDefault(Return(make_redirect_result(R"({"id":"venue_b"})")));
+
+  const auto response = get(endpoint::AllVenueStatus);
+
+  ASSERT_TRUE(response);
+  ASSERT_THAT(std::make_pair(response->status, response->body),
+              Pair(static_cast<int>(Code::Ok),
+                   R"({"venuestatus": [)" +
+                       format_admin_only_instance_status(*config_provider) +
+                       R"(,{"id":"venue_a"},{"id":"venue_b"}]})"));
+}
+
+TEST_F(HttpGetProcessorOfAdminOnlyInstance, RedirectsDataDictionariesRequest) {
+  EXPECT_CALL(*redirector, redirect_to_venue(Eq(OtherVenueName), _, _, _));
+
+  get(fmt::format("{}/{}/sessions/session_1/dataDictionaries",
+                  endpoint::Venues,
+                  OtherVenueName));
+}
+
+struct HttpGetProcessorOfVenueInstance : public HttpGetProcessorReply {
+  HttpGetProcessorOfVenueInstance()
+      : HttpGetProcessorReply{util::make_current_venue("current_venue")} {}
+};
+
+TEST_F(HttpGetProcessorOfVenueInstance,
+       ListsOnlyDatabaseVenuesInAllVenueStatus) {
+  ON_CALL(*venue_accessor, select_all)
+      .WillByDefault(Return(std::vector{make_venue("other_venue")}));
+  ON_CALL(*redirector, redirect_to_venue(Eq("other_venue"), _, _, _))
+      .WillByDefault(Return(make_redirect_result(R"({"id":"other_venue"})")));
+
+  const auto response = get(endpoint::AllVenueStatus);
+
+  ASSERT_TRUE(response);
+  ASSERT_THAT(std::make_pair(response->status, response->body),
+              Pair(static_cast<int>(Code::Ok),
+                   R"({"venuestatus": [{"id":"other_venue"}]})"));
 }
 
 }  // namespace

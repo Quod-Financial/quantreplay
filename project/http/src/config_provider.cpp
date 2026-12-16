@@ -36,10 +36,6 @@ ConfigProviderImpl::ConfigProviderImpl(
     RuntimeConfiguration runtime_configuration)
     : runtime_configuration_{std::move(runtime_configuration)} {}
 
-auto ConfigProviderImpl::venue_id() const -> const std::string& {
-  return runtime_configuration_.venue_id;
-}
-
 auto ConfigProviderImpl::venue_start_time() const -> const core::tz_us& {
   return runtime_configuration_.venue_start_time;
 }

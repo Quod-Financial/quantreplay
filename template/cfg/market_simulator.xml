@@ -42,5 +42,12 @@
                 * true - turn on the check - the default value.
                 * false - turn off the check. -->
         <checkApiVersion>true</checkApiVersion>
+        <!-- Optional REST port, a whole number from 1 to 65535, that makes
+             the instance admin-only: it simulates no venue, starts no FIX engine
+             and serves only the REST API, on this port instead of the restPort
+             of a venue. The simulator exits with an error when the port is
+             invalid or the venue element is also present. The config and
+             generator elements are optional and ignored on an admin-only instance.
+        <port>9050</port> -->
     </http>
 </mktsimulator>

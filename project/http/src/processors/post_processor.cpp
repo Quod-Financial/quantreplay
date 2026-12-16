@@ -2,10 +2,15 @@
 
 #include <pistache/http_defs.h>
 
+#include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <variant>
 
+#include "core/tools/overload.hpp"
+#include "ih/processors/target_venue.hpp"
 #include "ih/redirect/redirection_processor.hpp"
 #include "log/logging.hpp"
 
@@ -21,8 +26,7 @@ PostProcessorImpl::PostProcessorImpl(
     std::shared_ptr<SettingController> setting_controller,
     std::shared_ptr<TradingController> trading_controller,
     std::shared_ptr<VenueController> venue_controller,
-    std::unique_ptr<AppController> app_controller,
-    std::string venue_id)
+    std::optional<CurrentVenue> current_venue)
     : redirector_{std::move(redirector)},
       datasource_controller_{std::move(datasource_controller)},
       generator_controller_{std::move(generator_controller)},
@@ -32,8 +36,7 @@ PostProcessorImpl::PostProcessorImpl(
       setting_controller_{std::move(setting_controller)},
       trading_controller_{std::move(trading_controller)},
       venue_controller_{std::move(venue_controller)},
-      app_controller_{std::move(app_controller)},
-      venue_id_{std::move(venue_id)} {}
+      current_venue_{std::move(current_venue)} {}
 
 auto PostProcessorImpl::add_venue(const Pistache::Rest::Request& request,
                                   Pistache::Http::ResponseWriter response)
@@ -83,174 +86,98 @@ auto PostProcessorImpl::sync_price_seeds(
 auto PostProcessorImpl::stop_order_gen(const Pistache::Rest::Request& request,
                                        Pistache::Http::ResponseWriter response)
     -> void {
-  auto venue_id = request.hasParam(":venueId")
-                      ? request.param(":venueId").as<std::string>()
-                      : std::string{};
-
-  if (venue_id.empty()) {
-    venue_id = venue_id_;
-    log::info("requested to stop order generation for current venue - {}",
-              venue_id);
-  } else {
-    log::info("requested to stop order generation for venue - {}", venue_id);
-  }
-
-  if (venue_id == venue_id_) {
-    const auto [code, body] = generator_controller_->stop_generation();
-    respond(request, response, code, body);
-  } else {
-    const auto redirect_response = redirect(request, venue_id);
-    respond(request,
-            response,
-            redirect_response.http_code(),
-            redirect_response.body_content());
-  }
+  process_venue_request(request,
+                        response,
+                        "requested to stop order generation",
+                        [&](const CurrentVenue& /*venue*/) {
+                          const auto [code, body] =
+                              generator_controller_->stop_generation();
+                          respond(request, response, code, body);
+                        });
 }
 
 auto PostProcessorImpl::start_order_gen(const Pistache::Rest::Request& request,
                                         Pistache::Http::ResponseWriter response)
     -> void {
-  auto venue_id = request.hasParam(":venueId")
-                      ? request.param(":venueId").as<std::string>()
-                      : std::string{};
-
-  if (venue_id.empty()) {
-    venue_id = venue_id_;
-    log::info("requested to start order generation for current venue - {}",
-              venue_id);
-  } else {
-    log::info("requested to start order generation for venue - {}", venue_id);
-  }
-
-  if (venue_id == venue_id_) {
-    const auto [code, body] =
-        generator_controller_->start_generation(request.body());
-    respond(request, response, code, body);
-  } else {
-    const auto redirect_response = redirect(request, venue_id);
-    respond(request,
-            response,
-            redirect_response.http_code(),
-            redirect_response.body_content());
-  }
+  process_venue_request(
+      request,
+      response,
+      "requested to start order generation",
+      [&](const CurrentVenue& /*venue*/) {
+        const auto [code, body] =
+            generator_controller_->start_generation(request.body());
+        respond(request, response, code, body);
+      });
 }
 
 auto PostProcessorImpl::halt_phase(const Pistache::Rest::Request& request,
                                    Pistache::Http::ResponseWriter response)
     -> void {
-  auto venue_id = request.hasParam(":venueId")
-                      ? request.param(":venueId").as<std::string>()
-                      : std::string{};
-
-  if (venue_id.empty()) {
-    venue_id = venue_id_;
-    log::info("requested halt current market phase for current venue - {}",
-              venue_id);
-  } else {
-    log::info("requested halt current market phase for venue - {}", venue_id);
-  }
-
-  if (venue_id == venue_id_) {
-    const auto [code, body] = trading_controller_->halt(request.body());
-    respond(request, response, code, body);
-  } else {
-    const auto redirect_response = redirect(request, venue_id);
-    respond(request,
-            response,
-            redirect_response.http_code(),
-            redirect_response.body_content());
-  }
+  process_venue_request(request,
+                        response,
+                        "requested halt current market phase",
+                        [&](const CurrentVenue& /*venue*/) {
+                          const auto [code, body] =
+                              trading_controller_->halt(request.body());
+                          respond(request, response, code, body);
+                        });
 }
 
 auto PostProcessorImpl::resume_phase(const Pistache::Rest::Request& request,
                                      Pistache::Http::ResponseWriter response)
     -> void {
-  auto venue_id = request.hasParam(":venueId")
-                      ? request.param(":venueId").as<std::string>()
-                      : std::string{};
-
-  if (venue_id.empty()) {
-    venue_id = venue_id_;
-    log::info(
-        "requested resume the phase that was halted for current venue - {}",
-        venue_id);
-  } else {
-    log::info("requested resume the phase that was halted for venue - {}",
-              venue_id);
-  }
-
-  if (venue_id == venue_id_) {
-    const auto [code, body] = trading_controller_->resume(request.body());
-    respond(request, response, code, body);
-  } else {
-    const auto redirect_response = redirect(request, venue_id);
-    respond(request,
-            response,
-            redirect_response.http_code(),
-            redirect_response.body_content());
-  }
+  process_venue_request(request,
+                        response,
+                        "requested resume the phase that was halted",
+                        [&](const CurrentVenue& /*venue*/) {
+                          const auto [code, body] =
+                              trading_controller_->resume(request.body());
+                          respond(request, response, code, body);
+                        });
 }
 
 auto PostProcessorImpl::handle_store_request(
     const Pistache::Rest::Request& request,
     Pistache::Http::ResponseWriter response) -> void {
-  const auto instance_id = request.hasParam(":venueId")
-                               ? request.param(":venueId").as<std::string>()
-                               : std::string{};
-
-  if (instance_id.empty() || instance_id == venue_id_) {
-    const auto [code, body] = trading_controller_->store_market_state();
-    respond(request, response, code, body);
-  } else {
-    const auto redirect_response = redirect(request, instance_id);
-    respond(request,
-            response,
-            redirect_response.http_code(),
-            redirect_response.body_content());
-  }
+  process_venue_request(request,
+                        response,
+                        "requested to store market state",
+                        [&](const CurrentVenue& /*venue*/) {
+                          const auto [code, body] =
+                              trading_controller_->store_market_state();
+                          respond(request, response, code, body);
+                        });
 }
 
 auto PostProcessorImpl::handle_recover_request(
     const Pistache::Rest::Request& request,
     Pistache::Http::ResponseWriter response) -> void {
-  const auto instance_id = request.hasParam(":venueId")
-                               ? request.param(":venueId").as<std::string>()
-                               : std::string{};
-
-  if (instance_id.empty() || instance_id == venue_id_) {
-    const auto [code, body] = trading_controller_->recover_market_state();
-    respond(request, response, code, body);
-  } else {
-    const auto redirect_response = redirect(request, instance_id);
-    respond(request,
-            response,
-            redirect_response.http_code(),
-            redirect_response.body_content());
-  }
+  process_venue_request(request,
+                        response,
+                        "requested to recover market state",
+                        [&](const CurrentVenue& /*venue*/) {
+                          const auto [code, body] =
+                              trading_controller_->recover_market_state();
+                          respond(request, response, code, body);
+                        });
 }
 
 auto PostProcessorImpl::reset_app(const Pistache::Rest::Request& request,
                                   Pistache::Http::ResponseWriter response)
     -> void {
-  const auto instance_id = request.hasParam(":venueId")
-                               ? request.param(":venueId").as<std::string>()
-                               : std::string{};
+  process_venue_request(request,
+                        response,
+                        "requested to reset application state",
+                        [&](const CurrentVenue& venue) {
+                          log::info("before reset_app_state()");
+                          const auto [code, body] =
+                              venue.app_controller->ready_to_reset();
 
-  if (instance_id.empty() || instance_id == venue_id_) {
-    log::info("before reset_app_state()");
-    const auto [code, body] = app_controller_->ready_to_reset();
-
-    respond(request, response, code, body);
-    if (code == Pistache::Http::Code::Ok) {
-      app_controller_->reset_app_state();
-    }
-  } else {
-    const auto redirect_response = redirect(request, instance_id);
-    respond(request,
-            response,
-            redirect_response.http_code(),
-            redirect_response.body_content());
-  }
+                          respond(request, response, code, body);
+                          if (code == Pistache::Http::Code::Ok) {
+                            venue.app_controller->reset_app_state();
+                          }
+                        });
 }
 
 auto PostProcessorImpl::publish_quote(const Pistache::Rest::Request& request,
@@ -260,7 +187,8 @@ auto PostProcessorImpl::publish_quote(const Pistache::Rest::Request& request,
 
   const auto venue_id =
       ladder_controller_->publication_venue_id(request.body());
-  if (venue_id.has_value() && *venue_id != venue_id_) {
+  if (venue_id.has_value() &&
+      (!current_venue_.has_value() || *venue_id != current_venue_->id)) {
     const auto redirect_response = redirect(request, *venue_id);
     respond(request,
             response,
@@ -271,6 +199,32 @@ auto PostProcessorImpl::publish_quote(const Pistache::Rest::Request& request,
         ladder_controller_->publish_ladder(request.body());
     respond(request, response, code, body);
   }
+}
+
+auto PostProcessorImpl::process_venue_request(
+    const Pistache::Rest::Request& request,
+    Pistache::Http::ResponseWriter& response,
+    std::string_view requested_action,
+    const std::function<void(const CurrentVenue&)>& process_locally) const
+    -> void {
+  std::visit(
+      core::overload(
+          [&](const LocalVenue& local) { process_locally(local.venue); },
+          [&](const ForeignVenue& foreign) {
+            const auto redirect_response = redirect(request, foreign.id);
+            respond(request,
+                    response,
+                    redirect_response.http_code(),
+                    redirect_response.body_content());
+          },
+          [&](const VenueRequired& rejection) {
+            respond(request, response, rejection.code, rejection.body);
+          }),
+      resolve_target_venue(request.hasParam(":venueId")
+                               ? request.param(":venueId").as<std::string>()
+                               : std::string{},
+                           current_venue_,
+                           requested_action));
 }
 
 auto PostProcessorImpl::respond(const Pistache::Rest::Request& request,

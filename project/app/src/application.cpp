@@ -11,6 +11,7 @@
 #include "data_layer/api/data_access_layer.hpp"
 #include "data_layer/api/exceptions/exceptions.hpp"
 #include "ih/loop.hpp"
+#include "ih/platforms/admin_only_platform.hpp"
 #include "ih/platforms/venue_simulation_platform.hpp"
 #include "log/logging.hpp"
 
@@ -88,8 +89,7 @@ auto Application::reset_state() -> void {
     throw;
   }
 
-  platform_ = build_with_db_retry(
-      [this] { return create_venue_simulation_platform(); });
+  platform_ = build_with_db_retry([this] { return create_platform(); });
   platform_->launch();
   log::info("simulator application state has been reset");
 }
@@ -97,8 +97,7 @@ auto Application::reset_state() -> void {
 Application::Application(ControlCallbacks callbacks)
     : callbacks_{std::move(callbacks)} {
   log::debug("creating simulator application");
-  platform_ = build_with_db_retry(
-      [this] { return create_venue_simulation_platform(); });
+  platform_ = build_with_db_retry([this] { return create_platform(); });
   log::info("simulator application created");
 }
 
@@ -122,8 +121,11 @@ auto Application::terminate() noexcept -> void try {
   log::err("unknown error occurred while terminating simulator application");
 }
 
-auto Application::create_venue_simulation_platform()
-    -> std::unique_ptr<Platform> {
+auto Application::create_platform() const -> std::unique_ptr<Platform> {
+  if (const auto& admin_only = cfg::admin_only()) {
+    return std::make_unique<AdminOnlyPlatform>(setup_database_connection(),
+                                               *admin_only);
+  }
   return std::make_unique<VenueSimulationPlatform>(setup_database_connection(),
                                                    callbacks_);
 }

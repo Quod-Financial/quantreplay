@@ -11,13 +11,16 @@
 #include <regex>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
+#include "core/tools/overload.hpp"
 #include "ih/data_bridge/venue_listing_key.hpp"
 #include "ih/endpoint.hpp"
 #include "ih/headers/content_disposition_attachment.hpp"
 #include "ih/marshalling/json/venue.hpp"
 #include "ih/processors/path_parameters.hpp"
+#include "ih/processors/target_venue.hpp"
 #include "ih/utils/compression.hpp"
 #include "ih/utils/path.hpp"
 #include "ih/utils/response_formatters.hpp"
@@ -36,7 +39,7 @@ GetProcessorImpl::GetProcessorImpl(
     std::shared_ptr<SettingController> setting_controller,
     std::shared_ptr<VenueController> venue_controller,
     std::shared_ptr<ConfigProvider> config_provider,
-    std::shared_ptr<FixSessionController> fix_session_controller)
+    std::optional<CurrentVenue> current_venue)
     : redirector_{std::move(redirector)},
       venue_accessor_{std::move(venue_accessor)},
       datasource_controller_{std::move(datasource_controller)},
@@ -45,7 +48,7 @@ GetProcessorImpl::GetProcessorImpl(
       setting_controller_{std::move(setting_controller)},
       venue_controller_{std::move(venue_controller)},
       config_provider_{std::move(config_provider)},
-      fix_session_controller_{std::move(fix_session_controller)} {}
+      current_venue_{std::move(current_venue)} {}
 
 auto GetProcessorImpl::get_venue(const Pistache::Rest::Request& request,
                                  Pistache::Http::ResponseWriter response)
@@ -75,7 +78,7 @@ auto GetProcessorImpl::get_data_dictionaries(
             venue_id,
             session_id);
 
-  if (venue_id != config_provider_->venue_id()) {
+  if (!current_venue_.has_value() || venue_id != current_venue_->id) {
     const auto redirect_response = redirect(request, venue_id);
     relay_data_dictionaries(response, redirect_response, venue_id, session_id);
     return;
@@ -203,7 +206,15 @@ auto GetProcessorImpl::get_venue_status(const Pistache::Rest::Request& request,
                       : std::string{};
 
   if (venue_id.empty()) {
-    venue_id = config_provider_->venue_id();
+    if (!current_venue_.has_value()) {
+      log::info("requested status of current admin-only instance");
+      respond(request,
+              response,
+              Pistache::Http::Code::Ok,
+              format_admin_only_instance_status(*config_provider_));
+      return;
+    }
+    venue_id = current_venue_->id;
     log::info("requested status of current venue - {}", venue_id);
   } else {
     log::info("requested status of venue - {}", venue_id);
@@ -240,6 +251,10 @@ auto GetProcessorImpl::get_all_venues_status(
     return;
   }
 
+  if (!current_venue_.has_value()) {
+    response_body = format_admin_only_instance_status(*config_provider_);
+  }
+
   for (const auto& venue : result.value()) {
     if (!response_body.empty()) {
       response_body.append(",");
@@ -258,11 +273,12 @@ auto GetProcessorImpl::get_venue_status_str(
     const data_layer::Venue& venue) const -> std::string {
   const auto& venue_id = venue.venue_id();
 
-  if (venue_id == config_provider_->venue_id()) {
-    return format_current_venue_status(venue,
-                                       Pistache::Http::Code::Ok,
-                                       *config_provider_,
-                                       fix_session_controller_->sessions());
+  if (current_venue_.has_value() && venue_id == current_venue_->id) {
+    return format_current_venue_status(
+        venue,
+        Pistache::Http::Code::Ok,
+        *config_provider_,
+        current_venue_->fix_session_controller->sessions());
   }
 
   auto result = redirector_->redirect_to_venue(
@@ -290,32 +306,27 @@ auto GetProcessorImpl::get_settings(
 auto GetProcessorImpl::get_order_gen_status(
     const Pistache::Rest::Request& request,
     Pistache::Http::ResponseWriter response) -> void {
-  auto venue_id = request.hasParam(":venueId")
-                      ? request.param(":venueId").as<std::string>()
-                      : std::string{};
-
-  if (venue_id.empty()) {
-    venue_id = config_provider_->venue_id();
-    log::info(
-        "received request to retrieve random order generator status for "
-        "current venue - {}",
-        venue_id);
-  } else {
-    log::info(
-        "received request to retrieve random order generator status for venue "
-        "- {}",
-        venue_id);
-  }
-
-  if (venue_id == config_provider_->venue_id()) {
-    handle_generation_status_request(request, std::move(response));
-  } else {
-    const auto redirect_response = redirect(request, venue_id);
-    respond(request,
-            response,
-            redirect_response.http_code(),
-            redirect_response.body_content());
-  }
+  std::visit(core::overload(
+                 [&](const LocalVenue& /*local*/) {
+                   handle_generation_status_request(request,
+                                                    std::move(response));
+                 },
+                 [&](const ForeignVenue& foreign) {
+                   const auto redirect_response = redirect(request, foreign.id);
+                   respond(request,
+                           response,
+                           redirect_response.http_code(),
+                           redirect_response.body_content());
+                 },
+                 [&](const VenueRequired& rejection) {
+                   respond(request, response, rejection.code, rejection.body);
+                 }),
+             resolve_target_venue(
+                 request.hasParam(":venueId")
+                     ? request.param(":venueId").as<std::string>()
+                     : std::string{},
+                 current_venue_,
+                 "received request to retrieve random order generator status"));
 }
 
 auto GetProcessorImpl::handle_generation_status_request(

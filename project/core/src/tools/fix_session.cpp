@@ -5,23 +5,14 @@
 #include <string_view>
 #include <utility>
 
+#include "core/tools/trim.hpp"
+
 namespace simulator::core {
 namespace {
 
 constexpr std::string_view CompIdSeparator{"->"};
 constexpr char PartSeparator{':'};
 constexpr char ValueSeparator{','};
-constexpr std::string_view Whitespaces{" \t\n\v\f\r"};
-
-[[nodiscard]]
-auto trim(std::string_view text) -> std::string_view {
-  const auto first = text.find_first_not_of(Whitespaces);
-  if (first == std::string_view::npos) {
-    return {};
-  }
-  const auto last = text.find_last_not_of(Whitespaces);
-  return text.substr(first, last - first + 1);
-}
 
 }  // namespace
 

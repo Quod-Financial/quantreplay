@@ -81,7 +81,9 @@ add_static_library(
     ih/processors/path_parameters.hpp
     ih/processors/post_processor.hpp
     ih/processors/put_processor.hpp
+    ih/processors/target_venue.hpp
     ih/config_provider.hpp
+    ih/current_venue.hpp
     ih/endpoint.hpp
     ih/router.hpp
     ih/server.hpp
@@ -121,6 +123,7 @@ add_static_library(
     src/processors/path_parameters.cpp
     src/processors/post_processor.cpp
     src/processors/put_processor.cpp
+    src/processors/target_venue.cpp
     src/utils/compression.cpp
     src/redirect/destination_resolver.cpp
     src/redirect/redirection_processor.cpp

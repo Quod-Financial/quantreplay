@@ -3,7 +3,9 @@
 #include <pistache/http.h>
 
 #include <memory>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "core/common/session_settings.hpp"
@@ -29,16 +31,19 @@ using ::testing::ReturnRef;
 
 class HttpHeadProcessor : public ::testing::Test {
  protected:
+  explicit HttpHeadProcessor(
+      std::optional<std::string> venue_id = std::string{VenueName})
+      : current_venue_id_{std::move(venue_id)} {}
+
   auto SetUp() -> void override {
     redirector = std::make_shared<mock::RedirectionProcessor>();
     config_provider = std::make_shared<NiceMock<http::mock::ConfigProvider>>();
 
-    ON_CALL(*config_provider, venue_id).WillByDefault(ReturnRef(VenueName));
     ON_CALL(*config_provider, session_settings)
         .WillByDefault(ReturnRef(session_settings));
 
-    head_processor =
-        std::make_shared<HeadProcessorImpl>(redirector, config_provider);
+    head_processor = std::make_shared<HeadProcessorImpl>(
+        redirector, config_provider, current_venue_id_);
 
     router =
         std::make_unique<Router>(std::make_shared<mock::GetProcessor>(),
@@ -67,10 +72,15 @@ class HttpHeadProcessor : public ::testing::Test {
   std::vector<core::FixSessionSettings> session_settings{
       core::FixSessionSettings{
           .heading = "SESSION", .id = SessionId, .settings = {}}};
+
+ private:
+  std::optional<std::string> current_venue_id_;
 };
 
 class HttpHeadProcessorGetDataDictionaries : public HttpHeadProcessor {
  protected:
+  using HttpHeadProcessor::HttpHeadProcessor;
+
   static auto data_dictionaries_path(const std::string& venue_id,
                                      const std::string& session_id)
       -> std::string {
@@ -105,6 +115,20 @@ TEST_F(HttpHeadProcessorGetDataDictionaries,
 
   // "%6Fther_venue" decodes to "other_venue"
   head_request(data_dictionaries_path("%6Fther_venue", SessionId));
+}
+
+class HttpHeadProcessorOfAdminOnlyInstance
+    : public HttpHeadProcessorGetDataDictionaries {
+ protected:
+  HttpHeadProcessorOfAdminOnlyInstance()
+      : HttpHeadProcessorGetDataDictionaries{std::nullopt} {}
+};
+
+TEST_F(HttpHeadProcessorOfAdminOnlyInstance, RedirectsDataDictionariesRequest) {
+  EXPECT_CALL(*redirector, redirect_to_venue(Eq(OtherVenueName), _, _, _))
+      .WillOnce(Return(redirect::Result{Pistache::Http::Code::Ok}));
+
+  head_request(data_dictionaries_path(OtherVenueName, SessionId));
 }
 
 }  // namespace

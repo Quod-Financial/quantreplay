@@ -18,6 +18,37 @@ If Market Simulator receives REST request that it cannot process, it returns an 
 
 The commands to Check Status, Stop/Start order Generation, check its status, etc. do not influence the Database, they influence only the work of the current simulator instance.
 
+[[general-adminonly]]
+=== Admin-Only Instance
+
+An admin-only instance is a market simulator instance whose XML configuration file sets a REST port, in the `port` element of `http`, instead of a venue.
+It simulates no venue and runs no FIX engine: it serves only the REST API, on that port.
+
+The requests that act on the current venue when they name none are rejected by an admin-only instance with 404 Not Found:
+
+* `GET /api/genstatus` (<<admincmds-ordergen-sts,Status of Order Generation>>)
+* `POST /api/genstart` and `POST /api/genstop` (<<admincmds-ordergen-startstop,Start/Stop Order Generation>>)
+* `POST /api/halt` and `POST /api/resume` (<<admincmds-mktphshalt-haltresume,Halt/Resume Market Phase>>)
+* `POST /api/store` and `POST /api/recover` (<<admincmds-simstate-storerecover,Store/Recover Market State>>)
+* `POST /api/reset` (<<admincmds-simstate-reset,Reset Configured State>>)
+* `+DELETE /api/quotes/{quoteId}+` without venueId (<<admincmds-quotes-cancel,Cancel Quote>>)
+
+_Example_: Reply of an admin-only instance to a request that names no venue
+
+[,http]
+----
+HTTP/1.1 404 Not Found
+Connection: Close
+Content-Length: XXX
+
+{
+    "result" : "This simulator instance is admin-only and is not associated with a venue. Specify a venue ID."
+}
+----
+
+Naming a venue, these requests are forwarded to the instance of that venue.
+For the venue status requests see <<admincmds-vensts,Venue Status>>; every other request is processed as on a venue instance.
+
 [[general-restrequests]]
 === REST Requests
 

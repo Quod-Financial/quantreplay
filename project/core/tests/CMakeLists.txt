@@ -23,4 +23,5 @@ add_target_tests(
     unit_tests/tools/price_tick_ranges_tests.cpp
     unit_tests/tools/string_checkers_tests.cpp
     unit_tests/tools/time_tests.cpp
+    unit_tests/tools/trim_tests.cpp
     unit_tests/version_tests.cpp)

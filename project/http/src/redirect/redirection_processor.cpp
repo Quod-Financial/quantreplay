@@ -5,7 +5,6 @@
 #include <optional>
 #include <utility>
 
-#include "cfg/api/cfg.hpp"
 #include "ih/data_bridge/venue_accessor.hpp"
 #include "ih/redirect/destination_resolver.hpp"
 #include "ih/redirect/redirector.hpp"
@@ -16,10 +15,12 @@ namespace simulator::http::redirect {
 
 RedirectionProcessorImpl::RedirectionProcessorImpl(
     std::shared_ptr<data_bridge::VenueAccessor> venue_accessor,
+    std::optional<std::string> current_venue_id,
     std::uint16_t current_rest_port)
     : RedirectionProcessorImpl(
-          DestinationResolver::create(
-              venue_accessor, cfg::venue().name, current_rest_port),
+          DestinationResolver::create(std::move(venue_accessor),
+                                      std::move(current_venue_id),
+                                      current_rest_port),
           RequestRedirector::create()) {}
 
 RedirectionProcessorImpl::RedirectionProcessorImpl(
@@ -44,13 +45,6 @@ auto RedirectionProcessorImpl::redirect_to_venue(
   }
 
   return *response;
-}
-
-auto RedirectionProcessorImpl::create(
-    std::shared_ptr<data_bridge::VenueAccessor> venue_accessor,
-    std::uint16_t current_rest_port) -> std::shared_ptr<RedirectionProcessor> {
-  return std::make_shared<RedirectionProcessorImpl>(std::move(venue_accessor),
-                                                    current_rest_port);
 }
 
 auto RedirectionProcessorImpl::process_resolve_error(Resolver::Error status,
