@@ -427,7 +427,8 @@ INSTANTIATE_TEST_SUITE_P(
            std::make_pair(TradingPhase::Option::PostTrading, "PostTrading"),
            std::make_pair(TradingPhase::Option::OpeningAuction, "OpeningOrOpeningAuction"),
            std::make_pair(TradingPhase::Option::IntradayAuction, "ScheduledIntradayAuction"),
-           std::make_pair(TradingPhase::Option::ClosingAuction, "ClosingOrClosingAuction")));
+           std::make_pair(TradingPhase::Option::ClosingAuction, "ClosingOrClosingAuction"),
+           std::make_pair(TradingPhase::Option::UnscheduledIntradayAuction, "UnscheduledIntradayAuction")));
 // clang-format on
 
 TEST(TradingSystemJsonEnumerators, OutputsErrorOnReadIncorrectTradingStatus) {

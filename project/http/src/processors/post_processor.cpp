@@ -180,7 +180,7 @@ auto PostProcessorImpl::resume_phase(const Pistache::Rest::Request& request,
   }
 
   if (venue_id == venue_id_) {
-    const auto [code, body] = trading_controller_->resume();
+    const auto [code, body] = trading_controller_->resume(request.body());
     respond(request, response, code, body);
   } else {
     const auto redirect_response = redirect(request, venue_id);

@@ -41,6 +41,26 @@ auto OpenState::resume(
   return std::nullopt;
 }
 
+auto OpenState::resume_with_auction(const AuctionActivation& activation,
+                                    core::local_us now,
+                                    protocol::ResumePhaseReply& reply) const
+    -> std::optional<State> {
+  if (!halted_by_request_) {
+    reply.result = protocol::ResumePhaseReply::Result::NoRequestedHalt;
+    return std::nullopt;
+  }
+
+  if (activation.end <= now) {
+    reply.result =
+        protocol::ResumePhaseReply::Result::AuctionEndTimeNotInFuture;
+    return std::nullopt;
+  }
+
+  reply.result = protocol::ResumePhaseReply::Result::Resumed;
+  return AuctionState{TradingPhase::Option::UnscheduledIntradayAuction,
+                      activation};
+}
+
 auto OpenState::update(const Phase& scheduled_phase) const
     -> std::optional<State> {
   if (phase_ == scheduled_phase && !halted_by_request_) {
@@ -68,12 +88,23 @@ auto ClosedState::halt(
   reply.result = protocol::HaltPhaseReply::Result::UnableToHalt;
   return std::nullopt;
 }
+
 auto ClosedState::resume(
     [[maybe_unused]] const protocol::ResumePhaseRequest& request,
     protocol::ResumePhaseReply& reply) const -> std::optional<State> {
   reply.result = protocol::ResumePhaseReply::Result::NoRequestedHalt;
   return std::nullopt;
 }
+
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static)
+auto ClosedState::resume_with_auction(
+    [[maybe_unused]] const AuctionActivation& activation,
+    [[maybe_unused]] core::local_us now,
+    protocol::ResumePhaseReply& reply) const -> std::optional<State> {
+  reply.result = protocol::ResumePhaseReply::Result::NoRequestedHalt;
+  return std::nullopt;
+}
+
 auto ClosedState::update(const Phase& scheduled_phase) const
     -> std::optional<State> {
   if (scheduled_phase.phase() == TradingPhase::Option::Open) {
@@ -84,6 +115,7 @@ auto ClosedState::update(const Phase& scheduled_phase) const
   }
   return std::nullopt;
 }
+
 auto ClosedState::phase() const -> Phase { return phase_; }
 
 AuctionState::AuctionState(TradingPhase auction_phase,
@@ -113,6 +145,15 @@ auto AuctionState::halt(
 
 auto AuctionState::resume(
     [[maybe_unused]] const protocol::ResumePhaseRequest& request,
+    protocol::ResumePhaseReply& reply) const -> std::optional<State> {
+  reply.result = protocol::ResumePhaseReply::Result::AuctionInProgress;
+  return std::nullopt;
+}
+
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static)
+auto AuctionState::resume_with_auction(
+    [[maybe_unused]] const AuctionActivation& activation,
+    [[maybe_unused]] core::local_us now,
     protocol::ResumePhaseReply& reply) const -> std::optional<State> {
   reply.result = protocol::ResumePhaseReply::Result::AuctionInProgress;
   return std::nullopt;
@@ -180,6 +221,19 @@ auto TradeAtLastState::resume(
   return std::nullopt;
 }
 
+auto TradeAtLastState::resume_with_auction(
+    [[maybe_unused]] const AuctionActivation& activation,
+    [[maybe_unused]] core::local_us now,
+    protocol::ResumePhaseReply& reply) const -> std::optional<State> {
+  if (halted_by_request_) {
+    reply.result =
+        protocol::ResumePhaseReply::Result::AuctionNotAllowedFromTradeAtLast;
+  } else {
+    reply.result = protocol::ResumePhaseReply::Result::NoRequestedHalt;
+  }
+  return std::nullopt;
+}
+
 auto TradeAtLastState::update(const Phase& scheduled_phase) const
     -> std::optional<State> {
   if (phase_ == scheduled_phase && !halted_by_request_) {
@@ -208,6 +262,7 @@ auto is_auction_phase(TradingPhase phase) -> bool {
     case TradingPhase::Option::OpeningAuction:
     case TradingPhase::Option::IntradayAuction:
     case TradingPhase::Option::ClosingAuction:
+    case TradingPhase::Option::UnscheduledIntradayAuction:
       return true;
     case TradingPhase::Option::Open:
     case TradingPhase::Option::Closed:
@@ -228,6 +283,7 @@ auto create_state(const Phase& phase,
     case TradingPhase::Option::OpeningAuction:
     case TradingPhase::Option::IntradayAuction:
     case TradingPhase::Option::ClosingAuction:
+    case TradingPhase::Option::UnscheduledIntradayAuction:
       if (activation) {
         return AuctionState{phase.phase(), *activation};
       }

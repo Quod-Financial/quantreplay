@@ -57,6 +57,7 @@ auto resolve_reference_price(TradingPhase phase,
       return provider.closing_price();
     case Phase::ClosingAuction:
     case Phase::IntradayAuction:
+    case Phase::UnscheduledIntradayAuction:
       return provider.last_open_phase_traded_price();
     case Phase::Open:
     case Phase::Closed:

@@ -454,6 +454,7 @@ auto InstrumentInfoCache::apply_auction_final_price(
       }
       break;
     case Phase::IntradayAuction:
+    case Phase::UnscheduledIntradayAuction:
       if (crossed) {
         add_to_trade_volume(price.clearing_value->quantity);
       }
@@ -498,6 +499,7 @@ auto InstrumentInfoCache::apply_auction_indicative(
       assign(actual_data_.opening_price, last_update_.opening_price, value);
       break;
     case Phase::IntradayAuction:
+    case Phase::UnscheduledIntradayAuction:
       assign(
           actual_data_.settlement_price, last_update_.settlement_price, value);
       break;

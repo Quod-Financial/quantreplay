@@ -772,8 +772,8 @@ Day or Time In Force of GoodTillDate with an expiration of the current day.
 [[general-mktphs-auction]]
 ==== Auction Phase
 An auction phase collects orders over a call period and then crosses them in a single uncrossing event, instead of matching orders continuously.
-There are three auction phase types — PreOpen (opening auction), PreClose (closing auction) and Auction (intraday auction).
-They behave identically and differ only in the trading-session values reported to clients over the FIX interface.
+There are three scheduled auction phase types — PreOpen (opening auction), PreClose (closing auction) and Auction (intraday auction) — and the <<general-mktphs-auction-unscheduled,unscheduled intraday auction>>, which only a resume request can start.
+They follow the same rules and differ only in the trading-session values reported to clients over the FIX interface and in the market data they publish, as described below. Everything this section says about an intraday auction applies to an unscheduled intraday auction as well.
 
 [[general-mktphs-auction-general]]
 ===== General Rules
@@ -867,7 +867,7 @@ The entry type carrying the indicative price and volume depends on the auction p
 
 | Opening auction (PreOpen) | 4 | Opening Price
 | Closing auction (PreClose) | 5 | Closing Price
-| Intraday auction (Auction) | 6 | Settlement Price
+| Intraday auction (Auction) and unscheduled intraday auction | 6 | Settlement Price
 |===
 
 While the order book is crossed (the best bid is priced at or above the best offer), two entries are published:
@@ -989,6 +989,15 @@ The maximum tradable quantity, 1300, is reached at both 60.08 and 60.09, and bot
 * Opening/Closing/Settlement Price entry: *MDEntryPx* (270) = 60.08, *MDEntrySize* (271) = 1300;
 * Imbalance entry (269=A): *MDEntrySize* (271) = 0, *TradeCondition* (277) = `P`. There is no imbalance at the IEP, so the side is taken from the heavier surplus across the candidates (800 on the buy side against 200 on the sell side).
 
+[[general-mktphs-auction-unscheduled]]
+===== Unscheduled Intraday Auction
+
+An unscheduled intraday auction starts when a <<admincmds-mktphshalt-haltresume,resume request>> with an auction ends a requested halt of the Open phase: its call sub-phase begins at once, without the Open phase being reported in between. It is reported to FIX clients with TradingSessionSubID (625) = 9 (Unscheduled Intraday Auction).
+
+The moment the resume request is accepted takes the place of the auction's startTime, and the auctionEndTime and auctionEndTimeRange of the request take the place of its endTime and endTimeRange.
+
+No scheduled phase interrupts the auction, but once it has uncrossed, the venue follows the schedule again: if a scheduled phase other than Open — a Closed, TradeAtLast or auction phase, or a scheduled halt — is active at that moment, the venue enters that phase within the next second, even when the auction uncrossed before its auctionEndTime. When the phase entered at the uncrossing is a scheduled auction, that auction runs to its own uncrossing first. For example, with a Closed phase scheduled from 10:50 to 10:58 and no other phase, an auction with an auctionEndTime of 11:00 that uncrosses at 10:55 switches to Open at 10:55, to Closed within the next second, and back to Open at 10:58.
+
 [[general-mktphs-noauction]]
 ==== Daily Session Price Reset Without Auction Phases
 
@@ -1053,7 +1062,7 @@ For either a scheduled or requested halt of the currently active market phase, t
 halted phase would reject only new order and amend order requests, or also reject order cancel requests.
 In this way, if allowCancels is true, a halted phase may still process order cancel requests.
 
-A currently halted phase can also be removed on demand through a resume request to reactive the otherwise currently active scheduled market phase.
+A phase halted by a halt request can be resumed on demand through a resume request, which reactivates the otherwise currently active scheduled market phase or, for the Open phase, can start an <<general-mktphs-auction-unscheduled,unscheduled intraday auction>> instead.
 
 [[general-persiststate]]
 === Persisted Market State

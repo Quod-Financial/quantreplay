@@ -177,9 +177,9 @@ It means that in the message SecurityStatus (35=f), the tags are:
 * TradingSessionSubID is “(Continuous) Trading” - 625=3 or “Post-Trading” - 625=5
 * SecurityTradingStatus is “Trading halt” - 326=2 | – | ‘request cannot be processed during halted trading status’
 
-| An ImmediateOrCancel or FillOrKill limit order is submitted during an auction call sub-phase | Reported for orders with TimeInForce=ImmediateOrCancel or TimeInForce=FillOrKill while an auction is in its call sub-phase (SecurityTradingStatus 326=3 with an auction TradingSessionSubID 625=2/4/6) | ‘immediate-or-cancel and fill-or-kill orders are not accepted during an auction’
+| An ImmediateOrCancel or FillOrKill limit order is submitted during an auction call sub-phase | Reported for orders with TimeInForce=ImmediateOrCancel or TimeInForce=FillOrKill while an auction is in its call sub-phase (SecurityTradingStatus 326=3 with an auction TradingSessionSubID 625=2/4/6/9) | ‘immediate-or-cancel and fill-or-kill orders are not accepted during an auction’
 
-| Any new order is submitted during an auction uncrossing sub-phase | Reported while an auction is uncrossing (SecurityTradingStatus 326=2 with an auction TradingSessionSubID 625=2/4/6) | ‘orders are not allowed during the uncrossing phase’
+| Any new order is submitted during an auction uncrossing sub-phase | Reported while an auction is uncrossing (SecurityTradingStatus 326=2 with an auction TradingSessionSubID 625=2/4/6/9) | ‘orders are not allowed during the uncrossing phase’
 
 | Any new order is submitted during the Closed phase | Reported while the Closed phase is active (SecurityTradingStatus 326=2 with TradingSessionSubID 625=10) | ‘request cannot be processed during closed phase’
 
@@ -331,7 +331,7 @@ It means that in the message SecurityStatus (35=f),the tags are:
 * TradingSessionSubID is “(Continuous) Trading” - 625=3 or “Post-Trading” - 625=5
 * SecurityTradingStatus is “Trading halt” - 326=2 | – | ‘request cannot be processed during halted trading status'
 
-| Any amend is submitted during an auction uncrossing sub-phase | Reported while an auction is uncrossing (SecurityTradingStatus 326=2 with an auction TradingSessionSubID 625=2/4/6) | ‘orders are not allowed during the uncrossing phase’
+| Any amend is submitted during an auction uncrossing sub-phase | Reported while an auction is uncrossing (SecurityTradingStatus 326=2 with an auction TradingSessionSubID 625=2/4/6/9) | ‘orders are not allowed during the uncrossing phase’
 
 | Any amend is submitted during the Closed phase | Reported while the Closed phase is active (SecurityTradingStatus 326=2 with TradingSessionSubID 625=10) | ‘request cannot be processed during closed phase’
 
@@ -386,7 +386,7 @@ It means that in the message SecurityStatus (35=f), the tags are:
 * SecurityTradingStatus is “Trading halt” - 326=2
 | – | ‘request cannot be processed during halted trading status'
 
-| Any cancel is submitted during an auction uncrossing sub-phase | Order cancels are rejected while an auction is uncrossing, even when the halt settings would otherwise allow cancels (SecurityTradingStatus 326=2 with an auction TradingSessionSubID 625=2/4/6) | ‘orders are not allowed during the uncrossing phase’
+| Any cancel is submitted during an auction uncrossing sub-phase | Order cancels are rejected while an auction is uncrossing, even when the halt settings would otherwise allow cancels (SecurityTradingStatus 326=2 with an auction TradingSessionSubID 625=2/4/6/9) | ‘orders are not allowed during the uncrossing phase’
 
 | Any cancel is submitted during the Closed phase | Reported while the Closed phase is active (SecurityTradingStatus 326=2 with TradingSessionSubID 625=10) | ‘request cannot be processed during closed phase’
 
@@ -466,7 +466,7 @@ The general trading phase/status reporting message flow is described in a diagra
 
 image::14MktDataStsReport.png[width = 600, height=300]
 
-During an auction the phase is reported in two steps: a SecurityStatus carrying SecurityTradingStatus (326) = 3 (Resume) and the auction's TradingSessionSubID (625 = 2 opening, 4 closing, 6 intraday) when the call sub-phase begins, then a SecurityStatus carrying SecurityTradingStatus (326) = 2 (Trading Halt) with the same TradingSessionSubID when the uncrossing sub-phase begins. The phase scheduled to follow the auction is reported afterwards.
+During an auction the phase is reported in two steps: a SecurityStatus carrying SecurityTradingStatus (326) = 3 (Resume) and the auction's TradingSessionSubID (625 = 2 opening, 4 closing, 6 intraday, 9 unscheduled intraday) when the call sub-phase begins, then a SecurityStatus carrying SecurityTradingStatus (326) = 2 (Trading Halt) with the same TradingSessionSubID when the uncrossing sub-phase begins. The phase scheduled to follow the auction is reported afterwards.
 
 The TradeAtLast phase, typically scheduled right after a closing auction, is reported in a single step: a SecurityStatus carrying TradingSessionSubID (625) = 5 (Post-Trading) and SecurityTradingStatus (326) = 3 (Resume) when the phase begins. A halt of the phase is reported as SecurityTradingStatus (326) = 2 (Trading Halt) with the same TradingSessionSubID. The phase accepts only limit orders with a TimeInForce of Day priced at the last Closing Price (269=5), crosses them only against one another and leaves the orders resting from earlier phases untouched; the rejections it produces are listed in the tables of <<message-flows-trd-msg>>.
 

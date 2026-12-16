@@ -380,7 +380,8 @@ auto make_trading_phase_association()
       {TradingPhase::PostTrading, FIX::TradingSessionSubID_POST_TRADING},
       {TradingPhase::OpeningAuction, FIX::TradingSessionSubID_OPENING_OR_OPENING_AUCTION},
       {TradingPhase::IntradayAuction, FIX::TradingSessionSubID_INTRADAY_AUCTION},
-      {TradingPhase::ClosingAuction, FIX::TradingSessionSubID_CLOSING_OR_CLOSING_AUCTION}};
+      {TradingPhase::ClosingAuction, FIX::TradingSessionSubID_CLOSING_OR_CLOSING_AUCTION},
+      {TradingPhase::UnscheduledIntradayAuction, FIX::TradingSessionSubID_UNSCHEDULED_INTRADAY_AUCTION}};
   // clang-format on
 }
 

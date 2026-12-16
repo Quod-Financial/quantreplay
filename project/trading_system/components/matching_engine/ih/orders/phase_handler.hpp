@@ -41,7 +41,8 @@ class PhaseHandler : EventReporter, SecurityStatusPublisher::ReplySender {
     const auto phase = current_phase().trading_phase();
     return phase == TradingPhase::Option::OpeningAuction ||
            phase == TradingPhase::Option::IntradayAuction ||
-           phase == TradingPhase::Option::ClosingAuction;
+           phase == TradingPhase::Option::ClosingAuction ||
+           phase == TradingPhase::Option::UnscheduledIntradayAuction;
   }
 
   [[nodiscard]]

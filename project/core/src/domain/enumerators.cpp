@@ -370,7 +370,9 @@ json::EnumConverter<TradingPhase> json::EnumConverter<TradingPhase>::instance_{
      {enumerators::TradingPhase::PostTrading, "PostTrading"},
      {enumerators::TradingPhase::OpeningAuction, "OpeningAuction"},
      {enumerators::TradingPhase::IntradayAuction, "IntradayAuction"},
-     {enumerators::TradingPhase::ClosingAuction, "ClosingAuction"}}};
+     {enumerators::TradingPhase::ClosingAuction, "ClosingAuction"},
+     {enumerators::TradingPhase::UnscheduledIntradayAuction,
+      "UnscheduledIntradayAuction"}}};
 
 auto convert_security_type_from_string(std::string_view value) noexcept
     -> std::optional<SecurityType> {

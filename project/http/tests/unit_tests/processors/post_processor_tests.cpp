@@ -72,6 +72,8 @@ class HttpPostProcessor : public ::testing::Test {
   static constexpr std::string VenueName{"current_venue"};
   static constexpr std::string OtherVenueName{"other_venue"};
   static inline const std::string HaltRequestBody{R"({"allowCancels": false})"};
+  static constexpr std::string_view ResumeRequestBody{
+      R"({"auction": true, "auctionEndTime": "13:45"})"};
   static inline const std::string GenStartRequestBody{R"({"seed":"7"})"};
   static inline const http::GeneratorController::Result GenerationResult{
       Pistache::Http::Code::Ok, R"({"result":"generation result"})"};
@@ -88,13 +90,15 @@ class HttpPostProcessorResumePhase : public HttpPostProcessor {};
 
 TEST_F(HttpPostProcessorResumePhase, HandlesRequestForCurrentVenue) {
   EXPECT_CALL(*redirector, redirect_to_venue).Times(0);
-  EXPECT_CALL(*trading_controller, resume())
+  EXPECT_CALL(*trading_controller, resume(Eq(ResumeRequestBody)))
       .Times(1)
       .WillOnce(Return(http::TradingController::Result{
           Pistache::Http::Code::Ok, "The market was successfully resumed."}));
 
-  const auto request =
-      util::make_request(MethodName, endpoint::Resume + "/" + VenueName);
+  const auto request = util::make_request(MethodName,
+                                          endpoint::Resume + "/" + VenueName,
+                                          {},
+                                          std::string{ResumeRequestBody});
   auto response_writer = util::make_response_writer(*router);
   router->onRequest(request, std::move(response_writer.writer));
 }
@@ -102,18 +106,19 @@ TEST_F(HttpPostProcessorResumePhase, HandlesRequestForCurrentVenue) {
 TEST_F(HttpPostProcessorResumePhase,
        HandlesRequestForCurrentVenueIfRequestWithoutVenue) {
   EXPECT_CALL(*redirector, redirect_to_venue).Times(0);
-  EXPECT_CALL(*trading_controller, resume())
+  EXPECT_CALL(*trading_controller, resume(Eq(ResumeRequestBody)))
       .Times(1)
       .WillOnce(Return(http::TradingController::Result{
           Pistache::Http::Code::Ok, "The market was successfully resumed."}));
 
-  const auto request = util::make_request(MethodName, endpoint::Resume);
+  const auto request = util::make_request(
+      MethodName, endpoint::Resume, {}, std::string{ResumeRequestBody});
   auto response_writer = util::make_response_writer(*router);
   router->onRequest(request, std::move(response_writer.writer));
 }
 
 TEST_F(HttpPostProcessorResumePhase, RedirectsWhenVenueIsDifferent) {
-  EXPECT_CALL(*trading_controller, resume()).Times(0);
+  EXPECT_CALL(*trading_controller, resume(_)).Times(0);
   EXPECT_CALL(*redirector, redirect_to_venue(Eq(OtherVenueName), _, _, _))
       .Times(1)
       .WillOnce(Return(redirect::Result(Pistache::Http::Code::Ok)));
@@ -122,6 +127,27 @@ TEST_F(HttpPostProcessorResumePhase, RedirectsWhenVenueIsDifferent) {
       util::make_request(MethodName, endpoint::Resume + "/" + OtherVenueName);
   auto response_writer = util::make_response_writer(*router);
   router->onRequest(request, std::move(response_writer.writer));
+}
+
+TEST_F(HttpPostProcessorResumePhase,
+       RedirectsWithBodyPreservedWhenVenueIsDifferent) {
+  std::optional<std::string> captured_body;
+
+  EXPECT_CALL(*trading_controller, resume(_)).Times(0);
+  EXPECT_CALL(*redirector, redirect_to_venue(Eq(OtherVenueName), _, _, _))
+      .Times(1)
+      .WillOnce(DoAll(SaveArg<3>(&captured_body),
+                      Return(redirect::Result(Pistache::Http::Code::Ok))));
+
+  const auto request =
+      util::make_request(MethodName,
+                         endpoint::Resume + "/" + OtherVenueName,
+                         {},
+                         std::string{ResumeRequestBody});
+  auto response_writer = util::make_response_writer(*router);
+  router->onRequest(request, std::move(response_writer.writer));
+
+  EXPECT_THAT(captured_body, Optional(Eq(ResumeRequestBody)));
 }
 
 class HttpPostProcessorHaltPhase : public HttpPostProcessor {};

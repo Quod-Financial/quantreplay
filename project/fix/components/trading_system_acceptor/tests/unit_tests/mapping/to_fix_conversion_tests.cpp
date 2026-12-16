@@ -769,7 +769,8 @@ INSTANTIATE_TEST_SUITE_P(InternalEnum, ToFixTradingPhaseConversion,
     std::make_tuple(TradingPhase::Option::PostTrading, FIX::TradingSessionSubID_POST_TRADING),
     std::make_tuple(TradingPhase::Option::OpeningAuction, FIX::TradingSessionSubID_OPENING_OR_OPENING_AUCTION),
     std::make_tuple(TradingPhase::Option::IntradayAuction, FIX::TradingSessionSubID_INTRADAY_AUCTION),
-    std::make_tuple(TradingPhase::Option::ClosingAuction, FIX::TradingSessionSubID_CLOSING_OR_CLOSING_AUCTION)
+    std::make_tuple(TradingPhase::Option::ClosingAuction, FIX::TradingSessionSubID_CLOSING_OR_CLOSING_AUCTION),
+    std::make_tuple(TradingPhase::Option::UnscheduledIntradayAuction, FIX::TradingSessionSubID_UNSCHEDULED_INTRADAY_AUCTION)
   ));
 // clang-format on
 

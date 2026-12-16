@@ -30,6 +30,9 @@ struct TradingSystemIesState : public Test {
   protocol::HaltPhaseReply halt_reply;
   protocol::ResumePhaseRequest resume_request;
   protocol::ResumePhaseReply resume_reply;
+  core::local_us resume_time{10h};
+  AuctionActivation auction_activation{.end = core::local_us{11h},
+                                       .uncross_at = core::local_us{11h}};
 };
 
 struct TradingSystemIesOpenState : public TradingSystemIesState {
@@ -177,6 +180,61 @@ TEST_F(TradingSystemIesOpenState, TransformsToClosedState) {
   ASSERT_EQ(get_closed(new_state).phase(), closed_phase);
 }
 
+TEST_F(TradingSystemIesOpenState, DoesNotResumeNotHaltedPhaseWithAuction) {
+  const auto new_state = open_state.resume_with_auction(
+      auction_activation, resume_time, resume_reply);
+
+  ASSERT_EQ(new_state, std::nullopt);
+  ASSERT_EQ(resume_reply.result,
+            protocol::ResumePhaseReply::Result::NoRequestedHalt);
+}
+
+TEST_F(TradingSystemIesOpenState, DoesNotResumeScheduleHaltedPhaseWithAuction) {
+  const auto halted_state = open_state.update(
+      {TradingPhase::Option::Open, TradingStatus::Option::Halt, {}});
+
+  const auto new_state =
+      get_open(halted_state)
+          .resume_with_auction(auction_activation, resume_time, resume_reply);
+
+  ASSERT_EQ(new_state, std::nullopt);
+  ASSERT_EQ(resume_reply.result,
+            protocol::ResumePhaseReply::Result::NoRequestedHalt);
+}
+
+TEST_F(TradingSystemIesOpenState,
+       DoesNotResumeHaltedByRequestWithAuctionEndingNow) {
+  const auto halted_state = open_state.halt(halt_request, halt_reply);
+
+  const auto new_state =
+      get_open(halted_state)
+          .resume_with_auction(
+              auction_activation, auction_activation.end, resume_reply);
+
+  ASSERT_EQ(new_state, std::nullopt);
+  ASSERT_EQ(resume_reply.result,
+            protocol::ResumePhaseReply::Result::AuctionEndTimeNotInFuture);
+}
+
+TEST_F(TradingSystemIesOpenState,
+       ResumesHaltedByRequestIntoUnscheduledAuction) {
+  const auto halted_state = open_state.halt(halt_request, halt_reply);
+
+  const auto new_state =
+      get_open(halted_state)
+          .resume_with_auction(auction_activation, resume_time, resume_reply);
+
+  ASSERT_THAT(
+      new_state,
+      Optional(VariantWith<AuctionState>(AllOf(
+          Property(&AuctionState::phase,
+                   Eq(Phase(TradingPhase::Option::UnscheduledIntradayAuction,
+                            TradingStatus::Option::Resume,
+                            {}))),
+          Property(&AuctionState::end_time, Eq(auction_activation.end))))));
+  ASSERT_EQ(resume_reply.result, protocol::ResumePhaseReply::Result::Resumed);
+}
+
 struct TradingSystemIesClosedState : public TradingSystemIesState {
   ClosedState closed_state;
 };
@@ -196,6 +254,15 @@ TEST_F(TradingSystemIesClosedState, DoesNotHalt) {
 
 TEST_F(TradingSystemIesClosedState, DoesNotResume) {
   const auto new_state = closed_state.resume(resume_request, resume_reply);
+
+  ASSERT_EQ(new_state, std::nullopt);
+  ASSERT_EQ(resume_reply.result,
+            protocol::ResumePhaseReply::Result::NoRequestedHalt);
+}
+
+TEST_F(TradingSystemIesClosedState, DoesNotResumeWithAuction) {
+  const auto new_state = closed_state.resume_with_auction(
+      auction_activation, resume_time, resume_reply);
 
   ASSERT_EQ(new_state, std::nullopt);
   ASSERT_EQ(resume_reply.result,
@@ -277,11 +344,68 @@ TEST_F(TradingSystemIesAuctionState, RejectsResumeRequestDuringUncrossing) {
             protocol::ResumePhaseReply::Result::AuctionInProgress);
 }
 
+TEST_F(TradingSystemIesAuctionState, RejectsResumeWithAuctionRequest) {
+  const auto new_state = auction.resume_with_auction(
+      auction_activation, resume_time, resume_reply);
+
+  ASSERT_EQ(new_state, std::nullopt);
+  ASSERT_EQ(resume_reply.result,
+            protocol::ResumePhaseReply::Result::AuctionInProgress);
+}
+
 TEST_F(TradingSystemIesAuctionState, IgnoresScheduledPhaseUpdate) {
   const auto new_state = auction.update(
       {TradingPhase::Option::Closed, TradingStatus::Option::Halt, {}});
 
   ASSERT_EQ(new_state, std::nullopt);
+}
+
+struct TradingSystemIesTradeAtLastState : public TradingSystemIesState {
+  static auto get_trade_at_last(const std::optional<State>& state)
+      -> TradeAtLastState {
+    return std::get<TradeAtLastState>(*state);
+  }
+
+  TradeAtLastState trade_at_last_state{Phase(
+      TradingPhase::Option::PostTrading, TradingStatus::Option::Resume, {})};
+};
+
+TEST_F(TradingSystemIesTradeAtLastState,
+       DoesNotResumeHaltedByRequestWithAuction) {
+  const auto halted_state = trade_at_last_state.halt(halt_request, halt_reply);
+
+  const auto new_state =
+      get_trade_at_last(halted_state)
+          .resume_with_auction(auction_activation, resume_time, resume_reply);
+
+  ASSERT_EQ(new_state, std::nullopt);
+  ASSERT_EQ(
+      resume_reply.result,
+      protocol::ResumePhaseReply::Result::AuctionNotAllowedFromTradeAtLast);
+}
+
+TEST_F(TradingSystemIesTradeAtLastState,
+       DoesNotResumeNotHaltedPhaseWithAuction) {
+  const auto new_state = trade_at_last_state.resume_with_auction(
+      auction_activation, resume_time, resume_reply);
+
+  ASSERT_EQ(new_state, std::nullopt);
+  ASSERT_EQ(resume_reply.result,
+            protocol::ResumePhaseReply::Result::NoRequestedHalt);
+}
+
+TEST_F(TradingSystemIesTradeAtLastState,
+       DoesNotResumeScheduleHaltedPhaseWithAuction) {
+  const auto halted_state = trade_at_last_state.update(
+      {TradingPhase::Option::PostTrading, TradingStatus::Option::Halt, {}});
+
+  const auto new_state =
+      get_trade_at_last(halted_state)
+          .resume_with_auction(auction_activation, resume_time, resume_reply);
+
+  ASSERT_EQ(new_state, std::nullopt);
+  ASSERT_EQ(resume_reply.result,
+            protocol::ResumePhaseReply::Result::NoRequestedHalt);
 }
 
 struct TradingSystemIesAuctionPhaseReporting

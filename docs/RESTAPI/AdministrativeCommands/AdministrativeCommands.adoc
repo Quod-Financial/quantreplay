@@ -811,6 +811,12 @@ Halt and resume requests are rejected while an auction phase is active (see <<ge
 
 A <<general-mktphs-tal,TradeAtLast phase>> is halted and resumed like the Open phase; while it is halted, the cancels allowed by allowCancels still apply only to the orders accepted during that phase.
 
+A resume request with auction set to `true` ends a requested halt of the Open phase with an <<general-mktphs-auction-unscheduled,unscheduled intraday auction>> instead of the Open phase. It is answered like a resume request without an auction, except in these cases, where the phase of the venue does not change:
+
+* a TradeAtLast phase halted by a halt request cannot be resumed with an auction: 409 Conflict;
+* an Open phase halted by a halt request is not resumed when auctionEndTime is not later than the current time in the venue's time zone: 400 Bad Request;
+* the request body is invalid: 400 Bad Request, see the table at the end of this section.
+
 Halt and resume requests do not affect <<general-quoting,Quoting listings>>, which keep accepting and streaming quotes and always report the Open trading status.
 
 _Request Properties_
@@ -825,6 +831,12 @@ _Request Properties_
 If the order is cancelled, the market simulator's response is ExecutionReport (35=8), in which OrdStatus is Canceled (39=4).
 * `false` - OrderCancelRequest (35=F) will be rejected - orders cannot be cancelled.
 The market simulator's response is OrderCancelReject (35=9), in which OrdStatus is Rejected (39=8).
+
+| auction | Boolean | Defines whether a requested halt of the Open phase ends with an unscheduled intraday auction. Used only when resuming current market phase. Optional, `false` by default; a resume request without a body resumes without an auction.
+
+| auctionEndTime | Text | Time of day, today in the venue's time zone, around which the uncrossing of the unscheduled intraday auction begins, in `HH:MM` or `HH:MM:SS` format, not later than `24:00`. Required when auction is `true`, not allowed otherwise.
+
+| auctionEndTimeRange | Integer | Number of minutes, zero or more, plus or minus auctionEndTime within which the uncrossing of the unscheduled intraday auction begins. Optional when auction is `true`, `0` by default, not allowed otherwise.
 |===
 
 Halt or resume the current market phase for the current market simulator venue instance.
@@ -1034,6 +1046,73 @@ Content-Length: XXX
 }
 ----
 
+_Example_: Resume market with an unscheduled intraday auction for the current venue
+
+[,http]
+----
+POST /api/resume HTTP/1.1
+Accept: application/json;charset=UTF-8
+Host: localhost
+
+{
+    "auction" : true,
+    "auctionEndTime" : "11:00",
+    "auctionEndTimeRange" : 5
+}
+----
+
+_Example_: Positive reply
+
+[,http]
+----
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=UTF-8
+Content-Length: XXX
+
+{
+    "result" : "The market was successfully resumed."
+}
+----
+
+_Example_: Reply if the halted phase is a TradeAtLast phase
+
+[,http]
+----
+HTTP/1.1 409 Conflict
+Connection: Close
+Content-Length: XXX
+
+{
+    "result" : "Cannot resume with an auction from the TradeAtLast phase."
+}
+----
+
+_Example_: Reply if auctionEndTime is not later than the current venue time
+
+[,http]
+----
+HTTP/1.1 400 Bad Request
+Connection: Close
+Content-Length: XXX
+
+{
+    "result" : "The auction end time must be later than the current venue time."
+}
+----
+
+_Example_: Reply if the request body is invalid
+
+[,http]
+----
+HTTP/1.1 400 Bad Request
+Connection: Close
+Content-Length: XXX
+
+{
+    "result" : "Failed to unmarshall request body: missing required field \"auctionEndTime\"."
+}
+----
+
 _Example_: Resume market for a specific venue
 
 [,http]
@@ -1068,6 +1147,22 @@ Content-Length: XXX
     "result" : "There is no halt request to terminate."
 }
 ----
+
+An invalid resume request body is rejected with a 400 Bad Request reply whose result is `Failed to unmarshall request body: <reason>.`:
+
+[cols="50,50"]
+|===
+| Condition | Reason
+
+| The body is not a JSON object | `failed to parse Resume JSON object`
+| auction is not a Boolean | `+"auction" must be a boolean+`
+| auctionEndTime or auctionEndTimeRange is given while auction is absent or `false` | `+"auctionEndTime" and "auctionEndTimeRange" are allowed only when "auction" is true+`
+| auctionEndTime is absent while auction is `true` | `+missing required field "auctionEndTime"+`
+| auctionEndTime is not a text in `HH:MM` or `HH:MM:SS` format with two digits in each field, or is later than `24:00` | `+"auctionEndTime" must be a time of day in HH:MM or HH:MM:SS format, not later than 24:00+`
+| auctionEndTimeRange is not an integer, or is negative | `+"auctionEndTimeRange" must be a non-negative integer number of minutes+`
+|===
+
+The conditions are checked in the order of the table, and only the first violation found is reported.
 
 [[admincmds-simstate]]
 === Market Simulator State

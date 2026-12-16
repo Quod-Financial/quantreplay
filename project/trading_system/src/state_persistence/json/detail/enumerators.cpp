@@ -240,7 +240,9 @@ const BiMap<TradingPhase::Option> trading_phase_bimap{
      {TradingPhase::Option::PostTrading, "PostTrading"},
      {TradingPhase::Option::OpeningAuction, "OpeningOrOpeningAuction"},
      {TradingPhase::Option::IntradayAuction, "ScheduledIntradayAuction"},
-     {TradingPhase::Option::ClosingAuction, "ClosingOrClosingAuction"}}};
+     {TradingPhase::Option::ClosingAuction, "ClosingOrClosingAuction"},
+     {TradingPhase::Option::UnscheduledIntradayAuction,
+      "UnscheduledIntradayAuction"}}};
 
 const BiMap<TradingStatus::Option> trading_status_bimap{
     {{TradingStatus::Option::Halt, "TradingHalt"},

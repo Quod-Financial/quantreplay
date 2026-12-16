@@ -2,6 +2,7 @@
 
 #include "core/common/return_code.hpp"
 #include "ih/marshalling/json/halt.hpp"
+#include "ih/marshalling/json/resume.hpp"
 #include "ih/utils/response_formatters.hpp"
 #include "log/logging.hpp"
 #include "middleware/routing/trading_admin_channel.hpp"
@@ -56,6 +57,15 @@ auto response_attributes(protocol::ResumePhaseReply reply)
     case protocol::ResumePhaseReply::Result::AuctionInProgress:
       code = Pistache::Http::Code::Conflict;
       message = "Cannot resume the market while an auction is in progress.";
+      break;
+    case protocol::ResumePhaseReply::Result::AuctionNotAllowedFromTradeAtLast:
+      code = Pistache::Http::Code::Conflict;
+      message = "Cannot resume with an auction from the TradeAtLast phase.";
+      break;
+    case protocol::ResumePhaseReply::Result::AuctionEndTimeNotInFuture:
+      code = Pistache::Http::Code::Bad_Request;
+      message =
+          "The auction end time must be later than the current venue time.";
       break;
   }
   return std::make_pair(code, message);
@@ -170,11 +180,23 @@ auto TradingControllerImpl::halt(const std::string& body) const -> Result {
   return std::make_pair(code, format_result_response(message));
 }
 
-auto TradingControllerImpl::resume() const -> Result {
+auto TradingControllerImpl::resume(const std::string& body) const -> Result {
+  protocol::ResumePhaseRequest resume_phase_request;
+
+  if (!body.empty()) {
+    try {
+      json::ResumeUnmarshaller::unmarshall(body, resume_phase_request);
+    } catch (const std::exception& e) {
+      log::err("failed to unmarshall Resume request: {}", e.what());
+      return std::make_pair(
+          Pistache::Http::Code::Bad_Request,
+          format_result_response(
+              fmt::format("Failed to unmarshall request body: {}.", e.what())));
+    }
+  }
+
   auto code = Pistache::Http::Code::Internal_Server_Error;
   std::string message;
-
-  protocol::ResumePhaseRequest resume_phase_request;
   protocol::ResumePhaseReply resume_phase_reply;
 
   try {

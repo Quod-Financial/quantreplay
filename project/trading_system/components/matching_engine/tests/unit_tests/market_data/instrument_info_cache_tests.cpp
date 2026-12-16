@@ -980,20 +980,6 @@ TEST_F(InstrumentInfoCache,
   ASSERT_THAT(entries, IsEmpty());
 }
 
-TEST_F(InstrumentInfoCache, IntradayAuctionCrossSetsAuctionClearingPriceOnly) {
-  cache.update(make_update(make_auction_cross(
-      TradingPhase::Option::IntradayAuction, Price{130}, Quantity{600})));
-  settings.enable_data_type_streaming(MdEntryType::Option::OpeningPrice)
-      .enable_data_type_streaming(MdEntryType::Option::ClosingPrice)
-      .enable_data_type_streaming(MdEntryType::Option::AuctionClearingPrice);
-
-  cache.compose_initial(settings, entries);
-
-  ASSERT_THAT(
-      entries,
-      ElementsAre(ClearingEntryHas(Price{130}, Quantity{600}, NoAction)));
-}
-
 TEST_F(InstrumentInfoCache, OpeningAuctionNoCrossClearsOpeningPrice) {
   cache.update(make_update(make_auction_cross(
       TradingPhase::Option::OpeningAuction, Price{110}, Quantity{500})));
@@ -1757,18 +1743,6 @@ TEST_F(InstrumentInfoCacheTradeVolume,
 }
 
 TEST_F(InstrumentInfoCacheTradeVolume,
-       AddsClearingQuantityWhenIntradayAuctionCrossed) {
-  cache.update(make_update(make_auction_cross(
-      TradingPhase::Option::OpeningAuction, Price{110}, Quantity{500})));
-  cache.update(make_update(make_auction_cross(
-      TradingPhase::Option::IntradayAuction, Price{130}, Quantity{600})));
-
-  cache.compose_initial(settings, entries);
-
-  ASSERT_THAT(entries, ElementsAre(VolumeEntryHas(Quantity{1100}, NoAction)));
-}
-
-TEST_F(InstrumentInfoCacheTradeVolume,
        AddsClearingQuantityWhenClosingAuctionCrossed) {
   cache.update(make_update(make_auction_cross(
       TradingPhase::Option::OpeningAuction, Price{110}, Quantity{500})));
@@ -1906,30 +1880,6 @@ TEST_F(InstrumentInfoCache,
                                         NoAction,
                                         MdEntryType::Option::OpeningPrice),
                   ImbalanceEntryHas(Quantity{300},
-                                    TradeCondition::Option::ImbalanceMoreBuyers,
-                                    NoAction)));
-}
-
-TEST_F(InstrumentInfoCache,
-       ComposesIndicativeSettlementPriceAndImbalanceWhenCrossed) {
-  cache.update(make_update(
-      make_indicative_cross(TradingPhase::Option::IntradayAuction,
-                            Price{60.08},
-                            Quantity{1300},
-                            Quantity{0},
-                            TradeCondition::Option::ImbalanceMoreBuyers)));
-  settings.enable_data_type_streaming(MdEntryType::Option::SettlementPrice)
-      .enable_data_type_streaming(MdEntryType::Option::Imbalance);
-
-  cache.compose_initial(settings, entries);
-
-  ASSERT_THAT(
-      entries,
-      ElementsAre(PriceQuantityEntryHas(Price{60.08},
-                                        Quantity{1300},
-                                        NoAction,
-                                        MdEntryType::Option::SettlementPrice),
-                  ImbalanceEntryHas(Quantity{0},
                                     TradeCondition::Option::ImbalanceMoreBuyers,
                                     NoAction)));
 }
@@ -2201,6 +2151,76 @@ TEST_F(InstrumentInfoCache, MarksIndicativeChangedOnSubsequentUpdate) {
                             TradeCondition::Option::ImbalanceMoreSellers,
                             MarketEntryAction::Option::Change)));
 }
+
+struct InstrumentInfoCacheIntradayAuction
+    : InstrumentInfoCache,
+      WithParamInterface<TradingPhase::Option> {};
+
+TEST_P(InstrumentInfoCacheIntradayAuction,
+       ComposesIndicativeSettlementPriceAndImbalanceWhenCrossed) {
+  cache.update(make_update(
+      make_indicative_cross(GetParam(),
+                            Price{60.08},
+                            Quantity{1300},
+                            Quantity{0},
+                            TradeCondition::Option::ImbalanceMoreBuyers)));
+  settings.enable_data_type_streaming(MdEntryType::Option::SettlementPrice)
+      .enable_data_type_streaming(MdEntryType::Option::Imbalance);
+
+  cache.compose_initial(settings, entries);
+
+  ASSERT_THAT(
+      entries,
+      ElementsAre(PriceQuantityEntryHas(Price{60.08},
+                                        Quantity{1300},
+                                        NoAction,
+                                        MdEntryType::Option::SettlementPrice),
+                  ImbalanceEntryHas(Quantity{0},
+                                    TradeCondition::Option::ImbalanceMoreBuyers,
+                                    NoAction)));
+}
+
+TEST_P(InstrumentInfoCacheIntradayAuction, CrossSetsAuctionClearingPriceOnly) {
+  cache.update(
+      make_update(make_auction_cross(GetParam(), Price{130}, Quantity{600})));
+  settings.enable_data_type_streaming(MdEntryType::Option::OpeningPrice)
+      .enable_data_type_streaming(MdEntryType::Option::ClosingPrice)
+      .enable_data_type_streaming(MdEntryType::Option::AuctionClearingPrice);
+
+  cache.compose_initial(settings, entries);
+
+  ASSERT_THAT(
+      entries,
+      ElementsAre(ClearingEntryHas(Price{130}, Quantity{600}, NoAction)));
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    IntradayAuctions,
+    InstrumentInfoCacheIntradayAuction,
+    Values(TradingPhase::Option::IntradayAuction,
+           TradingPhase::Option::UnscheduledIntradayAuction));
+
+struct InstrumentInfoCacheIntradayAuctionTradeVolume
+    : InstrumentInfoCacheTradeVolume,
+      WithParamInterface<TradingPhase::Option> {};
+
+TEST_P(InstrumentInfoCacheIntradayAuctionTradeVolume,
+       AddsClearingQuantityWhenCrossed) {
+  cache.update(make_update(make_auction_cross(
+      TradingPhase::Option::OpeningAuction, Price{110}, Quantity{500})));
+  cache.update(
+      make_update(make_auction_cross(GetParam(), Price{130}, Quantity{600})));
+
+  cache.compose_initial(settings, entries);
+
+  ASSERT_THAT(entries, ElementsAre(VolumeEntryHas(Quantity{1100}, NoAction)));
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    IntradayAuctions,
+    InstrumentInfoCacheIntradayAuctionTradeVolume,
+    Values(TradingPhase::Option::IntradayAuction,
+           TradingPhase::Option::UnscheduledIntradayAuction));
 
 }  // namespace
 }  // namespace simulator::trading_system::matching_engine::mdata::test

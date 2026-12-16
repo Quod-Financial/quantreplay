@@ -704,6 +704,13 @@ TEST_F(MatchingEngineOrderSystemFacadeReferencePrice,
 }
 
 TEST_F(MatchingEngineOrderSystemFacadeReferencePrice,
+       UsesLastOpenPhaseTradeAsReferenceForUnscheduledIntradayAuction) {
+  EXPECT_CALL(reference_price_provider, last_open_phase_traded_price());
+
+  enter_call(TradingPhase::Option::UnscheduledIntradayAuction);
+}
+
+TEST_F(MatchingEngineOrderSystemFacadeReferencePrice,
        FeedsResolvedReferencePriceToAuctionPriceCalculator) {
   ON_CALL(reference_price_provider, closing_price())
       .WillByDefault(Return(Price{110}));

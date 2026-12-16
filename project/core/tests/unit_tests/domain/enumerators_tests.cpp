@@ -787,7 +787,8 @@ INSTANTIATE_TEST_SUITE_P(
            std::make_pair(TradingPhase::Option::PostTrading, "PostTrading"),
            std::make_pair(TradingPhase::Option::OpeningAuction, "OpeningAuction"),
            std::make_pair(TradingPhase::Option::IntradayAuction, "IntradayAuction"),
-           std::make_pair(TradingPhase::Option::ClosingAuction, "ClosingAuction")));
+           std::make_pair(TradingPhase::Option::ClosingAuction, "ClosingAuction"),
+           std::make_pair(TradingPhase::Option::UnscheduledIntradayAuction, "UnscheduledIntradayAuction")));
 // clang-format on
 
 struct CoreTradingStatusFormatting

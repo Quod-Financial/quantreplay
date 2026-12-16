@@ -1,3 +1,4 @@
+#include <fmt/chrono.h>
 #include <fmt/format.h>
 
 #include <string_view>
@@ -126,10 +127,20 @@ auto fmt::formatter<protocol::HaltPhaseReply>::format(
       context.out(), "HaltPhaseReply={{ Result={} }}", reply.result);
 }
 
-auto fmt::formatter<protocol::ResumePhaseRequest>::format(
-    [[maybe_unused]] formattable request, format_context& context) const
+auto fmt::formatter<protocol::ResumePhaseRequest::Auction>::format(
+    const formattable& auction, format_context& context)
     -> decltype(context.out()) {
-  return format_to(context.out(), "ResumePhaseRequest={{}}");
+  return format_to(context.out(),
+                   "{{ end_time={}, end_time_range={} }}",
+                   auction.end_time,
+                   auction.end_time_range);
+}
+
+auto fmt::formatter<protocol::ResumePhaseRequest>::format(
+    const formattable& request, format_context& context) const
+    -> decltype(context.out()) {
+  return format_to(
+      context.out(), "ResumePhaseRequest={{ auction={} }}", request.auction);
 }
 
 auto fmt::formatter<protocol::ResumePhaseReply::Result>::format(
@@ -143,6 +154,11 @@ auto fmt::formatter<protocol::ResumePhaseReply::Result>::format(
       return base_formatter::format("NoRequestedHalt", context);
     case formattable::AuctionInProgress:
       return base_formatter::format("AuctionInProgress", context);
+    case formattable::AuctionNotAllowedFromTradeAtLast:
+      return base_formatter::format("AuctionNotAllowedFromTradeAtLast",
+                                    context);
+    case formattable::AuctionEndTimeNotInFuture:
+      return base_formatter::format("AuctionEndTimeNotInFuture", context);
   }
   return base_formatter::format("undefined", context);
 }

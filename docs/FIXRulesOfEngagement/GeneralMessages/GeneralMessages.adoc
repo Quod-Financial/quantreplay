@@ -43,7 +43,9 @@ Changes to phase occurs across the entire venue. In any case, the phase will alw
 This means if a phase change happens across the venue, a separate SecurityStatus message is sent for every listing on that venue
 (but, of course, only for the client-subscribed listings).
 
-Auction phases are reported through the same workflow. When an auction's call sub-phase begins, the simulator reports SecurityTradingStatus (326) = 3 (Resume) together with the TradingSessionSubID (625) of the auction variant — 2 for an opening auction (PreOpen), 4 for a closing auction (PreClose) or 6 for an intraday auction (Auction). When the auction's uncrossing sub-phase begins, it reports SecurityTradingStatus (326) = 2 (Trading Halt) with the same TradingSessionSubID. The phase scheduled to follow the auction is then reported as usual.
+Auction phases are reported through the same workflow. When an auction's call sub-phase begins, the simulator reports SecurityTradingStatus (326) = 3 (Resume) together with the TradingSessionSubID (625) of the auction variant — 2 for an opening auction (PreOpen), 4 for a closing auction (PreClose), 6 for an intraday auction (Auction) or 9 for an unscheduled intraday auction. When the auction's uncrossing sub-phase begins, it reports SecurityTradingStatus (326) = 2 (Trading Halt) with the same TradingSessionSubID. The phase scheduled to follow the auction is then reported as usual.
+
+An unscheduled intraday auction is not part of the venue's phase schedule: it starts when a halt of the Open phase requested through the simulator REST API ends with an auction. Its call sub-phase is reported directly after the halt, without the Open phase being reported in between, and it then works like an intraday auction.
 
 The TradeAtLast phase is reported in a single step, like the Open and the Closed phases: SecurityTradingStatus (326) = 3 (Resume) together with TradingSessionSubID (625) = 5 (Post-Trading) when the phase begins. A halt of the phase is reported as SecurityTradingStatus (326) = 2 (Trading Halt) with the same TradingSessionSubID.
 
@@ -77,6 +79,7 @@ Required when SecurityIDSource = ISIN in the Instrument component.
 * 4 - Closing Auction (PreClose phase)
 * 5 - Post-Trading (TradeAtLast phase)
 * 6 - Intraday Auction (Auction phase)
+* 9 - Unscheduled Intraday Auction
 * 10 - Closed
 
 | 326 | SecurityTradingStatus | N a| Trading status.

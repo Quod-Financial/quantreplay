@@ -286,7 +286,8 @@ enum class TradingPhase : std::uint8_t {
   PostTrading,
   OpeningAuction,
   IntradayAuction,
-  ClosingAuction
+  ClosingAuction,
+  UnscheduledIntradayAuction
 };
 
 enum class TradingStatus : std::uint8_t { Halt, Resume };

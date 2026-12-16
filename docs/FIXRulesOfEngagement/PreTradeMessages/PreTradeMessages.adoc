@@ -289,7 +289,7 @@ The MDEntryType (269) values below are requested in a MarketDataRequest (35=V) a
 
 | 5 | Closing Price | During a closing auction call, carries the indicative auction price in MDEntryPx (270) and the indicative auction volume in MDEntrySize (271).
 
-| 6 | Settlement Price | During an intraday auction call, carries the indicative auction price in MDEntryPx (270) and the indicative auction volume in MDEntrySize (271).
+| 6 | Settlement Price | During an intraday or an unscheduled intraday auction call, carries the indicative auction price in MDEntryPx (270) and the indicative auction volume in MDEntrySize (271).
 
 | 7 | Trading Session High Price |
 

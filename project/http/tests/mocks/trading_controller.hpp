@@ -11,7 +11,7 @@ class TradingController : public http::TradingController {
  public:
   MOCK_METHOD(Result, halt, (const std::string& body), (const, override));
 
-  MOCK_METHOD(Result, resume, (), (const, override));
+  MOCK_METHOD(Result, resume, (const std::string& body), (const, override));
 
   MOCK_METHOD(Result, store_market_state, (), (const, override));
 
