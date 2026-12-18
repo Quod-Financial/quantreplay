@@ -35,12 +35,15 @@ jobs:
             cmake \
             fonts-lyx \
             libcairo2-dev \
-            libgdk-pixbuf2.0-dev \
+            libgdk-pixbuf-2.0-dev \
             libglib2.0-dev \
             libpango1.0-dev \
             texlive-latex-extra
 
       - name: Install dependencies
+        env:
+          # The mathematical gem builds bundled C libraries whose cmake_minimum_required is below what CMake 4 accepts.
+          CMAKE_POLICY_VERSION_MINIMUM: '3.5'
         run: |
           gem install asciidoctor -v 2.0.23
           gem install asciidoctor-mathematical -v 0.3.5
