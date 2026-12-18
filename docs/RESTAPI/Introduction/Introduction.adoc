@@ -9,5 +9,5 @@ This reference document provides details of the {orgname} Market Simulator Repre
 [[introduction-scope]]
 === Scope
 
-This document provides technical-level details of using the administrative functions through the REST API of the {orgname} Market Simulator, 
+This document provides technical-level details of using the administrative functions through the REST API of the {orgname} Market Simulator,
 for modifying administrative settings and sending administrative requests to market simulator instances.

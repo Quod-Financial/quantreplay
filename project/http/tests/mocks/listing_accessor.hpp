@@ -11,6 +11,7 @@
 #include "data_layer/api/models/listing.hpp"
 #include "ih/data_bridge/listing_accessor.hpp"
 #include "ih/data_bridge/operation_failure.hpp"
+#include "ih/data_bridge/venue_listing_key.hpp"
 
 namespace simulator::http::mock {
 
@@ -23,7 +24,6 @@ class ListingAccessor : public data_bridge::ListingAccessor {
  public:
   using ListingResult = Result<Listing>;
   using ListingsResult = Result<std::vector<Listing>>;
-  using EmptyResult = Result<void>;
 
   MOCK_METHOD(ListingResult,
               select_single,
@@ -35,18 +35,33 @@ class ListingAccessor : public data_bridge::ListingAccessor {
               (const std::string&),
               (const, noexcept, override));
 
+  MOCK_METHOD(ListingResult,
+              select_single,
+              (const data_bridge::VenueListingKey&),
+              (const, noexcept, override));
+
   MOCK_METHOD(ListingsResult, select_all, (), (const, noexcept, override));
 
-  MOCK_METHOD(EmptyResult, add, (Patch), (const, noexcept, override));
+  MOCK_METHOD(ListingsResult,
+              select_all_of_venue,
+              (const std::string&),
+              (const, noexcept, override));
 
-  MOCK_METHOD(EmptyResult,
+  MOCK_METHOD(ListingResult, add, (Patch), (const, noexcept, override));
+
+  MOCK_METHOD(ListingResult,
               update,
               (Patch, std::uint64_t),
               (const, noexcept, override));
 
-  MOCK_METHOD(EmptyResult,
+  MOCK_METHOD(ListingResult,
               update,
               (Patch, const std::string&),
+              (const, noexcept, override));
+
+  MOCK_METHOD(ListingResult,
+              update,
+              (Patch, const data_bridge::VenueListingKey&),
               (const, noexcept, override));
 };
 

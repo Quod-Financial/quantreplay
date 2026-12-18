@@ -25,23 +25,12 @@ class DataLayerInspectorsDatasourceListingReader : public ::testing::Test {
 
  protected:
   auto SetUp() -> void override {
-    EXPECT_CALL(marshaller(), uint64).Times(AnyNumber());
     EXPECT_CALL(marshaller(), string).Times(AnyNumber());
   }
 
  private:
   MarshallerType marshaller_;
 };
-
-TEST_F(DataLayerInspectorsDatasourceListingReader, ReadsDatasourceID) {
-  const auto listing = DatasourceListing::create(patch, 42);
-  ASSERT_EQ(listing.datasource_id(), 42);
-
-  EXPECT_CALL(marshaller(), uint64(Eq(Attribute::DatasourceId), Eq(42)))
-      .Times(1);
-
-  make_reader().read(listing);
-}
 
 TEST_F(DataLayerInspectorsDatasourceListingReader, ReadsSymbol) {
   patch.with_symbol("AAPL");

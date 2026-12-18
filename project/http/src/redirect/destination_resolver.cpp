@@ -8,7 +8,7 @@ namespace simulator::http::redirect {
 
 DestinationResolver::DestinationResolver(
     std::shared_ptr<data_bridge::VenueAccessor> venue_accessor,
-    std::string current_venue_id,
+    std::optional<std::string> current_venue_id,
     std::uint16_t current_rest_port,
     bool use_venue_id_as_peer_host) noexcept
     : venue_accessor_{std::move(venue_accessor)},
@@ -76,14 +76,14 @@ auto DestinationResolver::resolve_by_venue_id(const std::string& venue_id)
 
 auto DestinationResolver::create(
     std::shared_ptr<data_bridge::VenueAccessor> venue_accessor,
-    const std::string& current_venue_id,
+    std::optional<std::string> current_venue_id,
     std::uint16_t current_rest_port) -> std::shared_ptr<DestinationResolver> {
   const bool resolve_hostname_as_venue_id =
       cfg::http().peer_resolution ==
       cfg::HttpConfiguration::PeerHostResolution::VenueId;
 
   return std::make_shared<DestinationResolver>(std::move(venue_accessor),
-                                               current_venue_id,
+                                               std::move(current_venue_id),
                                                current_rest_port,
                                                resolve_hostname_as_venue_id);
 }

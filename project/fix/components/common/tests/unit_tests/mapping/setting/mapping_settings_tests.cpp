@@ -20,13 +20,15 @@ class MappingSettings : public Test {
 
   auto create_session(FIX::SessionID session_id)
       -> std::unique_ptr<FIX::Session> {
-    return std::make_unique<FIX::Session>(application_,
-                                          memory_store_factory_,
-                                          session_id,
-                                          data_dictionary_provider_,
-                                          time_range_,
-                                          0,
-                                          nullptr);
+    return std::make_unique<FIX::Session>(
+        [] { return FIX::UtcTimeStamp::now(); },
+        application_,
+        memory_store_factory_,
+        session_id,
+        data_dictionary_provider_,
+        time_range_,
+        0,
+        nullptr);
   }
 
  protected:

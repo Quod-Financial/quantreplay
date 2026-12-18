@@ -160,6 +160,8 @@ class Insert {
   template <typename Sanitizer>
   auto build(const ColumnMapping& mapping, Sanitizer& sanitizer) -> void {
     auto data_extractor = builder_.make_data_extractor(sanitizer);
+    data_extractor(ColumnMapping::Attribute::DatasourceId,
+                   mapping.datasource_id());
 
     using PatchReader = ColumnMappingReader<decltype(data_extractor)>;
     PatchReader reader{data_extractor};
@@ -242,6 +244,8 @@ class Insert {
   template <typename Sanitizer>
   auto build(const DatasourceListing& listing, Sanitizer& sanitizer) -> void {
     auto data_extractor = builder_.make_data_extractor(sanitizer);
+    data_extractor(DatasourceListing::Attribute::DatasourceId,
+                   listing.datasource_id());
 
     using PatchReader = DatasourceListingReader<decltype(data_extractor)>;
     PatchReader reader{data_extractor};

@@ -18,7 +18,7 @@ class TradingController {
   virtual auto halt(const std::string& body) const -> Result = 0;
 
   [[nodiscard]]
-  virtual auto resume() const -> Result = 0;
+  virtual auto resume(const std::string& body) const -> Result = 0;
 
   [[nodiscard]]
   virtual auto store_market_state() const -> Result = 0;
@@ -33,7 +33,7 @@ class TradingControllerImpl : public TradingController {
   auto halt(const std::string& body) const -> Result override;
 
   [[nodiscard]]
-  auto resume() const -> Result override;
+  auto resume(const std::string& body) const -> Result override;
 
   [[nodiscard]]
   auto store_market_state() const -> Result override;

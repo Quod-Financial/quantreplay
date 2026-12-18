@@ -9,6 +9,7 @@
 
 #include "data_layer/api/models/listing.hpp"
 #include "data_layer/api/models/listing_random_price_source.hpp"
+#include "data_layer/api/models/price_tick_range.hpp"
 #include "ih/marshalling/json/listing.hpp"
 #include "tests/test_utils/matchers.hpp"
 
@@ -24,7 +25,8 @@ class HttpJsonListingMarshaller : public ::testing::Test {
   using Patch = Listing::Patch;
 
   static auto make_default_patch() -> Patch {
-    return Patch{}.with_venue_id("dummy");
+    return Patch{}.with_venue_id("dummy").with_engine_type(
+        Listing::EngineType::Matching);
   }
 
   static auto marshall(const Listing& listing) -> std::string {
@@ -44,7 +46,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsListingID) {
   const std::string expected_json{"{"
     R"("id":42,)"
     R"("venueId":"dummy",)"
-    R"("randomPriceSources":[])"
+    R"("engineType":"Matching",)"
+    R"("randomPriceSources":[],)"
+    R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -60,7 +64,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsSymbol) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("symbol":"AAPL",)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -75,7 +81,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsVenueID) {
   const std::string expected_json{"{"
       R"("id":42,)"
       R"("venueId":"NASDAQ",)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -91,7 +99,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsSecurityType) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
      R"("securityType":"Equity",)"
-     R"("randomPriceSources":[])"
+     R"("engineType":"Matching",)"
+     R"("randomPriceSources":[],)"
+     R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -107,7 +117,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsPriceCurrency) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("priceCurrency":"USD",)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -123,7 +135,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsFxBaseCurrency) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("fxBaseCurrency":"USD",)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -139,7 +153,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsInstrSymbol) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("instrSymbol":"AAPL",)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -155,7 +171,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsQtyMinimum) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("qtyMinimum":42.42,)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -171,7 +189,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsQtyMaximum) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("qtyMaximum":42.42,)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -187,23 +207,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsQtyMultiple) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("qtyMultiple":42.42,)"
-      R"("randomPriceSources":[])"
-  "}"};
-  // clang-format on
-
-  ASSERT_EQ(marshall(listing), expected_json);
-}
-
-TEST_F(HttpJsonListingMarshaller, MarshallsPriceTickSize) {
-  const auto patch = make_default_patch().with_price_tick_size(42.42);
-  const auto listing = Listing::create(patch, 42);
-
-  // clang-format off
-  const std::string expected_json{"{"
-      R"("id":42,)"
-      R"("venueId":"dummy",)"
-      R"("priceTickSize":42.42,)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -219,7 +225,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsEnabled) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("enabled":false,)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -235,7 +243,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsRandomQtyMaximum) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("randomQtyMaximum":42.42,)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -251,39 +261,45 @@ TEST_F(HttpJsonListingMarshaller, MarshallsRandomDepthLevels) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("randomDepthLevels":42,)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
   ASSERT_EQ(marshall(listing), expected_json);
 }
 
-TEST_F(HttpJsonListingMarshaller, MarshallsRandomOrdersSpread) {
-  const auto patch = make_default_patch().with_random_orders_spread(42.42);
+TEST_F(HttpJsonListingMarshaller, MarshallsRandomPriceSpread) {
+  const auto patch = make_default_patch().with_random_price_spread(42.42);
   const auto listing = Listing::create(patch, 42);
 
   // clang-format off
   const std::string expected_json{"{"
       R"("id":42,)"
       R"("venueId":"dummy",)"
-      R"("randomOrdersSpread":42.42,)"
-      R"("randomPriceSources":[])"
+      R"("randomPriceSpread":42.42,)"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
   ASSERT_EQ(marshall(listing), expected_json);
 }
 
-TEST_F(HttpJsonListingMarshaller, MarshallsRandomOrdersRate) {
-  const auto patch = make_default_patch().with_random_orders_rate(42);
+TEST_F(HttpJsonListingMarshaller, MarshallsRandomUpdateRate) {
+  const auto patch = make_default_patch().with_random_update_rate(42);
   const auto listing = Listing::create(patch, 42);
 
   // clang-format off
   const std::string expected_json{"{"
       R"("id":42,)"
       R"("venueId":"dummy",)"
-      R"("randomOrdersRate":42,)"
-      R"("randomPriceSources":[])"
+      R"("randomUpdateRate":42,)"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -299,7 +315,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsRandomTickRange) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("randomTickRange":42,)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -315,7 +333,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsSecurityExchange) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("securityExchange":"NASDAQ",)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -331,7 +351,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsPartyID) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("partyId":"Party",)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -347,7 +369,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsPartyRole) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("partyRole":"PartyRole",)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -363,7 +387,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsCusipID) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("cusipId":"Cusip",)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -379,7 +405,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsSedolID) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("sedolId":"Sedol",)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -395,7 +423,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsIsinID) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("isinId":"Isin",)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -411,7 +441,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsRicID) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("ricId":"Ric",)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -427,7 +459,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsExchangeSymbolID) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("exchangeSymbolId":"EXC",)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -443,7 +477,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsBloombergSymbolID) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("bloombergSymbolId":"BBG",)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -459,7 +495,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsRandomQtyMinimum) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("randomQtyMinimum":42.42,)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -475,7 +513,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsRandomAmtMinimum) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("randomAmtMinimum":42.42,)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -491,23 +531,28 @@ TEST_F(HttpJsonListingMarshaller, MarshallsRandomAmtMaximum) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("randomAmtMaximum":42.42,)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
   ASSERT_EQ(marshall(listing), expected_json);
 }
 
-TEST_F(HttpJsonListingMarshaller, MarshallsRandomOrdersEnabled) {
-  const auto patch = make_default_patch().with_random_orders_enabled_flag(true);
+TEST_F(HttpJsonListingMarshaller, MarshallsRandomActionsEnabled) {
+  const auto patch =
+      make_default_patch().with_random_actions_enabled_flag(true);
   const auto listing = Listing::create(patch, 42);
 
   // clang-format off
   const std::string expected_json{"{"
       R"("id":42,)"
       R"("venueId":"dummy",)"
-      R"("randomOrdersEnabled":true,)"
-      R"("randomPriceSources":[])"
+      R"("randomActionsEnabled":true,)"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -525,7 +570,27 @@ TEST_F(HttpJsonListingMarshaller, MarshallsRandomPriceExcludeCurrentListing) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("randomPriceExcludeCurrentListing":true,)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
+  "}"};
+  // clang-format on
+
+  ASSERT_EQ(marshall(listing), expected_json);
+}
+
+TEST_F(HttpJsonListingMarshaller, MarshallsEngineType) {
+  const auto patch =
+      make_default_patch().with_engine_type(Listing::EngineType::Quoting);
+  const auto listing = Listing::create(patch, 42);
+
+  // clang-format off
+  const std::string expected_json{"{"
+      R"("id":42,)"
+      R"("venueId":"dummy",)"
+      R"("engineType":"Quoting",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -542,7 +607,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsRandomAggressiveQtyMinimum) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("randomAggQtyMinimum":42.42,)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -559,7 +626,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsRandomAggressiveQtyMaximum) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("randomAggQtyMaximum":42.42,)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -576,7 +645,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsRandomAggressiveAmtMinimum) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("randomAggAmtMinimum":42.42,)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -593,7 +664,9 @@ TEST_F(HttpJsonListingMarshaller, MarshallsRandomAggressiveAmtMaximum) {
       R"("id":42,)"
       R"("venueId":"dummy",)"
       R"("randomAggAmtMaximum":42.42,)"
-      R"("randomPriceSources":[])"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -614,6 +687,7 @@ TEST_F(HttpJsonListingMarshaller, MarshallsRandomPriceSources) {
   const std::string expected_json{"{"
       R"("id":42,)"
       R"("venueId":"dummy",)"
+      R"("engineType":"Matching",)"
       R"("randomPriceSources":[)"
             "{"
               R"("listingId":42,)"
@@ -625,7 +699,8 @@ TEST_F(HttpJsonListingMarshaller, MarshallsRandomPriceSources) {
               R"("datasourceId":8,)"
               R"("symbol":"AAPL.N")"
             "}"
-        "]"
+        "],"
+      R"("priceTickRanges":[])"
   "}"};
   // clang-format on
 
@@ -645,10 +720,74 @@ TEST_F(HttpJsonListingMarshaller,
   const std::string expected_json{"{"
       R"("id":42,)"
       R"("venueId":"dummy",)"
+      R"("engineType":"Matching",)"
       R"("randomPriceSources":[)"
             "{"
               R"("listingId":42,)"
               R"("symbol":"MSFT")"
+            "}"
+        "],"
+      R"("priceTickRanges":[])"
+  "}"};
+  // clang-format on
+
+  ASSERT_EQ(marshall(listing), expected_json);
+}
+
+TEST_F(HttpJsonListingMarshaller, MarshallsPriceTickRangesInSavedOrder) {
+  using Range = data_layer::PriceTickRange::Patch;
+
+  auto patch = make_default_patch();
+  patch
+      .with_price_tick_range(
+          Range{}.with_tick_size(0.01).with_upper_limit(10.5))
+      .with_price_tick_range(
+          Range{}.with_tick_size(0.1).with_upper_limit(100.5))
+      .with_price_tick_range(
+          Range{}.with_tick_size(0.001).with_upper_limit(1.5));
+  const auto listing = Listing::create(patch, 42);
+
+  // clang-format off
+  const std::string expected_json{"{"
+      R"("id":42,)"
+      R"("venueId":"dummy",)"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[)"
+            "{"
+              R"("tickSize":0.01,)"
+              R"("upperLimit":10.5)"
+            "},"
+            "{"
+              R"("tickSize":0.1,)"
+              R"("upperLimit":100.5)"
+            "},"
+            "{"
+              R"("tickSize":0.001,)"
+              R"("upperLimit":1.5)"
+            "}"
+        "]"
+  "}"};
+  // clang-format on
+
+  ASSERT_EQ(marshall(listing), expected_json);
+}
+
+TEST_F(HttpJsonListingMarshaller, OmitsUpperLimitOfPriceTickRangeWithoutOne) {
+  auto patch = make_default_patch();
+  patch.with_price_tick_range(
+      data_layer::PriceTickRange::Patch{}.with_tick_size(0.01));
+  const auto listing = Listing::create(patch, 42);
+
+  // clang-format off
+  const std::string expected_json{"{"
+      R"("id":42,)"
+      R"("venueId":"dummy",)"
+      R"("engineType":"Matching",)"
+      R"("randomPriceSources":[],)"
+      R"("priceTickRanges":[)"
+            "{"
+              R"("tickSize":0.01)"
             "}"
         "]"
   "}"};
@@ -667,12 +806,16 @@ TEST_F(HttpJsonListingMarshaller, MarshallsListingsList) {
             "{"
               R"("id":1,)"
               R"("venueId":"dummy",)"
-              R"("randomPriceSources":[])"
+              R"("engineType":"Matching",)"
+              R"("randomPriceSources":[],)"
+              R"("priceTickRanges":[])"
             "},"
             "{"
               R"("id":2,)"
               R"("venueId":"dummy",)"
-              R"("randomPriceSources":[])"
+              R"("engineType":"Matching",)"
+              R"("randomPriceSources":[],)"
+              R"("priceTickRanges":[])"
             "}"
         "]"
   "}"};
@@ -837,23 +980,6 @@ TEST_F(HttpJsonListingUnmarshaller, UnmarshallsQtyMultiple) {
               IsPatchFieldWithValue(Optional(DoubleEq(42.42))));
 }
 
-TEST_F(HttpJsonListingUnmarshaller, UnmarshallsPriceTickSizeNull) {
-  constexpr std::string_view json{R"({"priceTickSize":null})"};
-
-  ListingUnmarshaller::unmarshall(json, patch);
-
-  ASSERT_THAT(patch.price_tick_size(), IsPatchFieldWithValue(std::nullopt));
-}
-
-TEST_F(HttpJsonListingUnmarshaller, UnmarshallsPriceTickSize) {
-  constexpr std::string_view json{R"({"priceTickSize":42.42})"};
-
-  ListingUnmarshaller::unmarshall(json, patch);
-
-  ASSERT_THAT(patch.price_tick_size(),
-              IsPatchFieldWithValue(Optional(DoubleEq(42.42))));
-}
-
 TEST_F(HttpJsonListingUnmarshaller, UnmarshallsEnabledNull) {
   constexpr std::string_view json{R"({"enabled":null})"};
 
@@ -903,38 +1029,53 @@ TEST_F(HttpJsonListingUnmarshaller, UnmarshallsRandomDepthLevels) {
   ASSERT_THAT(patch.random_depth_levels(), IsPatchFieldWithValue(Optional(42)));
 }
 
-TEST_F(HttpJsonListingUnmarshaller, UnmarshallsRandomOrdersSpreadNull) {
-  constexpr std::string_view json{R"({"randomOrdersSpread":null})"};
-
-  ListingUnmarshaller::unmarshall(json, patch);
-
-  ASSERT_THAT(patch.random_orders_spread(),
-              IsPatchFieldWithValue(std::nullopt));
-}
-
-TEST_F(HttpJsonListingUnmarshaller, UnmarshallsRandomOrdersSpread) {
+TEST_F(HttpJsonListingUnmarshaller, IgnoresFormerRandomOrdersSpreadKey) {
   constexpr std::string_view json{R"({"randomOrdersSpread":42.42})"};
 
   ListingUnmarshaller::unmarshall(json, patch);
 
-  ASSERT_THAT(patch.random_orders_spread(),
-              IsPatchFieldWithValue(Optional(DoubleEq(42.42))));
+  ASSERT_FALSE(patch.random_price_spread().has_value());
 }
 
-TEST_F(HttpJsonListingUnmarshaller, UnmarshallsRandomOrdersRateNull) {
-  constexpr std::string_view json{R"({"randomOrdersRate":null})"};
+TEST_F(HttpJsonListingUnmarshaller, UnmarshallsRandomPriceSpreadNull) {
+  constexpr std::string_view json{R"({"randomPriceSpread":null})"};
 
   ListingUnmarshaller::unmarshall(json, patch);
 
-  ASSERT_THAT(patch.random_orders_rate(), IsPatchFieldWithValue(std::nullopt));
+  ASSERT_THAT(patch.random_price_spread(), IsPatchFieldWithValue(std::nullopt));
 }
 
-TEST_F(HttpJsonListingUnmarshaller, UnmarshallsRandomOrdersRate) {
+TEST_F(HttpJsonListingUnmarshaller, UnmarshallsRandomPriceSpread) {
+  constexpr std::string_view json{R"({"randomPriceSpread":42.42})"};
+
+  ListingUnmarshaller::unmarshall(json, patch);
+
+  ASSERT_THAT(patch.random_price_spread(),
+              IsPatchFieldWithValue(Optional(DoubleEq(42.42))));
+}
+
+TEST_F(HttpJsonListingUnmarshaller, IgnoresFormerRandomOrdersRateKey) {
   constexpr std::string_view json{R"({"randomOrdersRate":42})"};
 
   ListingUnmarshaller::unmarshall(json, patch);
 
-  ASSERT_THAT(patch.random_orders_rate(), IsPatchFieldWithValue(Optional(42)));
+  ASSERT_FALSE(patch.random_update_rate().has_value());
+}
+
+TEST_F(HttpJsonListingUnmarshaller, UnmarshallsRandomUpdateRateNull) {
+  constexpr std::string_view json{R"({"randomUpdateRate":null})"};
+
+  ListingUnmarshaller::unmarshall(json, patch);
+
+  ASSERT_THAT(patch.random_update_rate(), IsPatchFieldWithValue(std::nullopt));
+}
+
+TEST_F(HttpJsonListingUnmarshaller, UnmarshallsRandomUpdateRate) {
+  constexpr std::string_view json{R"({"randomUpdateRate":42})"};
+
+  ListingUnmarshaller::unmarshall(json, patch);
+
+  ASSERT_THAT(patch.random_update_rate(), IsPatchFieldWithValue(Optional(42)));
 }
 
 TEST_F(HttpJsonListingUnmarshaller, UnmarshallsRandomTickRangeNull) {
@@ -1152,21 +1293,29 @@ TEST_F(HttpJsonListingUnmarshaller, UnmarshallsRandomAmtMaximum) {
               IsPatchFieldWithValue(Optional(DoubleEq(42.42))));
 }
 
-TEST_F(HttpJsonListingUnmarshaller, UnmarshallsRandomOrdersEnabledNull) {
-  constexpr std::string_view json{R"({"randomOrdersEnabled":null})"};
-
-  ListingUnmarshaller::unmarshall(json, patch);
-
-  ASSERT_THAT(patch.random_orders_enabled_flag(),
-              IsPatchFieldWithValue(std::nullopt));
-}
-
-TEST_F(HttpJsonListingUnmarshaller, UnmarshallsRandomOrdersEnabled) {
+TEST_F(HttpJsonListingUnmarshaller, IgnoresFormerRandomOrdersEnabledKey) {
   constexpr std::string_view json{R"({"randomOrdersEnabled":true})"};
 
   ListingUnmarshaller::unmarshall(json, patch);
 
-  ASSERT_THAT(patch.random_orders_enabled_flag(),
+  ASSERT_FALSE(patch.random_actions_enabled_flag().has_value());
+}
+
+TEST_F(HttpJsonListingUnmarshaller, UnmarshallsRandomActionsEnabledNull) {
+  constexpr std::string_view json{R"({"randomActionsEnabled":null})"};
+
+  ListingUnmarshaller::unmarshall(json, patch);
+
+  ASSERT_THAT(patch.random_actions_enabled_flag(),
+              IsPatchFieldWithValue(std::nullopt));
+}
+
+TEST_F(HttpJsonListingUnmarshaller, UnmarshallsRandomActionsEnabled) {
+  constexpr std::string_view json{R"({"randomActionsEnabled":true})"};
+
+  ListingUnmarshaller::unmarshall(json, patch);
+
+  ASSERT_THAT(patch.random_actions_enabled_flag(),
               IsPatchFieldWithValue(Optional(true)));
 }
 
@@ -1190,6 +1339,24 @@ TEST_F(HttpJsonListingUnmarshaller,
 
   ASSERT_THAT(patch.random_price_exclude_current_listing_flag(),
               IsPatchFieldWithValue(Optional(true)));
+}
+
+TEST_F(HttpJsonListingUnmarshaller, UnmarshallsEngineTypeNull) {
+  constexpr std::string_view json{R"({"engineType":null})"};
+
+  ListingUnmarshaller::unmarshall(json, patch);
+
+  ASSERT_THAT(patch.engine_type(), IsPatchFieldWithValue(std::nullopt));
+}
+
+TEST_F(HttpJsonListingUnmarshaller, UnmarshallsEngineType) {
+  using EngineType = data_layer::Listing::EngineType;
+  constexpr std::string_view json{R"({"engineType":"Quoting"})"};
+
+  ListingUnmarshaller::unmarshall(json, patch);
+
+  ASSERT_THAT(patch.engine_type(),
+              IsPatchFieldWithValue(Optional(EngineType::Quoting)));
 }
 
 TEST_F(HttpJsonListingUnmarshaller, UnmarshallsRandomAggressiveQtyMinimumNull) {
@@ -1334,6 +1501,75 @@ TEST_F(HttpJsonListingUnmarshaller, UnmarshallsAbsentDatasourceId) {
               Optional(ElementsAre(Property(
                   &data_layer::ListingRandomPriceSource::Patch::datasource_id,
                   Eq(std::nullopt)))));
+}
+
+TEST_F(HttpJsonListingUnmarshaller,
+       ThrowsExceptionOnUnmarshallingNotArrayPriceTickRangesValue) {
+  constexpr std::string_view json{R"({"priceTickRanges":{}})"};
+
+  ASSERT_THAT([&] { ListingUnmarshaller::unmarshall(json, patch); },
+              ThrowsMessage<std::runtime_error>(
+                  "can not parse `priceTickRanges' key in Listing JSON, "
+                  "which is not a JSON array"));
+}
+
+TEST_F(HttpJsonListingUnmarshaller,
+       ThrowsExceptionOnUnmarshallingPriceTickRangesInvalidElemType) {
+  constexpr std::string_view json{R"({"priceTickRanges":[5,1,2]})"};
+
+  ASSERT_THAT([&] { ListingUnmarshaller::unmarshall(json, patch); },
+              ThrowsMessage<std::runtime_error>(
+                  "can not parse a JSON object in `priceTickRanges' "
+                  "JSON array"));
+}
+
+TEST_F(HttpJsonListingUnmarshaller, UnmarshallsAbsentPriceTickRanges) {
+  constexpr std::string_view json{R"({"symbol":"AAPL"})"};
+
+  ListingUnmarshaller::unmarshall(json, patch);
+
+  ASSERT_FALSE(patch.price_tick_ranges().has_value());
+}
+
+TEST_F(HttpJsonListingUnmarshaller, IgnoresFormerPriceTickSizeKey) {
+  constexpr std::string_view json{R"({"priceTickSize":42.42})"};
+
+  ListingUnmarshaller::unmarshall(json, patch);
+
+  ASSERT_FALSE(patch.price_tick_ranges().has_value());
+}
+
+TEST_F(HttpJsonListingUnmarshaller, UnmarshallsPriceTickRangesEmptyArray) {
+  constexpr std::string_view json{R"({"priceTickRanges":[]})"};
+
+  ListingUnmarshaller::unmarshall(json, patch);
+
+  ASSERT_THAT(patch.price_tick_ranges(), Optional(IsEmpty()));
+}
+
+TEST_F(HttpJsonListingUnmarshaller, UnmarshallsPriceTickRangesInGivenOrder) {
+  constexpr std::string_view json{
+      R"({"priceTickRanges":[{"tickSize":0.01,"upperLimit":10.5},)"
+      R"({"tickSize":0.1},{"tickSize":0.001,"upperLimit":1.5}]})"};
+
+  ListingUnmarshaller::unmarshall(json, patch);
+
+  ASSERT_THAT(patch.price_tick_ranges(),
+              Optional(ElementsAre(
+                  is_price_tick_range_patch(0.01, Optional(DoubleEq(10.5))),
+                  is_price_tick_range_patch(0.1, Eq(std::nullopt)),
+                  is_price_tick_range_patch(0.001, Optional(DoubleEq(1.5))))));
+}
+
+TEST_F(HttpJsonListingUnmarshaller, UnmarshallsNullUpperLimitAsAbsent) {
+  constexpr std::string_view json{
+      R"({"priceTickRanges":[{"tickSize":0.01,"upperLimit":null}]})"};
+
+  ListingUnmarshaller::unmarshall(json, patch);
+
+  ASSERT_THAT(
+      patch.price_tick_ranges(),
+      Optional(ElementsAre(is_price_tick_range_patch(0.01, Eq(std::nullopt)))));
 }
 
 // NOLINTEND(*magic-numbers*)

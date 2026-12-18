@@ -22,6 +22,12 @@ class PutProcessor : public http::PutProcessor {
               (override));
 
   MOCK_METHOD(void,
+              update_venue_listing,
+              (const Pistache::Rest::Request& request,
+               Pistache::Http::ResponseWriter response),
+              (override));
+
+  MOCK_METHOD(void,
               update_data_source,
               (const Pistache::Rest::Request& request,
                Pistache::Http::ResponseWriter response),

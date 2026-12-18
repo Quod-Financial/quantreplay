@@ -15,7 +15,7 @@ endif::[]
 
 | Component | <<common-components-std-header>> | Y | MsgType = V
 
-| 262 | MDReqID | Y | Unique identifier for Market Data Request, 
+| 262 | MDReqID | Y | Unique identifier for Market Data Request,
 or the ID of previous Market Data Request to
 disable if SubscriptionRequestType (263) = 2 (Disable previous Snapshot + Updates Request).
 
@@ -41,9 +41,9 @@ disable if SubscriptionRequestType (263) = 2 (Disable previous Snapshot + Update
 
 | 146 | NoRelatedSym | Y | Number of symbols (instruments) requested.
 
-| => Component | <<common-components-instrument>> | Y | 
+| => Component | <<common-components-instrument>> | Y |
 
-| => 15 | Currency a| C | For non-FX instruments, identifies the currency used for price. 
+| => 15 | Currency a| C | For non-FX instruments, identifies the currency used for price.
 Absence of this field is interpreted as the default for the security.
 
 For FX instruments, identifies the currency used for quantity.
@@ -56,10 +56,13 @@ Required when SecurityIDSource = ISIN in the Instrument component.
 This is a list of all the types of Market Data Entries that the firm requesting the Market Data is interested in receiving.
 See <<pretrade-messages-mdentrytypes>> for the supported entry types.
 
-| => Component | <<common-components-parties>> | N |
+| Component | <<common-components-parties>> | N | Used in the listing resolution, see <<general-instrument-resolution>>.
+When the venue setting `includeOwnOrders` is false, the orders whose Executing Firm party has the PartyID (448) given here with PartyRole (452) = 1 (Executing Firm) are left out of the published bid and offer entries.
 
-| Component | <<common-components-std-trailer>> | Y | 
+| Component | <<common-components-std-trailer>> | Y |
 |===
+
+On a Quoting listing, the accepted values of MarketDepth (264), MDUpdateType (265) and MDEntryType (269) are restricted, see <<pretrade-messages-quoting>>.
 
 [[pretrade-messages-mktdatarequest-reject]]
 === MarketDataRequestReject (35=Y)
@@ -76,10 +79,13 @@ See <<pretrade-messages-mdentrytypes>> for the supported entry types.
 
 * 0 - Unknown symbol
 * 1 - Duplicate MDReqID
+* 5 - Unsupported MarketDepth
+* 6 - Unsupported MDUpdateType
+* 8 - Unsupported MDEntryType
 
 | 58 | Text | N | free text message describing the reason for the rejection
 
-| 10 | <<common-components-std-trailer>> | Y | 
+| 10 | <<common-components-std-trailer>> | Y |
 |===
 
 [[pretrade-messages-mktdatasnapshot]]
@@ -91,16 +97,24 @@ See <<pretrade-messages-mdentrytypes>> for the supported entry types.
 
 | Component | <<common-components-std-header>> | Y | MsgType = W
 
-| 262 | MDReqID | C | Unique identifier for Market Data Request. 
+| 262 | MDReqID | C | Unique identifier for Market Data Request.
 Conditionally required if this message is in response to a MarketDataRequest(35=V).
 
-| Component | Instrument | Y | 
+| Component | Instrument | Y |
 
 | 779 | LastUpdateTime | Y | Timestamp of last update to data item (or creation if no updates made since creation).
 
 | 268 | NoMDEntries | N | Number of entries in Market Data message.
 
 | => 269 | MDEntryType | Y | Type of market data entry, see <<pretrade-messages-mdentrytypes>>.
+
+| => 278 | MDEntryID | N a| Identifier of the market data entry, unique per listing. Set when MDEntryType (269) is Bid, Offer, Market Bid, Market Offer or Trade.
+
+A Bid, Offer, Market Bid or Market Offer entry keeps its MDEntryID while its level stays in the book; in a MarketDataIncrementalRefresh (35=X), MDUpdateAction (279) = 1 (Change) and 2 (Delete) carry the MDEntryID of that level. A Trade entry receives a new MDEntryID each time it is sent.
+
+The value has the format timestamp:counter (e.g. 12346523:7): the timestamp is the Unix time in seconds at which the simulator instance started; the counter starts from 1 and is shared by all entries of a listing - it is incremented for each new level in the book and for each Trade entry.
+
+On a Quoting listing, the Bid and Offer entries receive their MDEntryID as described in <<pretrade-messages-quoting>>.
 
 | => 270 | MDEntryPx | C | Price of the Market Data Entry. Not every entry type carries a price, see <<pretrade-messages-mdentrytypes>>.
 
@@ -123,14 +137,14 @@ Conditionally required if this message is in response to a MarketDataRequest(35=
 
 Required when MDEntryType=Trade.
 
-| => 336 | TradingSessionID | C a| Can be used to represent a specific market trading session (e.g. "PRE-OPEN"). 
+| => 336 | TradingSessionID | C a| Can be used to represent a specific market trading session (e.g. "PRE-OPEN").
 To specify good for session where session spans more than one calendar day, use TimeInForce <59> = 'Day' in conjunction with TradingSessionID <336>.
 
 * 1 - Day
 
 Required when MDEntryType=Trade.
 
-| => 625 | TradingSessionSubID | C a| Optional market assigned sub identifier for a trading session. 
+| => 625 | TradingSessionSubID | C a| Optional market assigned sub identifier for a trading session.
 Usage is determined by market or counterparties.
 
 * 2 - Opening Auction for PreOpen
@@ -157,11 +171,19 @@ Required when MDEntryType=Trade.
 
 Required when MDEntryType=Imbalance.
 
-| 278 | MDEntryID | Y a| MDEntryID value is unique per Listing. This is an incrementing counter of the format timestamp:counter (e.g. 12346523:7)
+| => 276 | QuoteCondition | C a| Condition of the quote.
 
-The timestamp component is a Unix Timestamp (Sec) that is generated when the simulator instance starts. The counter component starts from 1 and is incremented separately for each new bid and each new offer.
+* A - Open / Active
 
-| Component | <<common-components-std-trailer>> | Y | 
+Present only in the entries of a quote on a Quoting listing, see <<pretrade-messages-quoting>>.
+
+| => 1070 | MDQuoteType | C a| Type of the quote.
+
+* 1 - Tradeable
+
+Present only in the entries of a quote on a Quoting listing, see <<pretrade-messages-quoting>>.
+
+| Component | <<common-components-std-trailer>> | Y |
 |===
 
 [[pretrade-messages-mktdatarequest-incr-refresh]]
@@ -185,6 +207,12 @@ The timestamp component is a Unix Timestamp (Sec) that is generated when the sim
 
 | => 269 | MDEntryType | Y | Type of market data entry, see <<pretrade-messages-mdentrytypes>>.
 
+| => 278 | MDEntryID | N a| Identifier of the market data entry, unique per listing. Set when MDEntryType (269) is Bid, Offer, Market Bid, Market Offer or Trade.
+
+A Bid, Offer, Market Bid or Market Offer entry keeps its MDEntryID while its level stays in the book; MDUpdateAction (279) = 1 (Change) and 2 (Delete) carry the MDEntryID of that level. A Trade entry receives a new MDEntryID each time it is sent.
+
+The value has the format timestamp:counter (e.g. 12346523:7): the timestamp is the Unix time in seconds at which the simulator instance started; the counter starts from 1 and is shared by all entries of a listing - it is incremented for each new level in the book and for each Trade entry.
+
 | => 270 | MDEntryPx | C | Price of the Market Data Entry. Not every entry type carries a price, see <<pretrade-messages-mdentrytypes>>.
 
 | => 15 | Currency | C | Can be used to specify the currency of the quoted price. Required when MDEntryType=Trade.
@@ -206,7 +234,7 @@ Required when MDEntryType=Imbalance.
 
 | => 289 | MDEntrySeller | C | To report the Sell/Offer order party ID. Required when MDEntryType=Trade.
 
-| => 336 | TradingSessionID | C a| Can be used to represent a specific market trading session (e.g. "PRE-OPEN"). 
+| => 336 | TradingSessionID | C a| Can be used to represent a specific market trading session (e.g. "PRE-OPEN").
 To specify good for session where session spans more than one calendar day, use TimeInForce <59> = 'Day' in conjunction with TradingSessionID <336>.
 
 * 1 - Day
@@ -261,7 +289,7 @@ The MDEntryType (269) values below are requested in a MarketDataRequest (35=V) a
 
 | 5 | Closing Price | During a closing auction call, carries the indicative auction price in MDEntryPx (270) and the indicative auction volume in MDEntrySize (271).
 
-| 6 | Settlement Price | During an intraday auction call, carries the indicative auction price in MDEntryPx (270) and the indicative auction volume in MDEntrySize (271).
+| 6 | Settlement Price | During an intraday or an unscheduled intraday auction call, carries the indicative auction price in MDEntryPx (270) and the indicative auction volume in MDEntrySize (271).
 
 | 7 | Trading Session High Price |
 
@@ -286,3 +314,26 @@ The MDEntryType (269) values below are requested in a MarketDataRequest (35=V) a
 |===
 
 Market Bid (269=b) and Market Offer (269=c) entries are not included in a Bid (0) / Offer (1) subscription — they are received only when requested as their own entry types.
+
+On a Quoting listing, only Bid (0) and Offer (1) are supported, see <<pretrade-messages-quoting>>.
+
+[[pretrade-messages-quoting]]
+=== Market Data on Quoting Listings
+
+On a <<general-quoting-listings,Quoting listing>>, the MarketDataRequest (35=V), MarketDataRequestReject (35=Y) and MarketDataSnapshotFullRefresh (35=W) messages are used as described above, with the differences below.
+MarketDataIncrementalRefresh (35=X) is never sent for a Quoting listing.
+
+A MarketDataRequest (35=V) is accepted only when:
+
+* MarketDepth (264) is 0 (full book depth)
+* MDUpdateType (265) is 0 (Full Refresh) for a subscription (SubscriptionRequestType (263) = 1); it is required for a subscription and not checked for a snapshot or an unsubscribe request
+* every requested MDEntryType (269) is 0 (Bid) or 1 (Offer); a request asking for any other entry type listed in <<pretrade-messages-mdentrytypes>> is rejected, while an entry type not listed there is ignored, as on any listing
+
+Otherwise the request is rejected with a MarketDataRequestReject (35=Y), whose Text values are listed in <<message-flows-mkt-data-quoting>>.
+
+A MarketDataSnapshotFullRefresh (35=W) of a Quoting listing holds the entries of the most recently published quote that is still active, for the requested entry types only:
+
+* the Bid entries come first, followed by the Offer entries; the entries of each side are listed in the order in which the levels of a quote are ranked, described in <<trading-msg-quoting>>
+* each entry carries MDEntryType (269), MDEntryPx (270), MDEntrySize (271), MDEntryID (278), QuoteCondition (276) = A (Open / Active) and MDQuoteType (1070) = 1 (Tradeable)
+* every entry of every published quote receives a new MDEntryID (278), in the format described in <<pretrade-messages-mktdatasnapshot>>, when the quote is published; the Bid and Offer entries of a listing share one counter, which numbers the Bid entries of a quote first and then its Offer entries, in the order in which they are listed; the entry keeps that MDEntryID in every MarketDataSnapshotFullRefresh (35=W) carrying the quote, the initial snapshot of a later subscription included
+* when no quote is active on the listing, because none has been published since the venue instance was started or reset, or all of them have been cancelled through the simulator REST API, the message holds no entries (NoMDEntries (268) = 0)

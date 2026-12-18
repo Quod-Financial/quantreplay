@@ -4,6 +4,7 @@
 #include <memory>
 
 #include "data_layer/api/database/context.hpp"
+#include "protocol/admin/ladder.hpp"
 #include "protocol/admin/market_state.hpp"
 #include "protocol/admin/trading_phase.hpp"
 #include "protocol/app/market_data_request.hpp"
@@ -69,6 +70,14 @@ auto process(const protocol::StoreMarketStateRequest& request,
 
 auto process(const protocol::RecoverMarketStateRequest& request,
              protocol::RecoverMarketStateReply& reply,
+             System& trading_system) -> void;
+
+auto process(const protocol::LadderPublicationRequest& request,
+             protocol::LadderPublicationReply& reply,
+             System& trading_system) -> void;
+
+auto process(const protocol::LadderCancellationRequest& request,
+             protocol::LadderCancellationReply& reply,
              System& trading_system) -> void;
 
 auto react_on(const protocol::SessionTerminatedEvent& event,

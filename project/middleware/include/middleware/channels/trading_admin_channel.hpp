@@ -2,6 +2,7 @@
 #define SIMULATOR_MIDDLEWARE_CHANNELS_TRADING_PHASE_ADMIN_CHANNEL_HPP_
 
 #include "middleware/channels/detail/receiver.hpp"
+#include "protocol/admin/ladder.hpp"
 #include "protocol/admin/market_state.hpp"
 #include "protocol/admin/trading_phase.hpp"
 
@@ -19,6 +20,12 @@ struct TradingAdminRequestReceiver : public detail::Receiver {
 
   virtual auto process(const protocol::RecoverMarketStateRequest& request,
                        protocol::RecoverMarketStateReply& reply) -> void = 0;
+
+  virtual auto process(const protocol::LadderPublicationRequest& request,
+                       protocol::LadderPublicationReply& reply) -> void = 0;
+
+  virtual auto process(const protocol::LadderCancellationRequest& request,
+                       protocol::LadderCancellationReply& reply) -> void = 0;
 };
 
 auto bind_trading_admin_channel(

@@ -1,6 +1,8 @@
 #ifndef SIMULATOR_CFG_API_CFG_HPP_
 #define SIMULATOR_CFG_API_CFG_HPP_
 
+#include <cstdint>
+#include <optional>
 #include <string>
 
 #include "core/tools/time.hpp"
@@ -22,7 +24,6 @@ struct QuickFIXConfiguration {
 
 struct VenueConfiguration {
   std::string name;
-  core::tz_us start_time;
 };
 
 struct LogConfiguration {
@@ -43,6 +44,12 @@ struct HttpConfiguration {
   bool check_api_version = true;
 };
 
+struct AdminOnlyConfiguration {
+  std::uint16_t rest_port = 0;
+  std::optional<std::string> ignored_quickfix_configuration;
+  bool generator_configured = false;
+};
+
 auto init(const std::string& path) -> void;
 
 auto init() -> void;
@@ -58,6 +65,12 @@ auto log() -> const LogConfiguration&;
 auto generator() -> const GeneratorConfiguration&;
 
 auto http() -> const HttpConfiguration&;
+
+[[nodiscard]]
+auto admin_only() -> const std::optional<AdminOnlyConfiguration>&;
+
+[[nodiscard]]
+auto start_time() -> const core::tz_us&;
 
 }  // namespace simulator::cfg
 

@@ -9,6 +9,7 @@
 #include "data_layer/api/models/listing_random_price_source.hpp"
 #include "data_layer/api/models/market_phase.hpp"
 #include "data_layer/api/models/price_seed.hpp"
+#include "data_layer/api/models/price_tick_range.hpp"
 #include "data_layer/api/models/setting.hpp"
 #include "data_layer/api/models/venue.hpp"
 #include "ih/marshalling/json/detail/key_resolver.hpp"
@@ -26,10 +27,6 @@ TEST_F(HttpJsonKeyResolverColumnMapping,
   EXPECT_THROW((void)KeyResolver::resolve_key(
                    http::test::util::invalid_enum_value<Attribute>()),
                std::logic_error);
-}
-
-TEST_F(HttpJsonKeyResolverColumnMapping, ResolvesDatasourceId) {
-  EXPECT_EQ(KeyResolver::resolve_key(Attribute::DatasourceId), "datasourceId");
 }
 
 TEST_F(HttpJsonKeyResolverColumnMapping, ResolvesColumnFrom) {
@@ -124,10 +121,6 @@ TEST_F(HttpJsonKeyResolverDatasourceListing,
   EXPECT_THROW((void)KeyResolver::resolve_key(
                    http::test::util::invalid_enum_value<Attribute>()),
                std::logic_error);
-}
-
-TEST_F(HttpJsonKeyResolverDatasourceListing, ResolvesDatasourceId) {
-  EXPECT_EQ(KeyResolver::resolve_key(Attribute::DatasourceId), "datasourceId");
 }
 
 TEST_F(HttpJsonKeyResolverDatasourceListing, ResolvesSymbol) {
@@ -225,11 +218,6 @@ TEST_F(HttpJsonKeyResolverListing, ResolvesQtyMultiple) {
   EXPECT_EQ(KeyResolver::resolve_key(Attribute::QtyMultiple), "qtyMultiple");
 }
 
-TEST_F(HttpJsonKeyResolverListing, ResolvesPriceTickSize) {
-  EXPECT_EQ(KeyResolver::resolve_key(Attribute::PriceTickSize),
-            "priceTickSize");
-}
-
 TEST_F(HttpJsonKeyResolverListing, ResolvesRandomQtyMinimum) {
   EXPECT_EQ(KeyResolver::resolve_key(Attribute::RandomQtyMinimum),
             "randomQtyMinimum");
@@ -245,14 +233,14 @@ TEST_F(HttpJsonKeyResolverListing, ResolvesRandomDepthLevels) {
             "randomDepthLevels");
 }
 
-TEST_F(HttpJsonKeyResolverListing, ResolvesRandomOrdersSpread) {
-  EXPECT_EQ(KeyResolver::resolve_key(Attribute::RandomOrdersSpread),
-            "randomOrdersSpread");
+TEST_F(HttpJsonKeyResolverListing, ResolvesRandomPriceSpread) {
+  EXPECT_EQ(KeyResolver::resolve_key(Attribute::RandomPriceSpread),
+            "randomPriceSpread");
 }
 
-TEST_F(HttpJsonKeyResolverListing, ResolvesRandomOrdersRate) {
-  EXPECT_EQ(KeyResolver::resolve_key(Attribute::RandomOrdersRate),
-            "randomOrdersRate");
+TEST_F(HttpJsonKeyResolverListing, ResolvesRandomUpdateRate) {
+  EXPECT_EQ(KeyResolver::resolve_key(Attribute::RandomUpdateRate),
+            "randomUpdateRate");
 }
 
 TEST_F(HttpJsonKeyResolverListing, ResolvesRandomTickRange) {
@@ -274,9 +262,9 @@ TEST_F(HttpJsonKeyResolverListing, ResolvesEnabled) {
   EXPECT_EQ(KeyResolver::resolve_key(Attribute::Enabled), "enabled");
 }
 
-TEST_F(HttpJsonKeyResolverListing, ResolvesRandomOrdersEnabled) {
-  EXPECT_EQ(KeyResolver::resolve_key(Attribute::RandomOrdersEnabled),
-            "randomOrdersEnabled");
+TEST_F(HttpJsonKeyResolverListing, ResolvesRandomActionsEnabled) {
+  EXPECT_EQ(KeyResolver::resolve_key(Attribute::RandomActionsEnabled),
+            "randomActionsEnabled");
 }
 
 TEST_F(HttpJsonKeyResolverListing, ResolvesRandomAggressiveQtyMinimum) {
@@ -303,6 +291,10 @@ TEST_F(HttpJsonKeyResolverListing, ResolvesRandomPriceExcludeCurrentListing) {
   EXPECT_EQ(
       KeyResolver::resolve_key(Attribute::RandomPriceExcludeCurrentListing),
       "randomPriceExcludeCurrentListing");
+}
+
+TEST_F(HttpJsonKeyResolverListing, ResolvesEngineType) {
+  EXPECT_EQ(KeyResolver::resolve_key(Attribute::EngineType), "engineType");
 }
 
 struct HttpJsonKeyResolverListingRandomPriceSource : public ::testing::Test {
@@ -419,6 +411,18 @@ TEST_F(HttpJsonKeyResolverPriceSeed, ResolvesLastUpdate) {
   EXPECT_EQ(KeyResolver::resolve_key(Attribute::LastUpdate), "lastUpdate");
 }
 
+struct HttpJsonKeyResolverPriceTickRange : public ::testing::Test {
+  using Attribute = data_layer::PriceTickRange::Attribute;
+};
+
+TEST_F(HttpJsonKeyResolverPriceTickRange, ResolvesTickSize) {
+  EXPECT_EQ(KeyResolver::resolve_key(Attribute::TickSize), "tickSize");
+}
+
+TEST_F(HttpJsonKeyResolverPriceTickRange, ResolvesUpperLimit) {
+  EXPECT_EQ(KeyResolver::resolve_key(Attribute::UpperLimit), "upperLimit");
+}
+
 struct HttpJsonKeyResolverSetting : public ::testing::Test {
   using Attribute = data_layer::Setting::Attribute;
 };
@@ -455,10 +459,6 @@ TEST_F(HttpJsonKeyResolverVenue, ResolvesName) {
   EXPECT_EQ(KeyResolver::resolve_key(Attribute::Name), "name");
 }
 
-TEST_F(HttpJsonKeyResolverVenue, ResolvesEngineType) {
-  EXPECT_EQ(KeyResolver::resolve_key(Attribute::EngineType), "engineType");
-}
-
 TEST_F(HttpJsonKeyResolverVenue, ResolvesSupportTifIoc) {
   EXPECT_EQ(KeyResolver::resolve_key(Attribute::SupportTifIoc),
             "supportTifIoc");
@@ -483,9 +483,9 @@ TEST_F(HttpJsonKeyResolverVenue, ResolvesRestPort) {
   EXPECT_EQ(KeyResolver::resolve_key(Attribute::RestPort), "restPort");
 }
 
-TEST_F(HttpJsonKeyResolverVenue, ResolvesOrderOnStartup) {
-  EXPECT_EQ(KeyResolver::resolve_key(Attribute::OrderOnStartup),
-            "orderOnStartup");
+TEST_F(HttpJsonKeyResolverVenue, ResolvesGenerateActionsOnStartup) {
+  EXPECT_EQ(KeyResolver::resolve_key(Attribute::GenerateActionsOnStartup),
+            "generateActionsOnStartup");
 }
 
 TEST_F(HttpJsonKeyResolverVenue, ResolvesTnsEnabled) {

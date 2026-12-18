@@ -12,6 +12,11 @@ struct InstrumentId {
                                    .plural = "InstrumentIDs"};
 };
 
+struct ClientId {
+  constexpr static core::Name name{.singular = "ClientID",
+                                   .plural = "ClientIDs"};
+};
+
 struct DatabaseId {
   using value_type = std::uint64_t;
   constexpr static core::Name name{.singular = "DatabaseID",
@@ -32,12 +37,6 @@ struct SubscriptionId {
 struct OrderTime {
   constexpr static core::Name name{.singular = "OrderTime",
                                    .plural = "OrderTimes"};
-};
-
-struct PriceTick {
-  using value_type = double;
-  constexpr static core::Name name{.singular = "PriceTick",
-                                   .plural = "PriceTicks"};
 };
 
 struct QuantityTick {
@@ -94,11 +93,11 @@ struct MaxQuantity {
 // clang-format off
 
 SIMULATOR_DECLARE_ATTRIBUTE(simulator::trading_system, InstrumentId, Arithmetic);
+SIMULATOR_DECLARE_ATTRIBUTE(simulator::trading_system, ClientId, Literal);
 SIMULATOR_DECLARE_ATTRIBUTE(simulator::trading_system, DatabaseId, Arithmetic);
 SIMULATOR_DECLARE_ATTRIBUTE(simulator::trading_system, OrderId, Arithmetic);
 SIMULATOR_DECLARE_ATTRIBUTE(simulator::trading_system, SubscriptionId, Arithmetic);
 SIMULATOR_DECLARE_ATTRIBUTE(simulator::trading_system, OrderTime, UtcTimestamp);
-SIMULATOR_DECLARE_ATTRIBUTE(simulator::trading_system, PriceTick, Arithmetic);
 SIMULATOR_DECLARE_ATTRIBUTE(simulator::trading_system, QuantityTick, Arithmetic);
 SIMULATOR_DECLARE_ATTRIBUTE(simulator::trading_system, CusipId, Derived);
 SIMULATOR_DECLARE_ATTRIBUTE(simulator::trading_system, SedolId, Derived);

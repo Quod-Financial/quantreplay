@@ -26,7 +26,7 @@ RUN dnf install -y epel-release && \
         texlive-latex
 
 RUN pip3 install --upgrade pip && \
-    pip3 install conan==1.59
+    pip3 install conan==2.34.0
 
 ENV PATH="/opt/rh/gcc-toolset-12/root/usr/bin:${PATH}"
 ENV LD_LIBRARY_PATH="/opt/rh/gcc-toolset-12/root/usr/lib64:/opt/rh/gcc-toolset-12/root/usr/lib:${LD_LIBRARY_PATH}"

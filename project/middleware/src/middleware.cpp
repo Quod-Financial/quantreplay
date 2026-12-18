@@ -15,6 +15,7 @@
 #include "middleware/routing/generator_initiator_event_channel.hpp"
 #include "middleware/routing/market_data_reply_channel.hpp"
 #include "middleware/routing/market_data_request_channel.hpp"
+#include "middleware/routing/trading_admin_channel.hpp"
 #include "middleware/routing/trading_reply_channel.hpp"
 #include "middleware/routing/trading_request_channel.hpp"
 #include "middleware/routing/trading_session_event_channel.hpp"
@@ -453,6 +454,18 @@ auto send_admin_request(const protocol::StoreMarketStateRequest& request,
 auto send_admin_request(const protocol::RecoverMarketStateRequest& request,
                         protocol::RecoverMarketStateReply& reply) -> void {
   log::debug("trading admin channel is transferring RecoverMarketStateRequest");
+  send_via_trading_admin_channel(request, reply);
+}
+
+auto send_admin_request(const protocol::LadderPublicationRequest& request,
+                        protocol::LadderPublicationReply& reply) -> void {
+  log::debug("trading admin channel is transferring LadderPublicationRequest");
+  send_via_trading_admin_channel(request, reply);
+}
+
+auto send_admin_request(const protocol::LadderCancellationRequest& request,
+                        protocol::LadderCancellationReply& reply) -> void {
+  log::debug("trading admin channel is transferring LadderCancellationRequest");
   send_via_trading_admin_channel(request, reply);
 }
 

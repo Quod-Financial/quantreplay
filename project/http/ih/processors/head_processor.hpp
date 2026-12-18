@@ -6,6 +6,7 @@
 #include <pistache/router.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -27,7 +28,8 @@ class HeadProcessor {
 class HeadProcessorImpl final : public HeadProcessor {
  public:
   HeadProcessorImpl(std::shared_ptr<redirect::RedirectionProcessor> redirector,
-                    std::shared_ptr<ConfigProvider> config_provider);
+                    std::shared_ptr<ConfigProvider> config_provider,
+                    std::optional<std::string> venue_id);
 
   auto get_data_dictionaries(const Pistache::Rest::Request& request,
                              Pistache::Http::ResponseWriter response)
@@ -54,6 +56,7 @@ class HeadProcessorImpl final : public HeadProcessor {
 
   std::shared_ptr<redirect::RedirectionProcessor> redirector_;
   std::shared_ptr<ConfigProvider> config_provider_;
+  std::optional<std::string> venue_id_;
 };
 
 }  // namespace simulator::http

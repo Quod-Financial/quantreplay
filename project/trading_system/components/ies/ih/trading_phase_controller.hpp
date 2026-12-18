@@ -20,6 +20,8 @@ class TradingPhaseController {
   using UncrossDelayGenerator = std::function<std::chrono::seconds(
       std::chrono::seconds low, std::chrono::seconds high)>;
 
+  using SystemClock = std::function<core::sys_us()>;
+
   // Setup-only; not synchronised with the running update()/process().
   auto set_tz_clock(const core::TzClock& tz_clock) -> void;
 
@@ -28,6 +30,8 @@ class TradingPhaseController {
   auto bind(std::function<void(event::PhaseTransition)> handler) -> void;
 
   auto set_uncross_delay_generator(UncrossDelayGenerator generator) -> void;
+
+  auto set_system_clock(SystemClock clock) -> void;
 
   auto update(const event::Tick& tick) -> void;
 
@@ -40,6 +44,9 @@ class TradingPhaseController {
  private:
   auto enter_scheduled_phase(const ScheduledPhase& scheduled,
                              const event::Tick& tick) -> void;
+
+  auto resume_with_auction(const protocol::ResumePhaseRequest::Auction& auction,
+                           protocol::ResumePhaseReply& reply) -> void;
 
   auto advance_active_auction(const event::Tick& tick) -> void;
 
@@ -63,6 +70,7 @@ class TradingPhaseController {
   PhaseScheduler scheduler_;
   std::function<void(event::PhaseTransition)> handler_;
   UncrossDelayGenerator uncross_delay_generator_;
+  SystemClock system_clock_{&core::get_current_system_time};
 
   std::mutex mutex_;
   std::optional<State> active_state_;

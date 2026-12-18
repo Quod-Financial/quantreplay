@@ -1,5 +1,6 @@
 #include "ih/mapping/to_fix_mapper.hpp"
 
+#include <quickfix/Fields.h>
 #include <quickfix/fix50sp2/ExecutionReport.h>
 #include <quickfix/fix50sp2/MarketDataIncrementalRefresh.h>
 #include <quickfix/fix50sp2/MarketDataSnapshotFullRefresh.h>
@@ -7,7 +8,6 @@
 
 #include <memory>
 
-#include "common/custom_fields.hpp"
 #include "core/tools/time.hpp"
 #include "ih/mapping/to_fix_mapping.hpp"
 
@@ -23,6 +23,8 @@ auto map_market_entry(const MarketDataEntry& source,
   map_fix_field<FIX::MDEntryPx>(source.price, destination);
   map_fix_field<FIX::MDEntrySize>(source.quantity, destination);
   map_fix_field<FIX::TradeCondition>(source.trade_condition, destination);
+  map_fix_field<FIX::QuoteCondition>(source.quote_condition, destination);
+  map_fix_field<FIX::MDQuoteType>(source.quote_type, destination);
   map_fix_field<FIX::MDEntryBuyer>(source.buyer_id, destination);
   map_fix_field<FIX::MDEntrySeller>(source.seller_id, destination);
   map_fix_field<FIX::AggressorSide>(source.aggressor_side, destination);

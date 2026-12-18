@@ -2,22 +2,16 @@
 
 #include <optional>
 
+#include "common/order_field_checks.hpp"
 #include "core/tools/time.hpp"
 
 namespace simulator::trading_system::matching_engine::order {
 
 auto SideSupported::check(std::optional<Side> side) -> ValidationResult {
-  std::optional<ValidationError> verr;
-  if (side.has_value()) {
-    const auto value = *side;
-    const bool supported = value == Side::Option::Buy ||
-                           value == Side::Option::Sell ||
-                           value == Side::Option::SellShort ||
-                           value == Side::Option::SellShortExempt;
-    supported ? verr = std::nullopt
-              : verr = std::make_optional(ValidationError::SideUnknown);
+  if (side.has_value() && !is_supported_order_side(*side)) {
+    return std::make_optional(ValidationError::SideUnknown);
   }
-  return verr;
+  return std::nullopt;
 }
 
 auto OrderSideSupported::operator()(const market_state::LimitOrder& order) const

@@ -16,28 +16,34 @@ namespace {
 class HttpRouter : public ::testing::Test {
  protected:
   auto SetUp() -> void override {
-    auto put_processor = std::make_shared<mock::PutProcessor>();
     auto delete_processor = std::make_shared<mock::DeleteProcessor>();
 
     get_processor = std::make_shared<mock::GetProcessor>();
     head_processor = std::make_shared<mock::HeadProcessor>();
     post_processor = std::make_shared<mock::PostProcessor>();
+    put_processor_ = std::make_shared<mock::PutProcessor>();
     router = std::make_unique<Router>(get_processor,
                                       head_processor,
                                       post_processor,
-                                      std::move(put_processor),
+                                      put_processor_,
                                       std::move(delete_processor));
   }
+
+  auto put_processor() -> mock::PutProcessor& { return *put_processor_; }
 
   static constexpr std::string MethodNameGet{"GET"};
   static constexpr std::string MethodNameHead{"HEAD"};
   static constexpr std::string MethodNamePost{"POST"};
+  static constexpr std::string MethodNamePut{"PUT"};
   static constexpr std::string ByVenueIdSuffix{"/venueId"};
 
   std::shared_ptr<mock::GetProcessor> get_processor;
   std::shared_ptr<mock::HeadProcessor> head_processor;
   std::shared_ptr<mock::PostProcessor> post_processor;
   std::unique_ptr<Router> router;
+
+ private:
+  std::shared_ptr<mock::PutProcessor> put_processor_;
 };
 
 TEST_F(HttpRouter, CallsPostProcessorSyncPriceSeedsOnPostRequest) {
@@ -176,6 +182,43 @@ TEST_F(HttpRouter, CallsHeadProcessorGetDataDictionariesOnHeadRequest) {
   const auto request = util::make_request(
       MethodNameHead,
       "/api/venues/venue_id/sessions/session_id/dataDictionaries");
+  auto response_writer = util::make_response_writer(*router);
+  router->onRequest(request, std::move(response_writer.writer));
+}
+
+TEST_F(HttpRouter, CallsGetProcessorGetVenueListingsOnGetRequest) {
+  EXPECT_CALL(*get_processor, get_venue_listings).Times(1);
+
+  const auto request =
+      util::make_request(MethodNameGet, "/api/venues/venue_id/listings");
+  auto response_writer = util::make_response_writer(*router);
+  router->onRequest(request, std::move(response_writer.writer));
+}
+
+TEST_F(HttpRouter,
+       CallsGetProcessorGetVenueListingsOnGetRequestWithTrailingSlash) {
+  EXPECT_CALL(*get_processor, get_venue_listings).Times(1);
+
+  const auto request =
+      util::make_request(MethodNameGet, "/api/venues/venue_id/listings/");
+  auto response_writer = util::make_response_writer(*router);
+  router->onRequest(request, std::move(response_writer.writer));
+}
+
+TEST_F(HttpRouter, CallsGetProcessorGetVenueListingOnGetRequest) {
+  EXPECT_CALL(*get_processor, get_venue_listing).Times(1);
+
+  const auto request =
+      util::make_request(MethodNameGet, "/api/venues/venue_id/listings/symbol");
+  auto response_writer = util::make_response_writer(*router);
+  router->onRequest(request, std::move(response_writer.writer));
+}
+
+TEST_F(HttpRouter, CallsPutProcessorUpdateVenueListingOnPutRequest) {
+  EXPECT_CALL(put_processor(), update_venue_listing).Times(1);
+
+  const auto request =
+      util::make_request(MethodNamePut, "/api/venues/venue_id/listings/symbol");
   auto response_writer = util::make_response_writer(*router);
   router->onRequest(request, std::move(response_writer.writer));
 }

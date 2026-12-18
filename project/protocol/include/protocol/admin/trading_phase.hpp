@@ -3,6 +3,7 @@
 
 #include <fmt/format.h>
 
+#include <chrono>
 #include <cstdint>
 #include <optional>
 
@@ -24,13 +25,27 @@ struct HaltPhaseReply {
   std::optional<Result> result;
 };
 
-struct ResumePhaseRequest {};
+struct ResumePhaseRequest {
+  struct Auction {
+    // Venue-local time of day since midnight.
+    std::chrono::seconds end_time;
+    std::chrono::minutes end_time_range{0};
+
+    auto operator==(const Auction& other) const -> bool = default;
+  };
+
+  std::optional<Auction> auction;
+
+  auto operator==(const ResumePhaseRequest& other) const -> bool = default;
+};
 
 struct ResumePhaseReply {
   enum class Result : std::uint8_t {
     Resumed,
     NoRequestedHalt,
-    AuctionInProgress
+    AuctionInProgress,
+    AuctionNotAllowedFromTradeAtLast,
+    AuctionEndTimeNotInFuture
   };
 
   std::optional<Result> result;
@@ -42,7 +57,7 @@ template <>
 struct fmt::formatter<simulator::protocol::HaltPhaseRequest> {
   using formattable = simulator::protocol::HaltPhaseRequest;
 
-  constexpr auto parse(format_parse_context& ctx) { return ctx.begin(); };
+  constexpr auto parse(format_parse_context& ctx) { return ctx.begin(); }
 
   auto format(formattable request, format_context& context) const
       -> decltype(context.out());
@@ -61,9 +76,19 @@ template <>
 struct fmt::formatter<simulator::protocol::HaltPhaseReply> {
   using formattable = simulator::protocol::HaltPhaseReply;
 
-  constexpr auto parse(format_parse_context& ctx) { return ctx.begin(); };
+  constexpr auto parse(format_parse_context& ctx) { return ctx.begin(); }
 
   auto format(formattable reply, format_context& context) const
+      -> decltype(context.out());
+};
+
+template <>
+struct fmt::formatter<simulator::protocol::ResumePhaseRequest::Auction> {
+  using formattable = simulator::protocol::ResumePhaseRequest::Auction;
+
+  constexpr static auto parse(format_parse_context& ctx) { return ctx.begin(); }
+
+  static auto format(const formattable& auction, format_context& context)
       -> decltype(context.out());
 };
 
@@ -71,9 +96,9 @@ template <>
 struct fmt::formatter<simulator::protocol::ResumePhaseRequest> {
   using formattable = simulator::protocol::ResumePhaseRequest;
 
-  constexpr auto parse(format_parse_context& ctx) { return ctx.begin(); };
+  constexpr auto parse(format_parse_context& ctx) { return ctx.begin(); }
 
-  auto format(formattable request, format_context& context) const
+  auto format(const formattable& request, format_context& context) const
       -> decltype(context.out());
 };
 
@@ -90,7 +115,7 @@ template <>
 struct fmt::formatter<simulator::protocol::ResumePhaseReply> {
   using formattable = simulator::protocol::ResumePhaseReply;
 
-  constexpr auto parse(format_parse_context& ctx) { return ctx.begin(); };
+  constexpr auto parse(format_parse_context& ctx) { return ctx.begin(); }
 
   auto format(formattable reply, format_context& context) const
       -> decltype(context.out());

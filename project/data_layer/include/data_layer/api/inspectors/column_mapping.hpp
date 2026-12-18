@@ -54,9 +54,6 @@ class ColumnMappingPatchWriter final {
 template <typename Marshaller>
 inline auto ColumnMappingReader<Marshaller>::read(
     const ColumnMapping& column_mapping) -> void {
-  static_assert(can_marshall_v<decltype(column_mapping.datasource_id())>);
-  marshaller_(Attribute::DatasourceId, column_mapping.datasource_id());
-
   static_assert(can_marshall_v<decltype(column_mapping.column_from())>);
   marshaller_(Attribute::ColumnFrom, column_mapping.column_from());
 

@@ -26,11 +26,13 @@ struct MatchingEngineImplementation : public Test {
   static auto make_instrument() -> Instrument {
     Instrument instrument;
     instrument.symbol = Symbol{"AAPL"};
+    instrument.engine_type = EngineType::Matching;
     return instrument;
   }
 
   static auto make_configuration() -> Configuration {
-    return {.clock = core::TzClock{"Europe/Kyiv"}};
+    return {.clock = core::TzClock{"Europe/Kyiv"},
+            .order_price_tick_ranges = {}};
   }
 
   static auto transition(TradingPhase::Option phase,

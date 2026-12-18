@@ -59,6 +59,7 @@ class FixSessionControllerImpl final : public FixSessionController {
  public:
   FixSessionControllerImpl(
       std::shared_ptr<data_bridge::FixSessionAccessor> data_accessor,
+      std::string venue_id,
       std::shared_ptr<ConfigProvider> config_provider,
       std::string host_ip);
 
@@ -84,6 +85,7 @@ class FixSessionControllerImpl final : public FixSessionController {
       const std::vector<data_layer::FixSession>& db_sessions) const -> void;
 
   std::shared_ptr<data_bridge::FixSessionAccessor> data_accessor_;
+  std::string venue_id_;
   std::shared_ptr<ConfigProvider> config_provider_;
   std::string host_ip_;
   std::unordered_map<std::string, FixSessionInfo> sessions_;

@@ -33,8 +33,10 @@ add_static_library(
     include/core/tools/format.hpp
     include/core/tools/numeric.hpp
     include/core/tools/overload.hpp
+    include/core/tools/price_tick_ranges.hpp
     include/core/tools/string_checkers.hpp
     include/core/tools/time.hpp
+    include/core/tools/trim.hpp
     include/core/version.hpp
   SOURCES
     src/common/json/type.cpp
@@ -43,13 +45,14 @@ add_static_library(
     src/domain/composites.cpp
     src/domain/enumerators.cpp
     src/tools/fix_session.cpp
+    src/tools/price_tick_ranges.cpp
     src/tools/string_checkers.cpp
     src/tools/time.cpp
     src/version.cpp
   PUBLIC_INCLUDE_DIRECTORIES
     ${PROJECT_SOURCE_DIR}/include
   PUBLIC_DEPENDENCIES
-    RapidJSON::RapidJSON
+    rapidjson
     fmt::fmt
   PRIVATE_DEPENDENCIES
     date::date

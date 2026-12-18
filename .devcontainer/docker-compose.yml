@@ -24,7 +24,7 @@ services:
       - INSTANCE_ID=XETRA
       - PREFIX=QUOD
       - LOG_DIR=/market-simulator/quod/data/log
-      - CONAN_USER_HOME=/market-simulator/quod/data/conan
+      - CONAN_HOME=/market-simulator/quod/data/conan/.conan2
       - CCACHE_DIR=/market-simulator/quod/data/ccache
       - CCACHE_SLOPPINESS=pch_defines,time_macros,include_file_mtime,include_file_ctime
       - CCACHE_MAXSIZE=8G

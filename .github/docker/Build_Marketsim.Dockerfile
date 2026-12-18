@@ -12,7 +12,7 @@ RUN microdnf install -y \
 
 RUN pip3 install --upgrade pip
 
-RUN pip3 install cmake==3.21 conan==1.59 gcovr
+RUN pip3 install cmake==3.29.6 conan==2.34.0 gcovr
 
 # Hardcoding env variables to allow a container to use gcc 12,
 # located in /opt/rh/gcc-toolset-12, without additional scripting

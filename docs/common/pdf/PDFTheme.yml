@@ -44,19 +44,19 @@ header:
   border_color: dddddd
   border_width: 0.25
   recto: &header
-    left: 
-        content: image:Logo.png[width=80] 
-    center: 
+    left:
+        content: image:Logo.png[width=80]
+    center:
         content: '{document-title}'
   verso: *header
-    
+
 footer:
   height: $base_line_height_length * 3
   border_color: dddddd
   border_width: 0.25
   line-height: 1
   recto: &footer
-    left: 
+    left:
         content: "\u00A9 {orgname}"
     right:
         content: '{page-number} of {page-count}'

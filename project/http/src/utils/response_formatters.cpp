@@ -26,6 +26,33 @@ auto marshal_venue_identity(rapidjson::Document& document,
   }
 }
 
+auto marshal_blank_venue_identity(rapidjson::Document& document) -> void {
+  auto& allocator = document.GetAllocator();
+  rapidjson::Value value;
+
+  value.SetString("", allocator);
+  document.AddMember("id", value, allocator);
+
+  value.SetString("", allocator);
+  document.AddMember("name", value, allocator);
+}
+
+auto marshal_start_time_and_version(rapidjson::Document& document,
+                                    const ConfigProvider& config_provider)
+    -> void {
+  auto& allocator = document.GetAllocator();
+  rapidjson::Value value;
+
+  auto time_str =
+      fmt::format("{:%Y-%m-%d %T}", config_provider.venue_start_time());
+  value.SetString(time_str.data(), allocator);
+  document.AddMember("startTime", value, allocator);
+
+  const auto& version = config_provider.version();
+  value.SetString(version.data(), allocator);
+  document.AddMember("version", value, allocator);
+}
+
 auto marshal_status_code(rapidjson::Document& document,
                          const Pistache::Http::Code& response_code) -> void {
   rapidjson::Value value;
@@ -55,26 +82,26 @@ auto format_current_venue_status(
         fix_sessions) -> std::string {
   rapidjson::Document document;
   document.SetObject();
-  auto& allocator = document.GetAllocator();
 
   marshal_venue_identity(document, venue);
-
-  rapidjson::Value value;
-
-  auto time_str =
-      fmt::format("{:%Y-%m-%d %T}", config_provider.venue_start_time());
-  value.SetString(time_str.data(), allocator);
-  document.AddMember("startTime", value, allocator);
-
-  const auto& version = config_provider.version();
-  value.SetString(version.data(), allocator);
-  document.AddMember("version", value, allocator);
-
+  marshal_start_time_and_version(document, config_provider);
   json::marshal_session_settings(document, config_provider.session_settings());
-
   json::marshal_fix_sessions(document, fix_sessions);
-
   marshal_status_code(document, response_code);
+
+  return json::encode(document);
+}
+
+auto format_admin_only_instance_status(const ConfigProvider& config_provider)
+    -> std::string {
+  rapidjson::Document document;
+  document.SetObject();
+
+  marshal_blank_venue_identity(document);
+  marshal_start_time_and_version(document, config_provider);
+  json::marshal_session_settings(document, {});
+  json::marshal_fix_sessions(document, {});
+  marshal_status_code(document, Pistache::Http::Code::Ok);
 
   return json::encode(document);
 }

@@ -11,7 +11,6 @@
 
 #include <chrono>
 
-#include "common/custom_fields.hpp"
 #include "core/domain/attributes.hpp"
 #include "ih/mapping/from_fix_mapper.hpp"
 #include "protocol/types/session.hpp"
@@ -292,7 +291,7 @@ TEST_F(InitiatorFromFixMarketDataRejectMapping, MapsMdRequestId) {
 TEST_F(InitiatorFromFixMarketDataRejectMapping,
        LeavesUnsupportedRejectReasonUnmapped) {
   set_field(FIX::MDReqID{"request-id"});
-  set_field(FIX::MDReqRejReason{FIX::MDReqRejReason_UNSUPPORTED_MARKETDEPTH});
+  set_field(FIX::MDReqRejReason{FIX::MDReqRejReason_UNSUPPORTED_MARKET_DEPTH});
 
   map();
 
@@ -302,7 +301,7 @@ TEST_F(InitiatorFromFixMarketDataRejectMapping,
 }
 
 TEST_F(InitiatorFromFixMarketDataRejectMapping, MapsRejectReason) {
-  set_field(FIX::MDReqRejReason{FIX::MDReqRejReason_DUPLICATE_MDREQID});
+  set_field(FIX::MDReqRejReason{FIX::MDReqRejReason_DUPLICATE_MD_REQ_ID});
 
   map();
 

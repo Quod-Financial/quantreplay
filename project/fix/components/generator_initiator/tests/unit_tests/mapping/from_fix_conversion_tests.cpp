@@ -1,11 +1,12 @@
 #include <gtest/gtest.h>
 #include <quickfix/Exceptions.h>
+#include <quickfix/Fields.h>
+#include <quickfix/FixValues.h>
 #include <quickfix/Values.h>
 
 #include <string>
 #include <tuple>
 
-#include "common/custom_fields.hpp"
 #include "common/custom_values.hpp"
 #include "core/domain/attributes.hpp"
 #include "ih/mapping/detail/from_fix_conversion.hpp"

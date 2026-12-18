@@ -9,7 +9,6 @@
 
 #include <chrono>
 
-#include "common/custom_fields.hpp"
 #include "ih/mapping/from_fix_mapper.hpp"
 
 namespace simulator::fix::trading_system_acceptor::test {
@@ -99,7 +98,7 @@ TEST_F(AcceptorFromFixInstrumentMapping, MapsPartyFromMessagePartiesList) {
     FIX50SP2::NewOrderSingle::NoPartyIDs party;
     set_field(FIX::PartyID{"IP"}, party);
     set_field(FIX::PartyRole{FIX::PartyRole_CLIENT_ID}, party);
-    set_field(FIX::PartyIDSource{FIX::PartyIDSource_PROPRIETARY_CUSTOM_CODE},
+    set_field(FIX::PartyIDSource{FIX::PartyIDSource_PROPRIETARY},
               party);
     return party;
   }());
@@ -129,7 +128,7 @@ TEST_F(AcceptorFromFixPartiesMapping, MapsPartyFromFixMessage) {
     FIX50SP2::NewOrderSingle::NoPartyIDs party;
     set_field(FIX::PartyID{"Party1"}, party);
     set_field(FIX::PartyRole{FIX::PartyRole_CLIENT_ID}, party);
-    set_field(FIX::PartyIDSource{FIX::PartyIDSource_PROPRIETARY_CUSTOM_CODE},
+    set_field(FIX::PartyIDSource{FIX::PartyIDSource_PROPRIETARY},
               party);
     return party;
   }());
@@ -149,7 +148,7 @@ TEST_F(AcceptorFromFixPartiesMapping, MapsMultiplePartiesFromFixMessage) {
     FIX50SP2::NewOrderSingle::NoPartyIDs party;
     set_field(FIX::PartyID{"P1"}, party);
     set_field(FIX::PartyRole{FIX::PartyRole_CLIENT_ID}, party);
-    set_field(FIX::PartyIDSource{FIX::PartyIDSource_PROPRIETARY_CUSTOM_CODE},
+    set_field(FIX::PartyIDSource{FIX::PartyIDSource_PROPRIETARY},
               party);
     return party;
   }());
@@ -158,7 +157,7 @@ TEST_F(AcceptorFromFixPartiesMapping, MapsMultiplePartiesFromFixMessage) {
     FIX50SP2::NewOrderSingle::NoPartyIDs party;
     set_field(FIX::PartyID{"P2"}, party);
     set_field(FIX::PartyRole{FIX::PartyRole_CLIENT_ID}, party);
-    set_field(FIX::PartyIDSource{FIX::PartyIDSource_PROPRIETARY_CUSTOM_CODE},
+    set_field(FIX::PartyIDSource{FIX::PartyIDSource_PROPRIETARY},
               party);
     return party;
   }());
@@ -222,6 +221,15 @@ TEST_F(AcceptorFromFixNewOrderSingleMapping, MapsOrderPrice) {
   FromFixMapper::map(fix_message, internal_message);
 
   ASSERT_THAT(internal_message.order_price, Optional(Eq(OrderPrice{120.0})));
+}
+
+TEST_F(AcceptorFromFixNewOrderSingleMapping, MapsQuoteIdToQuoteEntryId) {
+  set_field(FIX::QuoteID{"1700000000:3"});
+
+  FromFixMapper::map(fix_message, internal_message);
+
+  ASSERT_THAT(internal_message.quote_entry_id,
+              Optional(Eq(MarketEntryId{"1700000000:3"})));
 }
 
 TEST_F(AcceptorFromFixNewOrderSingleMapping, MapsExpireTime) {
@@ -426,7 +434,7 @@ TEST_F(AcceptorFromFixMarketDataRequestMapping, MapsMdRequestId) {
 
 TEST_F(AcceptorFromFixMarketDataRequestMapping, MapsSubscriptionRequestType) {
   set_field(FIX::SubscriptionRequestType{
-      FIX::SubscriptionRequestType_SNAPSHOT_PLUS_UPDATES});
+      FIX::SubscriptionRequestType_SNAPSHOT_AND_UPDATES});
 
   FromFixMapper::map(fix_message, internal_message);
 
@@ -510,7 +518,7 @@ TEST_F(AcceptorFromFixMarketDataRequestMapping, MapsRequestParties) {
     FIX50SP2::NewOrderSingle::NoPartyIDs party;
     set_field(FIX::PartyID{"IP"}, party);
     set_field(FIX::PartyRole{FIX::PartyRole_CLIENT_ID}, party);
-    set_field(FIX::PartyIDSource{FIX::PartyIDSource_PROPRIETARY_CUSTOM_CODE},
+    set_field(FIX::PartyIDSource{FIX::PartyIDSource_PROPRIETARY},
               party);
     return party;
   }());
@@ -519,7 +527,7 @@ TEST_F(AcceptorFromFixMarketDataRequestMapping, MapsRequestParties) {
     FIX50SP2::NewOrderSingle::NoPartyIDs party;
     set_field(FIX::PartyID{"P2"}, party);
     set_field(FIX::PartyRole{FIX::PartyRole_CLIENT_ID}, party);
-    set_field(FIX::PartyIDSource{FIX::PartyIDSource_PROPRIETARY_CUSTOM_CODE},
+    set_field(FIX::PartyIDSource{FIX::PartyIDSource_PROPRIETARY},
               party);
     return party;
   }());

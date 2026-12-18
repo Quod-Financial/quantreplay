@@ -32,6 +32,18 @@ struct TradingAdminRequestReceiver
               (const protocol::RecoverMarketStateRequest& request,
                protocol::RecoverMarketStateReply& reply),
               (override));
+
+  MOCK_METHOD(void,
+              process,
+              (const protocol::LadderPublicationRequest& request,
+               protocol::LadderPublicationReply& reply),
+              (override));
+
+  MOCK_METHOD(void,
+              process,
+              (const protocol::LadderCancellationRequest& request,
+               protocol::LadderCancellationReply& reply),
+              (override));
 };
 
 }  // namespace simulator::http::mock

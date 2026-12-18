@@ -29,7 +29,8 @@ class Application {
 
   auto terminate() noexcept -> void;
 
-  auto create_venue_simulation_platform() -> std::unique_ptr<Platform>;
+  [[nodiscard]]
+  auto create_platform() const -> std::unique_ptr<Platform>;
 
   std::unique_ptr<Platform> platform_;
   ControlCallbacks callbacks_;

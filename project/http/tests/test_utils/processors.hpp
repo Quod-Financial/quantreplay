@@ -5,6 +5,10 @@
 #include <pistache/peer.h>
 
 #include <ranges>
+#include <string>
+#include <utility>
+
+#include "ih/current_venue.hpp"
 
 namespace simulator::http::test::util {
 
@@ -93,6 +97,13 @@ inline auto make_response_writer(Pistache::Http::Handler& handler)
 
   return DummyResponseWriter{
       std::move(writer), std::move(transport), std::move(peer)};
+}
+
+[[nodiscard]]
+inline auto make_current_venue(std::string venue_id) -> CurrentVenue {
+  return CurrentVenue{.id = std::move(venue_id),
+                      .app_controller = nullptr,
+                      .fix_session_controller = nullptr};
 }
 
 }  // namespace simulator::http::test::util

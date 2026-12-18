@@ -1,5 +1,8 @@
 #include <gmock/gmock.h>
 
+#include <chrono>
+#include <tuple>
+
 #include "core/common/return_code.hpp"
 #include "ih/controllers/trading_controller.hpp"
 #include "ih/utils/response_formatters.hpp"
@@ -136,9 +139,59 @@ struct HttpTradingControllerResumeTest : HttpTradingControllerTest {
   }
 };
 
+TEST_F(HttpTradingControllerResumeTest, RepliesBadRequestOnMalformedBody) {
+  const auto [code, body] = controller.resume(R"({"auction": "yes"})");
+
+  ASSERT_EQ(code, Pistache::Http::Code::Bad_Request);
+  ASSERT_EQ(
+      body,
+      format_result_response(
+          R"(Failed to unmarshall request body: "auction" must be a boolean.)"));
+}
+
+TEST_F(HttpTradingControllerResumeTest, DoesNotSendRequestOnMalformedBody) {
+  bind_channel();
+
+  EXPECT_CALL(receiver_,
+              process(A<const protocol::ResumePhaseRequest&>(),
+                      A<protocol::ResumePhaseReply&>()))
+      .Times(0);
+
+  std::ignore = controller.resume(R"({"auction": "yes"})");
+}
+
+TEST_F(HttpTradingControllerResumeTest, SendsPlainResumeRequestOnEmptyBody) {
+  bind_channel();
+
+  EXPECT_CALL(receiver_,
+              process(TypedEq<const protocol::ResumePhaseRequest&>(
+                          protocol::ResumePhaseRequest{}),
+                      A<protocol::ResumePhaseReply&>()));
+
+  std::ignore = controller.resume("");
+}
+
+// NOLINTBEGIN(*magic-numbers*)
+TEST_F(HttpTradingControllerResumeTest, SendsResumeRequestWithAuctionFromBody) {
+  bind_channel();
+  protocol::ResumePhaseRequest expected_request;
+  expected_request.auction = protocol::ResumePhaseRequest::Auction{
+      .end_time = std::chrono::hours{13} + std::chrono::minutes{45},
+      .end_time_range = std::chrono::minutes{5}};
+
+  EXPECT_CALL(
+      receiver_,
+      process(TypedEq<const protocol::ResumePhaseRequest&>(expected_request),
+              A<protocol::ResumePhaseReply&>()));
+
+  std::ignore = controller.resume(
+      R"({"auction": true, "auctionEndTime": "13:45", "auctionEndTimeRange": 5})");
+}
+// NOLINTEND(*magic-numbers*)
+
 TEST_F(HttpTradingControllerResumeTest,
        RepliesInternalServerErrorOnResumeRequestIfReceiverIsNotBound) {
-  const auto [code, body] = controller.resume();
+  const auto [code, body] = controller.resume("");
 
   ASSERT_EQ(code, Pistache::Http::Code::Internal_Server_Error);
   ASSERT_EQ(body, format_result_response("Failed to process the request."));
@@ -148,7 +201,7 @@ TEST_F(HttpTradingControllerResumeTest, RepliesOkIfResumeRequestIsApplied) {
   bind_channel();
   set_resume_request_reply(protocol::ResumePhaseReply::Result::Resumed);
 
-  const auto [code, body] = controller.resume();
+  const auto [code, body] = controller.resume("");
 
   ASSERT_EQ(code, Pistache::Http::Code::Ok);
   ASSERT_EQ(body,
@@ -159,7 +212,7 @@ TEST_F(HttpTradingControllerResumeTest, RepliesConflictIfNoRequestedHalt) {
   bind_channel();
   set_resume_request_reply(protocol::ResumePhaseReply::Result::NoRequestedHalt);
 
-  const auto [code, body] = controller.resume();
+  const auto [code, body] = controller.resume("");
 
   ASSERT_EQ(code, Pistache::Http::Code::Conflict);
   ASSERT_EQ(body,
@@ -171,12 +224,40 @@ TEST_F(HttpTradingControllerResumeTest, RepliesConflictIfAuctionIsInProgress) {
   set_resume_request_reply(
       protocol::ResumePhaseReply::Result::AuctionInProgress);
 
-  const auto [code, body] = controller.resume();
+  const auto [code, body] = controller.resume("");
 
   ASSERT_EQ(code, Pistache::Http::Code::Conflict);
   ASSERT_EQ(body,
             format_result_response(
                 "Cannot resume the market while an auction is in progress."));
+}
+
+TEST_F(HttpTradingControllerResumeTest,
+       RepliesConflictIfAuctionIsNotAllowedFromTradeAtLast) {
+  bind_channel();
+  set_resume_request_reply(
+      protocol::ResumePhaseReply::Result::AuctionNotAllowedFromTradeAtLast);
+
+  const auto [code, body] = controller.resume("");
+
+  ASSERT_EQ(code, Pistache::Http::Code::Conflict);
+  ASSERT_EQ(body,
+            format_result_response(
+                "Cannot resume with an auction from the TradeAtLast phase."));
+}
+
+TEST_F(HttpTradingControllerResumeTest,
+       RepliesBadRequestIfAuctionEndTimeIsNotInFuture) {
+  bind_channel();
+  set_resume_request_reply(
+      protocol::ResumePhaseReply::Result::AuctionEndTimeNotInFuture);
+
+  const auto [code, body] = controller.resume("");
+
+  ASSERT_EQ(code, Pistache::Http::Code::Bad_Request);
+  ASSERT_EQ(body,
+            format_result_response("The auction end time must be later than "
+                                   "the current venue time."));
 }
 
 struct HttpTradingControllerStoreMarketStateTest : HttpTradingControllerTest {

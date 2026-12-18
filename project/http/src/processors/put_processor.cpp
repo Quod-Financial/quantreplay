@@ -6,6 +6,8 @@
 #include <string>
 
 #include "ih/controllers/trading_controller.hpp"
+#include "ih/data_bridge/venue_listing_key.hpp"
+#include "ih/processors/path_parameters.hpp"
 #include "ih/utils/response_formatters.hpp"
 #include "log/logging.hpp"
 #include "protocol/admin/generator.hpp"
@@ -43,6 +45,19 @@ auto PutProcessorImpl::update_listing(const Pistache::Rest::Request& request,
   log::info("requested update of the listing - {}", key);
 
   auto [code, body] = listing_controller_->update_listing(key, request.body());
+  respond(request, response, code, body);
+}
+
+auto PutProcessorImpl::update_venue_listing(
+    const Pistache::Rest::Request& request,
+    Pistache::Http::ResponseWriter response) -> void {
+  const auto key = decode_venue_listing_key(request);
+  log::info("requested update of `{}' listing of `{}' venue",
+            key.symbol,
+            key.venue_id);
+
+  auto [code, body] =
+      listing_controller_->update_venue_listing(key, request.body());
   respond(request, response, code, body);
 }
 

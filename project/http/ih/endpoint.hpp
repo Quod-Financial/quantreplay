@@ -7,6 +7,11 @@
 namespace simulator::http::endpoint {
 
 constexpr std::string_view VenueStatusByVenueIdFmt{"/api/venuestatus/{}"};
+constexpr std::string_view Quotes{"/api/quotes"};
+constexpr std::string_view QuotesByQuoteId{"/api/quotes/:quoteId"};
+constexpr std::string_view VenueListings{"/api/venues/:venueId/listings"};
+constexpr std::string_view VenueListingsBySymbol{
+    "/api/venues/:venueId/listings/:symbol"};
 
 const std::string GenStatus{"/api/genstatus"};
 const std::string GenStatusByVenueId{"/api/genstatus/:venueId"};

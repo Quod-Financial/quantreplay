@@ -3,11 +3,15 @@
 
 #include <fmt/base.h>
 
+#include <cstdint>
 #include <optional>
 
 #include "common/attributes.hpp"
+#include "core/tools/price_tick_ranges.hpp"
 
 namespace simulator::trading_system {
+
+enum class EngineType : std::uint8_t { Matching, Quoting };
 
 struct Instrument {
   std::optional<Symbol> symbol;
@@ -23,7 +27,7 @@ struct Instrument {
   std::optional<BloombergId> bloomberg_id;
 
   std::optional<DatabaseId> database_id;
-  std::optional<PriceTick> price_tick;
+  core::PriceTickRanges price_tick_ranges;
   std::optional<QuantityTick> quantity_tick;
   std::optional<MinQuantity> min_quantity;
   std::optional<MaxQuantity> max_quantity;
@@ -32,6 +36,8 @@ struct Instrument {
 
   std::optional<PartyRole> party_role;
   std::optional<SecurityType> security_type;
+
+  EngineType engine_type{};
 
   [[nodiscard]]
   auto operator==(const Instrument&) const -> bool = default;

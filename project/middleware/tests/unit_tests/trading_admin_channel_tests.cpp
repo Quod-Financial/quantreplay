@@ -70,6 +70,30 @@ TEST_F(TradingAdminChannel, SendsSyncRecoverMarketStateRequest) {
   ASSERT_NO_THROW(send_admin_request(request, reply));
 }
 
+TEST_F(TradingAdminChannel, SendsSyncLadderPublicationRequest) {
+  bind_channel();
+  const protocol::LadderPublicationRequest request;
+  protocol::LadderPublicationReply reply;
+
+  EXPECT_CALL(receiver,
+              process(A<const protocol::LadderPublicationRequest&>(),
+                      A<protocol::LadderPublicationReply&>()));
+
+  ASSERT_NO_THROW(send_admin_request(request, reply));
+}
+
+TEST_F(TradingAdminChannel, SendsSyncLadderCancellationRequest) {
+  bind_channel();
+  const protocol::LadderCancellationRequest request{.ladder_id = LadderId{"1"}};
+  protocol::LadderCancellationReply reply;
+
+  EXPECT_CALL(receiver,
+              process(A<const protocol::LadderCancellationRequest&>(),
+                      A<protocol::LadderCancellationReply&>()));
+
+  ASSERT_NO_THROW(send_admin_request(request, reply));
+}
+
 TEST_F(TradingAdminChannel, ReportsChannelNotBoundWhenSendingSyncRequest) {
   constexpr protocol::HaltPhaseRequest request;
   protocol::HaltPhaseReply reply;

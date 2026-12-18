@@ -114,11 +114,10 @@ struct HttpFixSessionController : Test {
   }
 
   auto make_controller() -> FixSessionControllerImpl {
-    return FixSessionControllerImpl{accessor, config_provider, HostIp};
+    return FixSessionControllerImpl{accessor, VenueId, config_provider, HostIp};
   }
 
   void SetUp() override {
-    ON_CALL(*config_provider, venue_id()).WillByDefault(ReturnRef(VenueId));
     ON_CALL(*config_provider, session_settings())
         .WillByDefault(ReturnRef(session_settings_));
     ON_CALL(*accessor, select_all(_)).WillByDefault([this](const auto&) {

@@ -29,8 +29,14 @@ endif::[]
 
 * 1 - Market
 * 2 - Limit
+* D - PreviouslyQuoted
 
-| 44 | Price | C | Required for OrdType Limit.
+Limit is supported only on a Matching listing and PreviouslyQuoted only on a Quoting listing, see <<trading-msg-quoting>>.
+
+| 44 | Price | C | Required for OrdType Limit and PreviouslyQuoted. Not allowed for OrdType Market.
+
+| 117 | QuoteID | C | Required for OrdType PreviouslyQuoted: the MDEntryID (278) of the quote level to execute against, see <<trading-msg-quoting>>.
+Not allowed for OrdType Market on a Quoting listing. Ignored on a Matching listing.
 
 | 54 | Side | Y a| Side of order.
 
@@ -39,9 +45,9 @@ endif::[]
 * 5 - SellShort
 * 6 - SellShortExempt
 
-| => Component | <<common-components-instrument>> | Y | 
+| Component | <<common-components-instrument>> | Y |
 
-| 15 | Currency | C | For non-FX instruments, identifies currency used for price. 
+| 15 | Currency | C | For non-FX instruments, identifies currency used for price.
 Absence of this field is interpreted as the default for the security.
 
 For FX instruments, identifies currency used for quantity.
@@ -58,18 +64,22 @@ Required when SecurityIDSource = ISIN in the Instrument component.
 * 4 - Fill Or Kill
 * 6 - Good Till Date
 
-| 432 | ExpireDate | C | Date of order expiration (last day the order can trade), always expressed in terms of the local market date. 
+Not allowed on a Quoting listing.
+
+| 432 | ExpireDate | C | Date of order expiration (last day the order can trade), always expressed in terms of the local market date.
 Conditionally required if TimeInForce (59) = GTD and ExpireTime (126) is not specified.
+Not allowed on a Quoting listing.
 
-| 126 | ExpireTime | C | Time/Date of order expiration (always expressed in UTC). 
+| 126 | ExpireTime | C | Time/Date of order expiration (always expressed in UTC).
 Conditionally required if TimeInForce (59) = GTD and ExpireDate (432) is not specified.
+Not allowed on a Quoting listing.
 
-| Component | <<common-components-parties>> | N | 
+| Component | <<common-components-parties>> | N |
 
-| 1688 | ShortSellExemption Reason | N | Indicates the reason a short sale order is exempted from applicable regulation.
-Any integer value is accepted only when Side (54) = SellShortExempt
+| 1688 | ShortSaleExemptionReason | N | Indicates the reason a short sale order is exempted from applicable regulation.
+Any integer value is accepted. Ignored unless Side (54) = SellShortExempt.
 
-| Component | <<common-components-std-trailer>> | Y | 
+| Component | <<common-components-std-trailer>> | Y |
 |===
 
 [[trading-msg-exreport]]
@@ -88,7 +98,7 @@ Any integer value is accepted only when Side (54) = SellShortExempt
 
 | 41 | OrigClOrdID | N | Conditionally required for response to a Cancel or Cancel/Replace request.
 
-| 17 | ExecID | Y | Unique identifier of execution message. 
+| 17 | ExecID | Y | Unique identifier of execution message.
 ExecutionReport ExecID values are unique per listing per order.
 (Format:OrderID-Counter)
 
@@ -109,7 +119,7 @@ ExecutionReport ExecID values are unique per listing per order.
 * 5 - Replaced
 * 8 - Rejected
 
-| 6 | AvgPx | Y | Running weighted-average price of all fills on the current order up to and including this trade: stem:[AvgPx = \frac{\sum (LastPx_i \times LastQty_i)}{CumQty}], rounded (using normal standard rounding) to the instrument's price tick precision. Zero when no fills have occurred (e.g., ExecType (150) = New, ExecType (150) = Rejected, ExecType (150) = Canceled).
+| 6 | AvgPx | Y | Running weighted-average price of all fills on the current order up to and including this trade: stem:[AvgPx = \frac{\sum (LastPx_i \times LastQty_i)}{CumQty}], rounded (using normal standard rounding) to the price tick that the instrument has for the price range containing the unrounded average price. Zero when no fills have occurred (e.g., ExecType (150) = New, ExecType (150) = Rejected, ExecType (150) = Canceled).
 
 | 31 | LastPx | C | Price of this (last) fill. Required if ExecType (150) = Trade
 
@@ -117,7 +127,21 @@ ExecutionReport ExecID values are unique per listing per order.
 
 | 38 | OrderQty | Y | Total quantity of the order (LeavesQty + CumQty).
 
-| 44 | Price | C | Limit price of the order. Required for OrdType (40) = Limit.
+| 40 | OrdType | Y a| Order type. After an amendment that changes the order type, the new type is reported.
+
+* 1 - Market
+* 2 - Limit
+* D - PreviouslyQuoted
+
+| 44 | Price | C | Limit price of the order, or the price of a PreviouslyQuoted order. Required for OrdType (40) = Limit and OrdType (40) = PreviouslyQuoted.
+
+| 59 | TimeInForce | N a| Time in force of the order. An accepted market order on a Matching listing is reported as Immediate Or Cancel. Not reported for an order executed on a Quoting listing.
+
+* 0 - Day
+* 1 - Good Till Cancel
+* 3 - Immediate Or Cancel
+* 4 - Fill Or Kill
+* 6 - Good Till Date
 
 | 54 | Side | Y a| Side of order.
 
@@ -126,9 +150,9 @@ ExecutionReport ExecID values are unique per listing per order.
 * 5 - SellShort
 * 6 - SellShortExempt
 
-| => Component | <<common-components-instrument>> | Y | 
+| Component | <<common-components-instrument>> | Y |
 
-| 15 | Currency | C | For non-FX instruments, identifies currency used for price. 
+| 15 | Currency | C | For non-FX instruments, identifies currency used for price.
 Absence of this field is interpreted as the default for the security.
 
 For FX instruments, identifies currency used for quantity.
@@ -141,12 +165,12 @@ Required when SecurityIDSource = ISIN in the Instrument component.
 
 | 14 | CumQty | Y | Currently executed quantity for chain of orders.
 
-| Component | <<common-components-parties>> | N | 
+| Component | <<common-components-parties>> | N |
 
-| 1688 | ShortSellExemptionReason | N | Indicates the reason a short sale order is exempted from applicable regulation.
-The exact value is reported as specified in NewOrderSingle/OrderCancelReplaceRequest in ShortSellExemptionReason (1688) for orders with Side (54) = SellShortExempt.
+| 1688 | ShortSaleExemptionReason | N | Indicates the reason a short sale order is exempted from applicable regulation.
+Reported as specified in the NewOrderSingle or OrderCancelReplaceRequest, for orders with Side (54) = SellShortExempt.
 
-| Component | <<common-components-std-trailer>> | Y | 
+| Component | <<common-components-std-trailer>> | Y |
 |===
 
 
@@ -179,7 +203,9 @@ The exact value is reported as specified in NewOrderSingle/OrderCancelReplaceReq
 * 1 - Market
 * 2 - Limit
 
-| 44 | Price | C | Required for OrdType Limit.
+A value other than the type of the resting order changes the order type, see <<message-flows-trd-msg-odr-cl-rep-req>>.
+
+| 44 | Price | C | Required for OrdType Limit. Not allowed for OrdType Market.
 
 | 54 | Side | Y a| Side of order.
 
@@ -188,9 +214,9 @@ The exact value is reported as specified in NewOrderSingle/OrderCancelReplaceReq
 * 5 - SellShort
 * 6 - SellShortExempt
 
-| => Component | <<common-components-instrument>> | Y | 
+| Component | <<common-components-instrument>> | Y |
 
-| 15 | Currency | C | For non-FX instruments, identifies currency used for price. 
+| 15 | Currency | C | For non-FX instruments, identifies currency used for price.
 Absence of this field is interpreted as the default for the security.
 
 For FX instruments, identifies currency used for quantity.
@@ -199,13 +225,34 @@ Required when SecurityIDSource = ISIN in the Instrument component.
 
 | 60 | TransactTime | Y | Time this order request was initiated/released.
 
+| 59 | TimeInForce | C a| Specifies how long the order remains in effect.
 
-| Component | <<common-components-parties>> | N | 
+* 0 - Day
+* 1 - Good Till Cancel
+* 3 - Immediate Or Cancel
+* 4 - Fill Or Kill
+* 6 - Good Till Date
 
-| 1688 | ShortSellExemptionReason | N | Indicates the reason a short sale order is exempted from applicable regulation.
-Any integer value is accepted only when Side (54) = SellShortExempt.
+When a limit order is amended without changing its type, must be equal to the TimeInForce of the order. Absence of this field is interpreted as Day.
 
-| Component | <<common-components-std-trailer>> | Y | 
+Not allowed when a limit order is amended to Market; the order becomes Immediate Or Cancel.
+
+Required when a market order is amended to Limit; the order takes this value.
+
+Has no effect when a market order is amended without changing its type.
+
+| 432 | ExpireDate | C | Date of order expiration (last day the order can trade), always expressed in terms of the local market date.
+Conditionally required if TimeInForce (59) = GTD and ExpireTime (126) is not specified.
+
+| 126 | ExpireTime | C | Time/Date of order expiration (always expressed in UTC).
+Conditionally required if TimeInForce (59) = GTD and ExpireDate (432) is not specified.
+
+| Component | <<common-components-parties>> | N |
+
+| 1688 | ShortSaleExemptionReason | N | Indicates the reason a short sale order is exempted from applicable regulation.
+Any integer value is accepted. Ignored unless Side (54) = SellShortExempt.
+
+| Component | <<common-components-std-trailer>> | Y |
 |===
 
 
@@ -232,9 +279,9 @@ Any integer value is accepted only when Side (54) = SellShortExempt.
 * 5 - SellShort
 * 6 - SellShortExempt
 
-| => Component | <<common-components-instrument>> | Y | 
+| Component | <<common-components-instrument>> | Y |
 
-| 15 | Currency | C | For non-FX instruments, identifies currency used for price. 
+| 15 | Currency | C | For non-FX instruments, identifies currency used for price.
 Absence of this field is interpreted as the default for the security.
 
 For FX instruments, identifies currency used for quantity.
@@ -243,9 +290,9 @@ Required when SecurityIDSource = ISIN in the Instrument component.
 
 | 60 | TransactTime | Y | Time this order request was initiated/released.
 
-| Component | <<common-components-parties>> | N | 
+| Component | <<common-components-parties>> | N |
 
-| Component | <<common-components-std-trailer>> | Y | 
+| Component | <<common-components-std-trailer>> | Y |
 |===
 
 
@@ -282,8 +329,62 @@ Required when SecurityIDSource = ISIN in the Instrument component.
 
 | 58 | Text | N | Free format text string.
 
-| Component | <<common-components-std-trailer>> | Y | 
+| Component | <<common-components-std-trailer>> | Y |
 |===
+
+[[trading-msg-quoting]]
+=== Orders on Quoting Listings
+
+On a <<general-quoting-listings,Quoting listing>>, a NewOrderSingle (35=D) executes against the active quotes of the listing, whose levels are the entries of the MarketDataSnapshotFullRefresh (35=W) messages described in <<pretrade-messages-quoting>>.
+The order is either filled in full right away or rejected: it never rests, and an OrderCancelReplaceRequest (35=G) or OrderCancelRequest (35=F) for a Quoting listing is always rejected.
+The ExecutionReports and the rejections are described in <<message-flows-trd-msg-quoting>>.
+
+The NewOrderSingle fields are used as on a Matching listing, with the following differences:
+
+* OrdType (40) must be Market (1) or PreviouslyQuoted (D).
+* A Market order carries neither Price (44) nor QuoteID (117).
+It executes against the most recently published quote that is still active, and is rejected when its SenderCompID (49) has already executed that quote, even if an older active quote has not been executed by that SenderCompID.
+* A PreviouslyQuoted order carries both: QuoteID (117) is the MDEntryID (278) of the quote level to execute against, and Price (44) must be equal to the price of that level.
+The level may belong to any active quote of the listing, and must be on the side facing the order.
+* TimeInForce (59), ExpireTime (126) and ExpireDate (432) are not allowed.
+* The price tick and the quantity minimum, maximum and multiple of the listing do not apply: OrderQty (38) must fit a quote level, as described below.
+
+A Buy order executes against the Offer levels of a quote, and a Sell, SellShort or SellShortExempt order against its Bid levels.
+
+The levels of a quote are tiered: each level of a side is executable on its own, for a range of quantities.
+The levels of a side are ranked by ascending quantity (MDEntrySize), whatever their prices; among levels of equal quantity, the best-priced one (the lowest Offer, the highest Bid) comes first, and levels of equal quantity and price keep the order in which they were sent when the quote was published.
+The first level covers the quantities above 0 up to and including its quantity, and each following level the quantities above the quantity of the previous level up to and including its own.
+A level whose quantity equals that of the previous level covers no quantity and is never executed, and a quantity above the largest level quantity of the side is rejected.
+
+* A Market order executes at the price of the level whose range contains its OrderQty (38).
+* A PreviouslyQuoted order executes at the price of the level named by its QuoteID (117), and only when its OrderQty (38) is within the range of that level.
+
+For example, Buy orders against a quote with the Offer levels 5 @ 8, 10 @ 9 and 15 @ 11 (quantity @ price) execute as follows:
+
+[cols="20,20,20,20,20"]
+|===
+| OrderQty (38) | Market order | PreviouslyQuoted order for the level 5 @ 8, Price (44) = 8 | PreviouslyQuoted order for the level 10 @ 9, Price (44) = 9 | PreviouslyQuoted order for the level 15 @ 11, Price (44) = 11
+
+| 0 | rejected | rejected | rejected | rejected
+
+| 3 | filled at 8 | filled at 8 | rejected | rejected
+
+| 5 | filled at 8 | filled at 8 | rejected | rejected
+
+| 7 | filled at 9 | rejected | filled at 9 | rejected
+
+| 10 | filled at 9 | rejected | filled at 9 | rejected
+
+| 15 | filled at 11 | rejected | rejected | filled at 11
+
+| 18 | rejected | rejected | rejected | rejected
+|===
+
+Each SenderCompID (49) can execute a quote once: after an order is filled against a level of a quote, no level of that quote can be executed by another order of the same SenderCompID, while orders of other SenderCompIDs can still execute it.
+A rejected order does not count.
+This holds across logouts and reconnections for as long as the quote is active.
+
+An execution changes nothing else: the quote stays active, it is not sent again to the market data subscriptions, and no trade or other market data is published.
 
 
 

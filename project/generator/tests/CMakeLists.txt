@@ -30,6 +30,7 @@ add_target_tests(
     unit_tests/historical/adapters/csv_reader_tests.cpp
     unit_tests/historical/adapters/data_access_adapter_tests.cpp
     unit_tests/historical/data/action_tests.cpp
+    unit_tests/historical/data/instrument_filter_tests.cpp
     unit_tests/historical/data/level_checks_tests.cpp
     unit_tests/historical/data/level_tests.cpp
     unit_tests/historical/data/provider_tests.cpp
@@ -70,6 +71,7 @@ add_target_tests(
     unit_tests/random/generators/counterparty_generator_tests.cpp
     unit_tests/random/generators/event_generator_tests.cpp
     unit_tests/random/generators/price_generator_tests.cpp
+    unit_tests/random/generators/price_walk_tests.cpp
     unit_tests/random/generators/quantity_generator_tests.cpp
     unit_tests/random/generators/resting_order_action_generator_tests.cpp
     unit_tests/random/generators/value_generator_impl_tests.cpp
@@ -83,4 +85,5 @@ add_target_tests(
     unit_tests/registry/registry_updater_tests.cpp
     unit_tests/tracing/json_tracer_tests.cpp
     unit_tests/tracing/trace_value_tests.cpp
+    unit_tests/utils/price_seed_selection_tests.cpp
     unit_tests/utils/validator_tests.cpp)

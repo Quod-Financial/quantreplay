@@ -26,11 +26,12 @@ namespace {
 auto setup_client_request_validator(const Configuration& configuration)
     -> std::unique_ptr<order::Validator> {
   auto validator = std::make_unique<order::ClientRequestValidator>();
-  validator->configure({.clock = configuration.clock,
-                        .min_quantity = configuration.order_min_quantity,
-                        .max_quantity = configuration.order_max_quantity,
-                        .quantity_tick = configuration.order_quantity_tick,
-                        .price_tick = configuration.order_price_tick});
+  validator->configure(
+      {.clock = configuration.clock,
+       .min_quantity = configuration.order_min_quantity,
+       .max_quantity = configuration.order_max_quantity,
+       .quantity_tick = configuration.order_quantity_tick,
+       .price_tick_ranges = configuration.order_price_tick_ranges});
   return validator;
 }
 
@@ -51,11 +52,12 @@ auto resolve_reference_price(TradingPhase phase,
                              const AuctionReferencePriceProvider& provider)
     -> std::optional<Price> {
   using Phase = TradingPhase::Option;
-  switch (phase) {
+  switch (static_cast<Phase>(phase)) {
     case Phase::OpeningAuction:
       return provider.closing_price();
     case Phase::ClosingAuction:
     case Phase::IntradayAuction:
+    case Phase::UnscheduledIntradayAuction:
       return provider.last_open_phase_traded_price();
     case Phase::Open:
     case Phase::Closed:
@@ -71,12 +73,12 @@ OrderSystemFacade::OrderSystemFacade(
     EventListener& event_listener,
     const AuctionReferencePriceProvider& reference_price_provider,
     const Instrument& instrument,
-    const Configuration& configuration,
+    Configuration configuration,
     std::unique_ptr<order::OrderIdGenerator> order_id_generator,
     std::unique_ptr<order::Validator> validator,
     std::unique_ptr<order::RejectNotifier> reject_notifier,
     std::unique_ptr<OrderBook> depr_order_book)
-    : configuration_(configuration),
+    : configuration_(std::move(configuration)),
       phase_handler_(event_listener),
       halt_not_closed_phase_setting_{},
       instrument_matcher_{instrument::Matcher::create(instrument)},
@@ -102,14 +104,14 @@ auto OrderSystemFacade::process(const protocol::OrderPlacementRequest& request)
       [&](LimitOrder order) -> OrderBookUpdates {
         return place_limit_order(*event_listener_,
                                  *depr_order_book_,
-                                 configuration_.order_price_tick,
+                                 configuration_.order_price_tick_ranges,
                                  std::move(order),
                                  context);
       },
       [&](MarketOrder order) -> OrderBookUpdates {
         return place_market_order(*event_listener_,
                                   *depr_order_book_,
-                                  configuration_.order_price_tick,
+                                  configuration_.order_price_tick_ranges,
                                   std::move(order),
                                   context);
       },
@@ -128,29 +130,28 @@ auto OrderSystemFacade::process(
     return;
   }
 
-  ModificationInterpreter interpreter;
-  const auto in_auction_call = phase_handler_.in_auction_call();
   const auto context = make_action_context();
   const auto dispatcher = core::overload(
       [&](LimitUpdate update) -> OrderBookUpdates {
         return amend_limit_order(*event_listener_,
                                  *depr_order_book_,
-                                 configuration_.order_price_tick,
+                                 configuration_.order_price_tick_ranges,
                                  std::move(update),
                                  context);
       },
       [&](MarketUpdate update) -> OrderBookUpdates {
         return amend_market_order(*event_listener_,
                                   *depr_order_book_,
-                                  configuration_.order_price_tick,
-                                  std::move(update));
+                                  configuration_.order_price_tick_ranges,
+                                  std::move(update),
+                                  context);
       },
       [&](OrderRequestError error) -> OrderBookUpdates {
         reject_notifier_->notify_rejected(request, describe(error));
         return {};
       });
 
-  auto interpretation = interpreter.interpret(request, in_auction_call);
+  auto interpretation = ModificationInterpreter::interpret(request);
   refresh_auction_indicative(std::visit(dispatcher, interpretation));
 }
 
@@ -160,13 +161,12 @@ auto OrderSystemFacade::process(
     return;
   }
 
-  CancellationInterpreter interpreter;
   const auto context = make_action_context();
   const auto dispatcher = core::overload(
       [&](const OrderCancel& cancel) -> OrderBookUpdates {
         return cancel_order(*event_listener_,
                             *depr_order_book_,
-                            configuration_.order_price_tick,
+                            configuration_.order_price_tick_ranges,
                             cancel,
                             context);
       },
@@ -175,7 +175,7 @@ auto OrderSystemFacade::process(
         return {};
       });
 
-  auto interpretation = interpreter.interpret(request);
+  auto interpretation = CancellationInterpreter::interpret(request);
   refresh_auction_indicative(std::visit(dispatcher, interpretation));
 }
 
@@ -304,7 +304,7 @@ auto OrderSystemFacade::refresh_auction_indicative(
 
 auto OrderSystemFacade::handle(const event::Tick& tick) -> void {
   order::SystemElimination eliminator(
-      *event_listener_, tick, configuration_.order_price_tick);
+      *event_listener_, tick, configuration_.order_price_tick_ranges);
   eliminator(*depr_order_book_);
 
   early_price_reporter_(tick, auction_price_calculator_.auction_result());
@@ -320,15 +320,16 @@ auto OrderSystemFacade::handle(const event::PhaseTransition& phase_transition)
       Phase::Settings{.allow_cancels = false});
 
   if (was_trade_at_last && !phase_handler_.in_trade_at_last()) {
-    order::TradeAtLastElimination eliminator(*event_listener_,
-                                             configuration_.order_price_tick);
+    order::TradeAtLastElimination eliminator(
+        *event_listener_, configuration_.order_price_tick_ranges);
     eliminator(*depr_order_book_);
   }
 
   if (phase_handler_.in_closed_phase()) {
-    order::ClosedPhaseElimination eliminator(*event_listener_,
-                                             phase_transition.tz_time_point,
-                                             configuration_.order_price_tick);
+    order::ClosedPhaseElimination eliminator(
+        *event_listener_,
+        phase_transition.tz_time_point,
+        configuration_.order_price_tick_ranges);
     eliminator(*depr_order_book_);
   } else if (phase_changed && phase_handler_.in_auction_call()) {
     auction_price_calculator_ = AuctionPriceCalculator{
@@ -346,7 +347,7 @@ auto OrderSystemFacade::handle(const event::PhaseTransition& phase_transition)
 
     order::AuctionUncross uncross(*event_listener_,
                                   phase_handler_.current_phase(),
-                                  configuration_.order_price_tick);
+                                  configuration_.order_price_tick_ranges);
     uncross(*depr_order_book_, result);
 
     // Emit after the uncross: the cache applies notifications in arrival order,
@@ -358,7 +359,7 @@ auto OrderSystemFacade::handle(const event::PhaseTransition& phase_transition)
       prices.clearing_value =
           TradeResult{.price = result->price, .quantity = result->quantity};
     }
-    event_listener_->on(Event(OrderBookNotification{std::move(prices)}));
+    event_listener_->on(Event(OrderBookNotification{prices}));
     return PhaseTransitionOutcome::AuctionUncross;
   }
 
@@ -369,7 +370,7 @@ auto OrderSystemFacade::handle_disconnection(const protocol::Session& session)
     -> void {
   if (configuration_.enable_cancel_on_disconnect) {
     order::OnDisconnectElimination eliminator(
-        *event_listener_, session, configuration_.order_price_tick);
+        *event_listener_, session, configuration_.order_price_tick_ranges);
     eliminator(*depr_order_book_);
     log::debug("eliminated orders due to user disconnect: {}", session);
     return;

@@ -8,14 +8,18 @@ add_target_tests(
     mocks/fix_session_accessor.hpp
     mocks/fix_session_controller.hpp
     mocks/generator_admin_receiver.hpp
+    mocks/generator_controller.hpp
     mocks/get_processor.hpp
     mocks/head_processor.hpp
+    mocks/ladder_controller.hpp
     mocks/listing_accessor.hpp
     mocks/post_processor.hpp
+    mocks/price_seed_accessor.hpp
     mocks/put_processor.hpp
     mocks/redirection_processor.hpp
     mocks/redirector.hpp
     mocks/resolver.hpp
+    mocks/setting_accessor.hpp
     mocks/trading_admin_request_receiver.hpp
     mocks/trading_controller.hpp
     mocks/venue_accessor.hpp
@@ -26,9 +30,14 @@ add_target_tests(
   UNIT_TESTS
     unit_tests/config_provider_tests.cpp
     unit_tests/controllers/app_controller_tests.cpp
+    unit_tests/controllers/datasource_controller_tests.cpp
     unit_tests/controllers/fix_session_controller_tests.cpp
+    unit_tests/controllers/generator_controller_tests.cpp
+    unit_tests/controllers/ladder_controller_tests.cpp
     unit_tests/controllers/listing_controller_tests.cpp
+    unit_tests/controllers/price_seed_controller_tests.cpp
     unit_tests/controllers/trading_controller_tests.cpp
+    unit_tests/controllers/venue_controller_tests.cpp
     unit_tests/headers/content_disposition_attachment_tests.cpp
     unit_tests/headers/x_api_version_tests.cpp
     unit_tests/marshalling/json/detail/enumeration_resolver_tests.cpp
@@ -41,11 +50,15 @@ add_target_tests(
     unit_tests/marshalling/json/fix_session_marshalling_tests.cpp
     unit_tests/marshalling/json/listing_marshalling_tests.cpp
     unit_tests/marshalling/json/price_seed_marshalling_tests.cpp
+    unit_tests/marshalling/json/resume_unmarshalling_tests.cpp
     unit_tests/marshalling/json/setting_marshalling_tests.cpp
     unit_tests/marshalling/json/venue_marshalling_tests.cpp
+    unit_tests/processors/delete_processor_tests.cpp
     unit_tests/processors/get_processor_tests.cpp
     unit_tests/processors/head_processor_tests.cpp
     unit_tests/processors/post_processor_tests.cpp
+    unit_tests/processors/put_processor_tests.cpp
+    unit_tests/processors/target_venue_tests.cpp
     unit_tests/redirect/destination_resolver_tests.cpp
     unit_tests/redirect/redirection_processor_tests.cpp
     unit_tests/redirect/request_redirector_tests.cpp

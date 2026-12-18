@@ -4,6 +4,7 @@
 
 #include <chrono>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -19,6 +20,7 @@ namespace simulator::http::test {
 namespace {
 
 using ::testing::HasSubstr;
+using ::testing::IsEmpty;
 using ::testing::NiceMock;
 using ::testing::ReturnRef;
 
@@ -166,6 +168,70 @@ TEST_F(FormatCurrentVenueStatus, ReturnsStatusWithFixSessions) {
   ASSERT_THAT(venue_status, HasSubstr(R"("sessions":[)"));
   ASSERT_THAT(venue_status, HasSubstr(expected_connected_session));
   ASSERT_THAT(venue_status, HasSubstr(expected_never_connected_session));
+}
+
+struct FormatAdminOnlyInstanceStatus : public ::testing::Test {
+  const core::tz_us start_time{std::chrono::microseconds(1773840208583000)};
+  const std::string version{"test-version"};
+  NiceMock<mock::ConfigProvider> config_provider;
+
+ private:
+  auto SetUp() -> void override {
+    ON_CALL(config_provider, venue_start_time)
+        .WillByDefault(ReturnRef(start_time));
+    ON_CALL(config_provider, version).WillByDefault(ReturnRef(version));
+  }
+};
+
+TEST_F(FormatAdminOnlyInstanceStatus,
+       ReturnsBlankVenueWithStartTimeAndVersionAndNoSessions) {
+  // clang-format off
+  constexpr std::string_view expected_status{
+      R"({"id":"",)"
+      R"("name":"",)"
+      R"("startTime":"2026-03-18 13:23:28.583000",)"
+      R"("version":"test-version",)"
+      R"("sessionSettings":[],)"
+      R"("sessions":[],)"
+      R"("statusCode":200})"};
+  // clang-format on
+
+  ASSERT_EQ(format_admin_only_instance_status(config_provider),
+            expected_status);
+}
+
+TEST(FormatVenueRequiredResponse, ReturnsAdminOnlyInstanceMessage) {
+  // clang-format off
+  constexpr std::string_view expected_response{
+      R"({"result":"This simulator instance is admin-only and is not )"
+      R"(associated with a venue. Specify a venue ID."})"};
+  // clang-format on
+
+  ASSERT_EQ(format_venue_required_response(), expected_response);
+}
+
+struct Entity {};
+
+struct EncodingMarshaller {
+  static auto marshall(const Entity& /*entity*/) -> std::string {
+    return R"({"id":"LSE"})";
+  }
+};
+
+struct FailingMarshaller {
+  static auto marshall(const Entity& /*entity*/) -> std::string {
+    throw std::logic_error{"undefined enumeration value"};
+  }
+};
+
+TEST(FormatWrittenEntityResponse, ReturnsEmptyBodyIfEntityCanNotBeMarshalled) {
+  ASSERT_THAT(format_written_entity_response<FailingMarshaller>(Entity{}),
+              IsEmpty());
+}
+
+TEST(FormatWrittenEntityResponse, ReturnsMarshalledEntity) {
+  ASSERT_EQ(format_written_entity_response<EncodingMarshaller>(Entity{}),
+            R"({"id":"LSE"})");
 }
 
 }  // namespace

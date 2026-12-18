@@ -1,6 +1,7 @@
 #ifndef SIMULATOR_HTTP_HTTP_HPP_
 #define SIMULATOR_HTTP_HTTP_HPP_
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <vector>
@@ -37,6 +38,9 @@ auto create_http_server(
     data_layer::database::Context db,
     ControlCallbacks callbacks,
     const std::vector<core::FixSessionSettings>& session_settings) -> Server;
+
+auto create_admin_only_http_server(data_layer::database::Context database,
+                                   std::uint16_t rest_port) -> Server;
 
 auto launch_http_server(Server& server) -> void;
 

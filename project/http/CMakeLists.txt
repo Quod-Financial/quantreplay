@@ -6,7 +6,7 @@ project(http
 #------------------------------------------------------------------------------#
 
 ensure_project_dependency_exist(Pistache::Pistache)
-ensure_project_dependency_exist(RapidJSON::RapidJSON)
+ensure_project_dependency_exist(rapidjson)
 ensure_project_dependency_exist(httplib::httplib)
 ensure_project_dependency_exist(libzip::zip)
 ensure_project_dependency_exist(simulator::core)
@@ -26,6 +26,8 @@ add_static_library(
     ih/controllers/app_controller.hpp
     ih/controllers/datasource_controller.hpp
     ih/controllers/fix_session_controller.hpp
+    ih/controllers/generator_controller.hpp
+    ih/controllers/ladder_controller.hpp
     ih/controllers/listing_controller.hpp
     ih/controllers/price_seed_controller.hpp
     ih/controllers/setting_controller.hpp
@@ -38,6 +40,7 @@ add_static_library(
     ih/data_bridge/price_seed_accessor.hpp
     ih/data_bridge/setting_accessor.hpp
     ih/data_bridge/venue_accessor.hpp
+    ih/data_bridge/venue_listing_key.hpp
     ih/formatters/redirect.hpp
     ih/formatters/request_formatter.hpp
     ih/headers/content_disposition_attachment.hpp
@@ -54,8 +57,10 @@ add_static_library(
     ih/marshalling/json/fix_session.hpp
     ih/marshalling/json/generator.hpp
     ih/marshalling/json/halt.hpp
+    ih/marshalling/json/ladder.hpp
     ih/marshalling/json/listing.hpp
     ih/marshalling/json/price_seed.hpp
+    ih/marshalling/json/resume.hpp
     ih/marshalling/json/setting.hpp
     ih/marshalling/json/venue.hpp
     ih/redirect/destination.hpp
@@ -73,9 +78,12 @@ add_static_library(
     ih/processors/delete_processor.hpp
     ih/processors/get_processor.hpp
     ih/processors/head_processor.hpp
+    ih/processors/path_parameters.hpp
     ih/processors/post_processor.hpp
     ih/processors/put_processor.hpp
+    ih/processors/target_venue.hpp
     ih/config_provider.hpp
+    ih/current_venue.hpp
     ih/endpoint.hpp
     ih/router.hpp
     ih/server.hpp
@@ -84,6 +92,8 @@ add_static_library(
     src/controllers/app_controller.cpp
     src/controllers/datasource_controller.cpp
     src/controllers/fix_session_controller.cpp
+    src/controllers/generator_controller.cpp
+    src/controllers/ladder_controller.cpp
     src/controllers/listing_controller.cpp
     src/controllers/price_seed_controller.cpp
     src/controllers/setting_controller.cpp
@@ -101,15 +111,19 @@ add_static_library(
     src/marshalling/json/fix_session.cpp
     src/marshalling/json/generator.cpp
     src/marshalling/json/halt.cpp
+    src/marshalling/json/ladder.cpp
     src/marshalling/json/listing.cpp
     src/marshalling/json/price_seed.cpp
+    src/marshalling/json/resume.cpp
     src/marshalling/json/setting.cpp
     src/marshalling/json/venue.cpp
     src/processors/delete_processor.cpp
     src/processors/get_processor.cpp
     src/processors/head_processor.cpp
+    src/processors/path_parameters.cpp
     src/processors/post_processor.cpp
     src/processors/put_processor.cpp
+    src/processors/target_venue.cpp
     src/utils/compression.cpp
     src/redirect/destination_resolver.cpp
     src/redirect/redirection_processor.cpp
@@ -127,7 +141,7 @@ add_static_library(
     ${PROJECT_SOURCE_DIR}
   PRIVATE_DEPENDENCIES
     Pistache::Pistache
-    RapidJSON::RapidJSON
+    rapidjson
     httplib::httplib
     libzip::zip
     tl::expected

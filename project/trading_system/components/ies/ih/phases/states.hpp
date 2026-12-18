@@ -38,6 +38,11 @@ class OpenState {
   auto resume(const protocol::ResumePhaseRequest& request,
               protocol::ResumePhaseReply& reply) const -> std::optional<State>;
 
+  auto resume_with_auction(const AuctionActivation& activation,
+                           core::local_us now,
+                           protocol::ResumePhaseReply& reply) const
+      -> std::optional<State>;
+
   auto update(const Phase& scheduled_phase) const -> std::optional<State>;
 
   auto phase() const -> Phase;
@@ -62,6 +67,11 @@ class ClosedState {
   auto resume(const protocol::ResumePhaseRequest& request,
               protocol::ResumePhaseReply& reply) const -> std::optional<State>;
 
+  auto resume_with_auction(const AuctionActivation& activation,
+                           core::local_us now,
+                           protocol::ResumePhaseReply& reply) const
+      -> std::optional<State>;
+
   auto update(const Phase& scheduled_phase) const -> std::optional<State>;
 
   auto phase() const -> Phase;
@@ -81,6 +91,11 @@ class AuctionState {
 
   auto resume(const protocol::ResumePhaseRequest& request,
               protocol::ResumePhaseReply& reply) const -> std::optional<State>;
+
+  auto resume_with_auction(const AuctionActivation& activation,
+                           core::local_us now,
+                           protocol::ResumePhaseReply& reply) const
+      -> std::optional<State>;
 
   auto update(const Phase& scheduled_phase) const -> std::optional<State>;
 
@@ -120,6 +135,11 @@ class TradeAtLastState {
 
   auto resume(const protocol::ResumePhaseRequest& request,
               protocol::ResumePhaseReply& reply) const -> std::optional<State>;
+
+  auto resume_with_auction(const AuctionActivation& activation,
+                           core::local_us now,
+                           protocol::ResumePhaseReply& reply) const
+      -> std::optional<State>;
 
   auto update(const Phase& scheduled_phase) const -> std::optional<State>;
 

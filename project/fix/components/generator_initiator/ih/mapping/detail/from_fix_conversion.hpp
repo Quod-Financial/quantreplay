@@ -7,7 +7,6 @@
 #include <limits>
 #include <type_traits>
 
-#include "common/custom_fields.hpp"
 #include "common/mapping/detail/definitions.hpp"
 #include "common/mapping/detail/error_reporting.hpp"
 #include "core/common/meta.hpp"

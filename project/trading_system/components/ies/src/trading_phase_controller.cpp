@@ -67,6 +67,11 @@ auto TradingPhaseController::set_uncross_delay_generator(
   log::debug("auction uncross delay generator was set");
 }
 
+auto TradingPhaseController::set_system_clock(SystemClock clock) -> void {
+  system_clock_ = std::move(clock);
+  log::debug("phase controller system clock was set");
+}
+
 auto TradingPhaseController::update(const event::Tick& tick) -> void {
   std::lock_guard lock{mutex_};
 
@@ -104,14 +109,19 @@ auto TradingPhaseController::process(protocol::HaltPhaseRequest request,
   }
 }
 
-auto TradingPhaseController::process(
-    [[maybe_unused]] protocol::ResumePhaseRequest request,
-    protocol::ResumePhaseReply& reply) -> void {
+auto TradingPhaseController::process(protocol::ResumePhaseRequest request,
+                                     protocol::ResumePhaseReply& reply)
+    -> void {
   std::lock_guard lock{mutex_};
 
   if (!active_state_) {
     reply.result = protocol::ResumePhaseReply::Result::NoRequestedHalt;
     log::debug("resume phase request was rejected, no active phase");
+    return;
+  }
+
+  if (request.auction) {
+    resume_with_auction(*request.auction, reply);
     return;
   }
 
@@ -124,6 +134,37 @@ auto TradingPhaseController::process(
     active_state_ = new_state;
     send_phase_transition(create_tz_time_point());
   }
+}
+
+auto TradingPhaseController::resume_with_auction(
+    const protocol::ResumePhaseRequest::Auction& auction,
+    protocol::ResumePhaseReply& reply) -> void {
+  const auto tz_now = create_tz_time_point();
+  const auto now = core::as_local_time(tz_now);
+  const core::local_us end =
+      std::chrono::floor<std::chrono::days>(now) + auction.end_time;
+
+  const AuctionActivation activation{
+      .end = end,
+      .uncross_at = pick_uncross_time(end, auction.end_time_range, now)};
+
+  const auto new_state = std::visit(
+      [&activation, now, &reply](const auto& state) -> std::optional<State> {
+        return state.resume_with_auction(activation, now, reply);
+      },
+      *active_state_);
+  if (!new_state) {
+    return;
+  }
+
+  log::info(
+      "resuming the requested halt with an unscheduled intraday auction "
+      "uncrossing at {} (requested end {})",
+      activation.uncross_at,
+      activation.end);
+
+  active_state_ = new_state;
+  send_phase_transition(tz_now);
 }
 
 auto TradingPhaseController::enter_scheduled_phase(
@@ -233,7 +274,7 @@ auto TradingPhaseController::pick_uncross_time(core::local_us end,
 }
 
 auto TradingPhaseController::create_tz_time_point() const -> core::tz_us {
-  return core::as_tz_time(core::get_current_system_time(), tz_clock_);
+  return core::as_tz_time(system_clock_(), tz_clock_);
 }
 
 auto TradingPhaseController::send_phase_transition(

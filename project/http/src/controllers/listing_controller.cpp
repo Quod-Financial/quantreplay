@@ -2,6 +2,7 @@
 
 #include <fmt/format.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -13,6 +14,7 @@
 #include "core/tools/numeric.hpp"
 #include "data_layer/api/models/datasource.hpp"
 #include "data_layer/api/models/listing.hpp"
+#include "data_layer/api/models/price_tick_range.hpp"
 #include "ih/marshalling/json/detail/keys.hpp"
 #include "ih/marshalling/json/listing.hpp"
 #include "ih/utils/response_formatters.hpp"
@@ -90,22 +92,220 @@ auto resolve_random_price_settings(
 
 ListingController::ListingController(
     std::unique_ptr<data_bridge::ListingAccessor> data_accessor,
-    std::unique_ptr<data_bridge::DatasourceAccessor>
-        datasource_accessor) noexcept
+    std::unique_ptr<data_bridge::DatasourceAccessor> datasource_accessor,
+    std::shared_ptr<data_bridge::VenueAccessor> venue_accessor) noexcept
     : data_accessor_{std::move(data_accessor)},
-      datasource_accessor_{std::move(datasource_accessor)} {}
+      datasource_accessor_{std::move(datasource_accessor)},
+      venue_accessor_{std::move(venue_accessor)} {}
 
 auto ListingController::select_listing(const std::string& key) const -> Result {
+  return reply_with_selected_listing(select_listing_by(key));
+}
+
+auto ListingController::select_all_listings() const -> Result {
+  return reply_with_selected_listings(data_accessor_->select_all());
+}
+
+auto ListingController::select_venue_listing(
+    const data_bridge::VenueListingKey& key) const -> Result {
+  if (auto validation = venue_exists(key.venue_id); !validation.has_value()) {
+    return std::move(validation.error());
+  }
+
+  return reply_with_selected_listing(select_listing_by(key));
+}
+
+auto ListingController::select_all_venue_listings(
+    const std::string& venue_id) const -> Result {
+  if (auto validation = venue_exists(venue_id); !validation.has_value()) {
+    return std::move(validation.error());
+  }
+
+  return reply_with_selected_listings(
+      data_accessor_->select_all_of_venue(venue_id));
+}
+
+auto ListingController::insert_listing(const std::string& body) const
+    -> Result {
   Pistache::Http::Code code{};
   std::string content{};
 
-  auto result = [&] {
-    if (core::is_number(key)) {
-      const std::uint64_t listing_id = std::stoull(key);
-      return data_accessor_->select_single(listing_id);
+  data_layer::Listing::Patch listing_snapshot;
+  if (!unmarshall_request_body(body, listing_snapshot, code, content)) {
+    return std::make_pair(code, std::move(content));
+  }
+
+  if (auto validation = new_listing_has_engine_type(listing_snapshot);
+      !validation.has_value()) {
+    return std::move(validation.error());
+  }
+
+  if (auto validation =
+          validate_random_price_source(listing_snapshot, std::nullopt);
+      !validation.has_value()) {
+    return std::move(validation.error());
+  }
+
+  if (auto validation = validate_price_tick_ranges(listing_snapshot);
+      !validation.has_value()) {
+    return std::move(validation.error());
+  }
+
+  auto result = data_accessor_->add(listing_snapshot);
+  if (result) {
+    log::info("successfully added a new listing");
+    code = Pistache::Http::Code::Created;
+    content = format_written_entity_response<json::ListingMarshaller>(*result);
+  } else {
+    const auto failure = result.error();
+    content = format_error_response(failure);
+    switch (failure) {
+      case data_bridge::Failure::MalformedInput:
+      case data_bridge::Failure::DataIntegrityViolationError:
+        code = Pistache::Http::Code::Bad_Request;
+        break;
+      default:
+        code = Pistache::Http::Code::Internal_Server_Error;
+        break;
     }
-    return data_accessor_->select_single(key);
-  }();
+  }
+
+  return std::make_pair(code, std::move(content));
+}
+
+template <typename Key>
+auto ListingController::update_listing_by(const Key& key,
+                                          const std::string& body) const
+    -> Result {
+  Pistache::Http::Code code{};
+  std::string content{};
+
+  data_layer::Listing::Patch patch{};
+  if (!unmarshall_request_body(body, patch, code, content)) {
+    return std::make_pair(code, std::move(content));
+  }
+
+  if (patch.random_price_sources().has_value() || patch.symbol().has_value() ||
+      patch.venue_id().has_value()) {
+    auto current = select_listing_by(key);
+
+    if (!current) {
+      const auto failure = current.error();
+      content = format_error_response(failure);
+      code = failure == data_bridge::Failure::ResponseCardinalityError
+                 ? Pistache::Http::Code::Not_Found
+                 : Pistache::Http::Code::Internal_Server_Error;
+      return std::make_pair(code, std::move(content));
+    }
+
+    if (auto validation = validate_random_price_source(
+            patch, std::make_optional(std::move(current).value()));
+        !validation.has_value()) {
+      return std::move(validation.error());
+    }
+  }
+
+  if (auto validation = validate_price_tick_ranges(patch);
+      !validation.has_value()) {
+    return std::move(validation.error());
+  }
+
+  auto result = write_listing_patch(std::move(patch), key);
+
+  if (result) {
+    code = Pistache::Http::Code::Ok;
+    content = format_written_entity_response<json::ListingMarshaller>(*result);
+
+    log::info("successfully updated the listing by `{}' key", key);
+  } else {
+    const auto failure = result.error();
+    content = format_error_response(failure);
+    switch (failure) {
+      case data_bridge::Failure::MalformedInput:
+      case data_bridge::Failure::DataIntegrityViolationError:
+        code = Pistache::Http::Code::Bad_Request;
+        break;
+      case data_bridge::Failure::ResponseCardinalityError:
+        code = Pistache::Http::Code::Not_Found;
+        break;
+      default:
+        code = Pistache::Http::Code::Internal_Server_Error;
+        break;
+    }
+  }
+
+  return std::make_pair(code, std::move(content));
+}
+
+auto ListingController::update_listing(const std::string& key,
+                                       const std::string& body) const
+    -> Result {
+  return update_listing_by(key, body);
+}
+
+auto ListingController::update_venue_listing(
+    const data_bridge::VenueListingKey& key, const std::string& body) const
+    -> Result {
+  if (auto validation = venue_exists(key.venue_id); !validation.has_value()) {
+    return std::move(validation.error());
+  }
+
+  return update_listing_by(key, body);
+}
+
+auto ListingController::select_listing_by(const std::string& key) const
+    -> tl::expected<data_layer::Listing, data_bridge::Failure> {
+  if (core::is_number(key)) {
+    return data_accessor_->select_single(std::stoull(key));
+  }
+  return data_accessor_->select_single(key);
+}
+
+auto ListingController::select_listing_by(
+    const data_bridge::VenueListingKey& key) const
+    -> tl::expected<data_layer::Listing, data_bridge::Failure> {
+  return data_accessor_->select_single(key);
+}
+
+auto ListingController::write_listing_patch(data_layer::Listing::Patch patch,
+                                            const std::string& key) const
+    -> tl::expected<data_layer::Listing, data_bridge::Failure> {
+  if (core::is_number(key)) {
+    return data_accessor_->update(std::move(patch), std::stoull(key));
+  }
+  return data_accessor_->update(std::move(patch), key);
+}
+
+auto ListingController::write_listing_patch(
+    data_layer::Listing::Patch patch,
+    const data_bridge::VenueListingKey& key) const
+    -> tl::expected<data_layer::Listing, data_bridge::Failure> {
+  return data_accessor_->update(std::move(patch), key);
+}
+
+auto ListingController::venue_exists(const std::string& venue_id) const
+    -> Validation {
+  const auto venue = venue_accessor_->select_single(venue_id);
+  if (venue.has_value()) {
+    return {};
+  }
+
+  if (venue.error() == data_bridge::Failure::ResponseCardinalityError) {
+    return tl::make_unexpected(
+        Result{Pistache::Http::Code::Not_Found,
+               format_result_response(
+                   "Can not resolve a Venue by the given venueId")});
+  }
+
+  return tl::make_unexpected(Result{Pistache::Http::Code::Internal_Server_Error,
+                                    format_error_response(venue.error())});
+}
+
+auto ListingController::reply_with_selected_listing(
+    const tl::expected<data_layer::Listing, data_bridge::Failure>& result)
+    -> Result {
+  Pistache::Http::Code code{};
+  std::string content{};
 
   if (result) {
     const data_layer::Listing& selected = result.value();
@@ -133,11 +333,12 @@ auto ListingController::select_listing(const std::string& key) const -> Result {
   return std::make_pair(code, std::move(content));
 }
 
-auto ListingController::select_all_listings() const -> Result {
+auto ListingController::reply_with_selected_listings(
+    const tl::expected<std::vector<data_layer::Listing>, data_bridge::Failure>&
+        result) -> Result {
   Pistache::Http::Code code{};
   std::string content{};
 
-  auto result = data_accessor_->select_all();
   if (result) {
     try {
       const std::vector<data_layer::Listing>& selected = result.value();
@@ -158,112 +359,16 @@ auto ListingController::select_all_listings() const -> Result {
   return std::make_pair(code, std::move(content));
 }
 
-auto ListingController::insert_listing(const std::string& body) const
-    -> Result {
-  Pistache::Http::Code code{};
-  std::string content{};
-
-  data_layer::Listing::Patch listing_snapshot;
-  if (!unmarshall_request_body(body, listing_snapshot, code, content)) {
-    return std::make_pair(code, std::move(content));
+auto ListingController::new_listing_has_engine_type(
+    const data_layer::Listing::Patch& patch) -> Validation {
+  if (patch.engine_type().value().has_value()) {
+    return {};
   }
 
-  if (auto validation =
-          validate_random_price_source(listing_snapshot, std::nullopt);
-      !validation.has_value()) {
-    return std::move(validation.error());
-  }
-
-  auto result = data_accessor_->add(listing_snapshot);
-  if (result) {
-    log::info("successfully added a new listing");
-    code = Pistache::Http::Code::Created;
-    content = format_result_response("Successfully inserted a new Listing");
-  } else {
-    const auto failure = result.error();
-    content = format_error_response(failure);
-    switch (failure) {
-      case data_bridge::Failure::MalformedInput:
-      case data_bridge::Failure::DataIntegrityViolationError:
-        code = Pistache::Http::Code::Bad_Request;
-        break;
-      default:
-        code = Pistache::Http::Code::Internal_Server_Error;
-        break;
-    }
-  }
-
-  return std::make_pair(code, std::move(content));
-}
-
-auto ListingController::update_listing(const std::string& key,
-                                       const std::string& body) const
-    -> Result {
-  Pistache::Http::Code code{};
-  std::string content{};
-
-  data_layer::Listing::Patch patch{};
-  if (!unmarshall_request_body(body, patch, code, content)) {
-    return std::make_pair(code, std::move(content));
-  }
-
-  if (patch.random_price_sources().has_value() || patch.symbol().has_value() ||
-      patch.venue_id().has_value()) {
-    auto current = [&] {
-      if (core::is_number(key)) {
-        return data_accessor_->select_single(std::stoull(key));
-      }
-      return data_accessor_->select_single(key);
-    }();
-
-    if (!current) {
-      const auto failure = current.error();
-      content = format_error_response(failure);
-      code = failure == data_bridge::Failure::ResponseCardinalityError
-                 ? Pistache::Http::Code::Not_Found
-                 : Pistache::Http::Code::Internal_Server_Error;
-      return std::make_pair(code, std::move(content));
-    }
-
-    if (auto validation = validate_random_price_source(
-            patch, std::make_optional(std::move(current).value()));
-        !validation.has_value()) {
-      return std::move(validation.error());
-    }
-  }
-
-  auto result = [&] {
-    if (core::is_number(key)) {
-      const std::uint64_t listing_id = std::stoull(key);
-      return data_accessor_->update(std::move(patch), listing_id);
-    }
-    return data_accessor_->update(std::move(patch), key);
-  }();
-
-  if (result) {
-    code = Pistache::Http::Code::Ok;
-    content = format_result_response(
-        fmt::format("Successfully updated the {} listing", key));
-
-    log::info("successfully updated the listing by `{}' key", key);
-  } else {
-    const auto failure = result.error();
-    content = format_error_response(failure);
-    switch (failure) {
-      case data_bridge::Failure::MalformedInput:
-      case data_bridge::Failure::DataIntegrityViolationError:
-        code = Pistache::Http::Code::Bad_Request;
-        break;
-      case data_bridge::Failure::ResponseCardinalityError:
-        code = Pistache::Http::Code::Not_Found;
-        break;
-      default:
-        code = Pistache::Http::Code::Internal_Server_Error;
-        break;
-    }
-  }
-
-  return std::make_pair(code, std::move(content));
+  return tl::make_unexpected(Result{
+      Pistache::Http::Code::Bad_Request,
+      format_result_response(fmt::format("{} is required for a new listing",
+                                         json::listing_key::EngineType))});
 }
 
 auto ListingController::validate_random_price_source(
@@ -420,6 +525,59 @@ auto ListingController::validate_datasource_venue(
                  json::listing_random_price_source_key::DatasourceId,
                  datasource.datasource_id(),
                  *venue_id))});
+}
+
+auto ListingController::validate_price_tick_ranges(
+    const data_layer::Listing::Patch& patch) -> Validation {
+  const auto& price_tick_ranges = patch.price_tick_ranges();
+  if (!price_tick_ranges.has_value()) {
+    return {};
+  }
+
+  if (auto validation =
+          every_price_tick_range_has_tick_size(*price_tick_ranges);
+      !validation.has_value()) {
+    return validation;
+  }
+
+  return at_most_one_price_tick_range_has_no_upper_limit(*price_tick_ranges);
+}
+
+auto ListingController::every_price_tick_range_has_tick_size(
+    const std::vector<data_layer::PriceTickRange::Patch>& price_tick_ranges)
+    -> Validation {
+  const bool every_range_has_tick_size = std::ranges::all_of(
+      price_tick_ranges, [](const data_layer::PriceTickRange::Patch& range) {
+        return range.tick_size().has_value();
+      });
+  if (every_range_has_tick_size) {
+    return {};
+  }
+
+  return tl::make_unexpected(Result{
+      Pistache::Http::Code::Bad_Request,
+      format_result_response(fmt::format("{} is required for an entry of {}",
+                                         json::price_tick_range_key::TickSize,
+                                         json::listing_key::PriceTickRanges))});
+}
+
+auto ListingController::at_most_one_price_tick_range_has_no_upper_limit(
+    const std::vector<data_layer::PriceTickRange::Patch>& price_tick_ranges)
+    -> Validation {
+  const auto ranges_without_upper_limit = std::ranges::count_if(
+      price_tick_ranges, [](const data_layer::PriceTickRange::Patch& range) {
+        return !range.upper_limit().has_value();
+      });
+  if (ranges_without_upper_limit <= 1) {
+    return {};
+  }
+
+  return tl::make_unexpected(
+      Result{Pistache::Http::Code::Bad_Request,
+             format_result_response(fmt::format(
+                 "{} must not contain more than one entry without {}",
+                 json::listing_key::PriceTickRanges,
+                 json::price_tick_range_key::UpperLimit))});
 }
 
 auto ListingController::format_error_response(data_bridge::Failure failure)

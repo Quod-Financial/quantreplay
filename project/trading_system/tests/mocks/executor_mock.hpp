@@ -29,6 +29,16 @@ struct ExecutorMock : public Executor {
               (protocol::SecurityStatusRequest),
               (const, override));
   MOCK_METHOD(void,
+              execute_request,
+              (const protocol::LadderPublicationRequest&,
+               protocol::LadderPublicationReply&),
+              (const, override));
+  MOCK_METHOD(void,
+              execute_request,
+              (const protocol::LadderCancellationRequest&,
+               protocol::LadderCancellationReply&),
+              (const, override));
+  MOCK_METHOD(void,
               store_state_request,
               ((const std::vector<
                   std::pair<InstrumentId, market_state::InstrumentState&>>&)),

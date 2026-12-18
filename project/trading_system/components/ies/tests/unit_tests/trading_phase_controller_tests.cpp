@@ -298,6 +298,7 @@ struct TradingSystemIesAuctionController : public Test {
   auto SetUp() -> void override {
     event_factory_.set_tz_clock(utc_);
     controller_.set_tz_clock(utc_);
+    controller_.set_system_clock([this] { return current_time_; });
     controller_.bind([this](event::PhaseTransition event) {
       reported_phases.push_back(event.phase);
     });
@@ -318,9 +319,14 @@ struct TradingSystemIesAuctionController : public Test {
     uncross_offset_ = offset;
   }
 
+  auto set_venue_time_zone(const core::TzClock& tz_clock) -> void {
+    event_factory_.set_tz_clock(tz_clock);
+    controller_.set_tz_clock(tz_clock);
+  }
+
   auto tick(std::chrono::microseconds time_of_day) -> void {
-    controller_.update(
-        event_factory_.create_tick_event(core::sys_us{time_of_day}));
+    current_time_ = core::sys_us{time_of_day};
+    controller_.update(event_factory_.create_tick_event(current_time_));
   }
 
   auto send_halt_request() -> protocol::HaltPhaseReply {
@@ -332,6 +338,19 @@ struct TradingSystemIesAuctionController : public Test {
   auto send_resume_request() -> protocol::ResumePhaseReply {
     protocol::ResumePhaseReply reply;
     controller_.process(protocol::ResumePhaseRequest{}, reply);
+    return reply;
+  }
+
+  auto send_resume_with_auction_request(
+      std::chrono::seconds end_time, std::chrono::minutes end_time_range = 0min)
+      -> protocol::ResumePhaseReply {
+    protocol::ResumePhaseReply reply;
+    controller_.process(
+        protocol::ResumePhaseRequest{
+            .auction =
+                protocol::ResumePhaseRequest::Auction{
+                    .end_time = end_time, .end_time_range = end_time_range}},
+        reply);
     return reply;
   }
 
@@ -347,6 +366,12 @@ struct TradingSystemIesAuctionController : public Test {
     return {TradingPhase::Option::Open, TradingStatus::Option::Resume, {}};
   }
 
+  static auto halted_open_phase() -> Phase {
+    return {TradingPhase::Option::Open,
+            TradingStatus::Option::Halt,
+            {.allow_cancels = false}};
+  }
+
   static auto closed_phase() -> Phase {
     return {TradingPhase::Option::Closed, TradingStatus::Option::Halt, {}};
   }
@@ -357,6 +382,7 @@ struct TradingSystemIesAuctionController : public Test {
   }
 
  private:
+  core::sys_us current_time_;
   std::chrono::seconds uncross_offset_{0};
   core::TzClock utc_{"UTC"};
   TickEventFactory event_factory_;
@@ -610,6 +636,137 @@ TEST_F(TradingSystemIesAuctionController,
                                 TradingStatus::Option::Halt,
                                 {.allow_cancels = false}),
                           call_of(TradingPhase::Option::OpeningAuction)));
+}
+
+struct TradingSystemIesUnscheduledAuctionController
+    : public TradingSystemIesAuctionController {
+  auto halt_by_request_at(std::chrono::microseconds time_of_day) -> void {
+    tick(time_of_day);
+    send_halt_request();
+  }
+
+  static auto unscheduled_call() -> Phase {
+    return call_of(TradingPhase::Option::UnscheduledIntradayAuction);
+  }
+
+  static auto unscheduled_uncrossing() -> Phase {
+    return uncrossing_of(TradingPhase::Option::UnscheduledIntradayAuction);
+  }
+};
+
+TEST_F(TradingSystemIesUnscheduledAuctionController,
+       KeepsRequestedHaltWhenAuctionEndTimeHasPassed) {
+  halt_by_request_at(10h);
+
+  const auto reply = send_resume_with_auction_request(9h);
+
+  EXPECT_THAT(
+      reply.result,
+      Eq(protocol::ResumePhaseReply::Result::AuctionEndTimeNotInFuture));
+  EXPECT_THAT(reported_phases, ElementsAre(open_phase(), halted_open_phase()));
+}
+
+TEST_F(TradingSystemIesUnscheduledAuctionController,
+       RejectsAuctionEndTimePassedInVenueTimeZone) {
+  set_venue_time_zone(core::TzClock{"Africa/Johannesburg"});  // UTC+2
+  halt_by_request_at(7h + 30min);
+
+  const auto reply = send_resume_with_auction_request(9h);
+
+  EXPECT_THAT(
+      reply.result,
+      Eq(protocol::ResumePhaseReply::Result::AuctionEndTimeNotInFuture));
+}
+
+TEST_F(TradingSystemIesUnscheduledAuctionController,
+       ResumesWithoutAuctionAfterRejectedAuctionEndTime) {
+  halt_by_request_at(10h);
+  send_resume_with_auction_request(9h);
+
+  const auto reply = send_resume_request();
+
+  EXPECT_THAT(reply.result, Eq(protocol::ResumePhaseReply::Result::Resumed));
+  EXPECT_THAT(reported_phases,
+              ElementsAre(open_phase(), halted_open_phase(), open_phase()));
+}
+
+TEST_F(TradingSystemIesUnscheduledAuctionController,
+       ResumesRequestedHaltStraightIntoUnscheduledAuctionCall) {
+  halt_by_request_at(9h);
+
+  const auto reply = send_resume_with_auction_request(10h);
+
+  EXPECT_THAT(reply.result, Eq(protocol::ResumePhaseReply::Result::Resumed));
+  EXPECT_THAT(
+      reported_phases,
+      ElementsAre(open_phase(), halted_open_phase(), unscheduled_call()));
+}
+
+TEST_F(TradingSystemIesUnscheduledAuctionController,
+       DrawsUncrossingWithinEndTimeRangeNotBeforeResumeTime) {
+  halt_by_request_at(9h + 30min);
+
+  send_resume_with_auction_request(9h + 40min, 15min);
+
+  EXPECT_EQ(captured_low, -10min);
+  EXPECT_EQ(captured_high, 15min);
+}
+
+TEST_F(TradingSystemIesUnscheduledAuctionController,
+       UncrossesAtDrawnTimeAndFallsBackToOpenWhenNothingIsScheduled) {
+  set_uncross_offset(2min);
+  halt_by_request_at(9h);
+  send_resume_with_auction_request(10h, 5min);
+
+  tick(10h + 1min);
+  ASSERT_THAT(
+      reported_phases,
+      ElementsAre(open_phase(), halted_open_phase(), unscheduled_call()));
+
+  tick(10h + 2min);
+
+  EXPECT_THAT(reported_phases,
+              ElementsAre(open_phase(),
+                          halted_open_phase(),
+                          unscheduled_call(),
+                          unscheduled_uncrossing(),
+                          open_phase()));
+}
+
+TEST_F(TradingSystemIesUnscheduledAuctionController,
+       EntersPhaseScheduledAtAuctionEndAfterEarlyUncrossing) {
+  set_uncross_offset(-5min);
+  schedule({{.begin = 11h, .end = 12h, .phase = TradingPhase::Option::Closed}});
+  halt_by_request_at(9h);
+  send_resume_with_auction_request(11h, 5min);
+
+  tick(10h + 55min);
+
+  EXPECT_THAT(reported_phases,
+              ElementsAre(open_phase(),
+                          halted_open_phase(),
+                          unscheduled_call(),
+                          unscheduled_uncrossing(),
+                          closed_phase()));
+}
+
+TEST_F(TradingSystemIesUnscheduledAuctionController,
+       FollowsScheduleAfterEnteringScheduledPhaseAtAuctionEnd) {
+  schedule({{.begin = 11h, .end = 12h, .phase = TradingPhase::Option::Closed}});
+  halt_by_request_at(9h);
+  send_resume_with_auction_request(11h);
+
+  tick(11h);
+  tick(11h + 1s);
+  tick(12h);
+
+  EXPECT_THAT(reported_phases,
+              ElementsAre(open_phase(),
+                          halted_open_phase(),
+                          unscheduled_call(),
+                          unscheduled_uncrossing(),
+                          closed_phase(),
+                          open_phase()));
 }
 
 }  // namespace

@@ -66,9 +66,11 @@ auto resolve_host_port(const core::FixSessionSettings& settings,
 
 FixSessionControllerImpl::FixSessionControllerImpl(
     std::shared_ptr<data_bridge::FixSessionAccessor> data_accessor,
+    std::string venue_id,
     std::shared_ptr<ConfigProvider> config_provider,
     std::string host_ip)
     : data_accessor_{std::move(data_accessor)},
+      venue_id_{std::move(venue_id)},
       config_provider_{std::move(config_provider)},
       host_ip_{std::move(host_ip)} {
   const auto db_sessions = select_db_sessions();
@@ -97,7 +99,7 @@ auto FixSessionControllerImpl::handle(
 
   const auto result = data_accessor_->update(
       data_layer::FixSession::Patch{}.with_last_connected_time(connected_time),
-      config_provider_->venue_id(),
+      venue_id_,
       *session_id);
   if (!result.has_value()) {
     log::warn("failed to persist last connected time of fix session '{}'",
@@ -126,10 +128,10 @@ auto FixSessionControllerImpl::sessions() const
 
 auto FixSessionControllerImpl::select_db_sessions() const
     -> std::vector<data_layer::FixSession> {
-  auto result = data_accessor_->select_all(config_provider_->venue_id());
+  auto result = data_accessor_->select_all(venue_id_);
   if (!result.has_value()) {
     log::warn("failed to load fix sessions of venue '{}' from the database",
-              config_provider_->venue_id());
+              venue_id_);
     return {};
   }
   return std::move(result).value();
@@ -183,11 +185,10 @@ auto FixSessionControllerImpl::remove_absent_db_sessions(
     return;
   }
 
-  const auto result = data_accessor_->delete_all(config_provider_->venue_id(),
-                                                 absent_session_ids);
+  const auto result = data_accessor_->delete_all(venue_id_, absent_session_ids);
   if (!result.has_value()) {
     log::warn("failed to delete unconfigured fix sessions of venue '{}'",
-              config_provider_->venue_id());
+              venue_id_);
   }
 }
 
@@ -210,10 +211,9 @@ auto FixSessionControllerImpl::insert_missing_sessions(
   }
 
   for (const auto& session_id : missing_session_ids) {
-    const auto result =
-        data_accessor_->add(data_layer::FixSession::Patch{}
-                                .with_venue_id(config_provider_->venue_id())
-                                .with_session_id(session_id));
+    const auto result = data_accessor_->add(data_layer::FixSession::Patch{}
+                                                .with_venue_id(venue_id_)
+                                                .with_session_id(session_id));
     if (!result.has_value()) {
       log::warn("failed to insert fix session '{}' into the database",
                 session_id);

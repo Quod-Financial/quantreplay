@@ -7899,6 +7899,7 @@
    <value enum='5' description='POST_TRADING' />
    <value enum='6' description='INTRADAY_AUCTION' />
    <value enum='7' description='QUIESCENT' />
+   <value enum='9' description='UNSCHEDULED_INTRADAY_AUCTION' />
   </field>
   <field number='626' name='AllocType' type='INT'>
    <value enum='1' description='CALCULATED' />

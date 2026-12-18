@@ -541,7 +541,7 @@ auto fmt::formatter<simulator::protocol::OrderPlacementRequest>::format(
                    "OrderPlacementRequest={{ "
                    "{}, "
                    "{}={}, {}={}, {}={}, {}={}, {}={}, {}={}, {}={}, {}={}, "
-                   "{}={}, {}={}, {:p}={} "
+                   "{}={}, {}={}, {}={}, {:p}={} "
                    "}}",
                    message.session,
                    name_of(message.client_order_id),
@@ -556,6 +556,8 @@ auto fmt::formatter<simulator::protocol::OrderPlacementRequest>::format(
                    message.order_quantity,
                    name_of(message.order_price),
                    message.order_price,
+                   name_of(message.quote_entry_id),
+                   message.quote_entry_id,
                    name_of(message.expire_date),
                    message.expire_date,
                    name_of(message.expire_time),

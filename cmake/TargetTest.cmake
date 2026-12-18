@@ -60,7 +60,7 @@ function(add_target_tests)
       ${CMAKE_CURRENT_SOURCE_DIR}
       $<TARGET_PROPERTY:${TEST_TARGET},INCLUDE_DIRECTORIES>
     PRIVATE_DEPENDENCIES
-      GTest::GTest
+      GTest::gmock
       ${TEST_DEPENDENCIES}
       ${TEST_TARGET}
       $<TARGET_PROPERTY:${TEST_TARGET},LINK_LIBRARIES>)

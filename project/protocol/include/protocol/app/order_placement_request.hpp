@@ -24,6 +24,7 @@ struct OrderPlacementRequest {
   std::optional<ExpireDate> expire_date;
   std::optional<OrderPrice> order_price;
   std::optional<OrderQuantity> order_quantity;
+  std::optional<MarketEntryId> quote_entry_id;
   std::optional<ShortSaleExemptionReason> short_sale_exempt_reason;
   std::optional<TimeInForce> time_in_force;
   std::optional<OrderType> order_type;

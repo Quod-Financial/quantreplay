@@ -16,7 +16,7 @@ Manage general settings across all market simulator instances.
 
 | key | Text | Unique primary key
 | value	| Text | Value of setting
-|=== 
+|===
 
 A list of settings, currently defined in the Market Simulator backend:
 
@@ -25,12 +25,12 @@ A list of settings, currently defined in the Market Simulator backend:
 | Setting | Key | Meaning
 
 | System Display Name| DisplayName	| The name of the site for display purposes
-| Price Seed Values Database Connection	| SeedPriceDatabaseConnection	| Connection string to a PostgreSQL database to synchronize price seeds 
+| Price Seed Values Database Connection	| SeedPriceDatabaseConnection	| Connection string to a PostgreSQL database to synchronize price seeds
 | Price Seed Values Last Update	| SeedPricesLastUpdated	| Last time when price seeds were synchronised
 
-|=== 
+|===
 
-Market Simulator REST backend allows a user to retrieve general settings and update them. 
+Market Simulator REST backend allows a user to retrieve general settings and update them.
 There is no possibility to create a new setting or drop an existing one via the REST API.
 
 [[adminsets-general-get]]
@@ -135,7 +135,7 @@ Content-Length: XXX
 }
 ----
 
-NOTE: *SeedPricesLastUpdated* is considered as read-only to a user. 
+NOTE: *SeedPricesLastUpdated* is considered as read-only to a user.
 It can be updated by the MarketSimulator BE itself only, and will be ignored if included in the settings update request.
 
 
@@ -151,16 +151,12 @@ _Resource Properties_
 
 | id	| Text	| Unique primary key
 | name	| Text	| Display name
-| engineType	| Enum	a| Indicates which type of engine we want to use for this venue (Currently only matching engine is available)
-
-* *Matching* - Matching engine
-* *Quoting* - Quote engine
 | supportTifIoc	| Boolean	| Whether IOC limit orders are supported
 | supportTifFok	| Boolean	| Whether FOK limit orders are supported
 | supportTifDay	| Boolean	| Whether Day limit orders are supported
 | includeOwnOrders	| Boolean	| Whether to include a party's own orders in published depth
 | restPort	| Integer	| The port that will be used to send REST API calls
-| orderOnStartup	| Boolean	| Whether to start generating orders when MktSimulator launched
+| generateActionsOnStartup	| Boolean	| Whether to start the automatic generator (random order generation and historical data playback) when MktSimulator launched
 | randomPartyCount	| Integer	| The amount of different counter party id's used by generator
 | timeAndSalesEnabled	| Boolean	| Whether time and sales trades should be included at all in market data updates
 | timeAndSalesQuantityEnabled	| Boolean	| Whether time and sales trades should include quantity of the trade
@@ -176,7 +172,7 @@ For reference: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
 | persistenceEnabled	| Boolean	| Whether a matching engine persisted state functionality should be enabled
 | persistenceFilePath	| Text	| A file path to the persistence file where matching engine state should be stored/recovered
 | phases | Array | Scheduled phase changes
-|=== 
+|===
 
 _Phases Sub-List_
 
@@ -204,7 +200,7 @@ The value indicates the range after and before that a random end time will be ch
 For example, a value of 5 indicates that a random end time will be chosen between 5 minutes before and 5 minutes after the specified endTime.
 The range is never considered before the phase's startTime; see <<general-mktphs-auction,Auction Phase>>.
 | allowCancels	| Boolean	| Whether or not to allow cancel of orders (this setting is only used during a Halt phase).
-|=== 
+|===
 
 [[adminsets-venues-get-single]]
 ==== Get Single Venue
@@ -236,13 +232,12 @@ Content-Length: XXX
 {
     "id" : "LSE",
     "name" : "London Stock Exchange",
-    "engineType" : "Matching",
     "supportTifIoc" : true,
     "supportTifFok" : true,
     "supportTifDay" : true,
     "includeOwnOrders" : true,
     "restPort" :9184,
-    "orderOnStartup" : false,
+    "generateActionsOnStartup" : false,
     "randomPartyCount" : 10,
     "timeAndSalesEnabled" : true,
     "timeAndSalesQuantityEnabled" : true,
@@ -314,13 +309,12 @@ Content-Length: XXX
         {
             "id" : "FASTMATCH",
             "name" : "FASTMATCH",
-            "engineType" : "Quoting",
             "supportTifIoc" : true,
             "supportTifFok" : true,
             "supportTifDay" : true,
             "includeOwnOrders" : true,
             "restPort" : 9182,
-            "orderOnStartup" : false,
+            "generateActionsOnStartup" : false,
             "randomPartyCount" : 10,
             "timeAndSalesEnabled" : true,
             "timeAndSalesQuantityEnabled" : true,
@@ -334,13 +328,12 @@ Content-Length: XXX
         {
             "id" : "LSE",
             "name" : "London Stock Exchange",
-            "engineType" : 1,
             "supportTifIoc" : true,
             "supportTifFok" : true,
             "supportTifDay" : true,
             "includeOwnOrders" : true,
             "restPort" :9184,
-            "orderOnStartup" : false,
+            "generateActionsOnStartup" : false,
             "randomPartyCount" : 10,
             "timeAndSalesEnabled" : true,
             "timeAndSalesQuantityEnabled" : true,
@@ -391,17 +384,19 @@ Content-Length: XXX
 {
     "id" : "NewExchange",
     "name" : "NewExchange Description",
-    "engineType" : "Matching",
     "timeAndSalesEnabled" : false,
     "supportTifIoc" : false,
     "supportTifFok" : false,
     "supportTifDay" : false,
     "includeOwnOrders" : false,
     "restPort" : 9087,
-    "orderOnStartup" : true,
+    "generateActionsOnStartup" : true,
     "randomPartyCount" : 1
 }
 ----
+
+The positive reply contains the venue as stored, with the default values of the properties the request omits, in the form <<adminsets-venues-get-single,Get Single Venue>> returns it: properties without a value are left out.
+If the venue is added but cannot be returned, the reply is 201 Created with an empty body, and <<adminsets-venues-get-single,Get Single Venue>> returns the venue or reports the error.
 
 _Example_: Positive reply
 
@@ -412,7 +407,18 @@ Connection: Keep-Alive
 Content-Length: XXX
 
 {
-    "result" : "Successfully inserted a new Venue"
+    "id" : "NewExchange",
+    "name" : "NewExchange Description",
+    "supportTifIoc" : false,
+    "supportTifFok" : false,
+    "supportTifDay" : false,
+    "includeOwnOrders" : false,
+    "restPort" : 9087,
+    "generateActionsOnStartup" : true,
+    "randomPartyCount" : 1,
+    "timeAndSalesEnabled" : false,
+    "persistenceEnabled" : false,
+    "phases" : []
 }
 ----
 
@@ -449,10 +455,13 @@ Host: localhost
 Content-Length: XXX
 
 {
-    "randomOrdersRate" : 12,
-    "orderOnStartup" : true
+    "randomPartyCount" : 12,
+    "generateActionsOnStartup" : true
 }
 ----
+
+The positive reply contains the venue as stored after the update, in the form <<adminsets-venues-get-single,Get Single Venue>> returns it: properties without a value are left out.
+If the venue is updated but cannot be returned, the reply is 200 OK with an empty body, and <<adminsets-venues-get-single,Get Single Venue>> returns the venue or reports the error.
 
 _Example_: Positive reply
 
@@ -463,7 +472,18 @@ Connection: Close
 Content-Length: XXX
 
 {
-    "result" : "Requested update of the venue - NewExchange"
+    "id" : "NewExchange",
+    "name" : "NewExchange Description",
+    "supportTifIoc" : false,
+    "supportTifFok" : false,
+    "supportTifDay" : false,
+    "includeOwnOrders" : false,
+    "restPort" : 9087,
+    "generateActionsOnStartup" : true,
+    "randomPartyCount" : 12,
+    "timeAndSalesEnabled" : false,
+    "persistenceEnabled" : false,
+    "phases" : []
 }
 ----
 
@@ -489,6 +509,25 @@ It is not allowed to delete venues using the REST API.
 === Listings
 Manage settings for specific listings on each market simulator instance.
 
+[[adminsets-listings-paths]]
+A request path addresses a single listing in one of the following forms:
+
+[cols="35,65"]
+|===
+| Path | Addressed listing
+
+| `+/api/listings/{id}+` | The listing with that `id`. A key of digits only is always read as an `id`.
+| `+/api/listings/{symbol}+` | The listing with that `symbol`, on any venue. In `symbol`, `%2F` stands for `/`; no other percent-encoding is decoded.
+| `+/api/venues/{venueId}/listings/{symbol}+` | The listing with that `symbol` on the venue `venueId`, even when `symbol` has digits only.
+|===
+
+When no listing, or more than one, matches the path, the reply is 404 Not Found with the result `Can not resolve a single Listing by a given key`, and nothing is updated.
+To address a listing whose symbol another venue also lists, use its `id` or the path of its venue.
+
+Any simulator instance answers the requests to `+/api/venues/{venueId}/listings+` and to the paths under it, whether or not the instance of the venue is running.
+In these paths, `venueId` and `symbol` are percent-decoded, for example `EUR%2FUSD` stands for `EUR/USD`.
+When no venue has the `venueId`, the reply is 404 Not Found with the result `Can not resolve a Venue by the given venueId`, whatever the request body, and nothing is updated.
+
 _Resource Properties_
 
 [cols="15,15,70"]
@@ -498,6 +537,12 @@ _Resource Properties_
 | id	| Numeric	| Unique primary key
 | symbol	| Text	| The symbol for this listing, unique to the venue
 | venueId	| Text	| Unique venue key for this listing
+| engineType	| Enum	a| The type of engine that manages this listing. Required when a listing is added, and an update cannot remove it by setting it to null:
+
+* *Matching* - Matching engine: orders are matched in an order book
+* *Quoting* - Quoting engine: quotes published with the <<admincmds-quotes-publish,quote publication>> request are streamed to market data subscribers, see <<general-quoting,Quoting Listings>>
+
+A change takes effect on the next startup or <<admincmds-simstate-reset,reset>> of the venue instance.
 | securityType	| Text	a| Security type for this listing, possible values are:
 
 *	CS - Common Stock
@@ -535,7 +580,7 @@ _Resource Properties_
 | qtyMinimum	| Decimal	| The minimum allowed order quantity (0 by default, though all orders require >0 quantity)
 | qtyMaximum	| Decimal	| The maximum allowed order quantity (no limit by default)
 | qtyMultiple	| Decimal	| Required even multiple of order quantity (any multiple by default)
-| priceTickSize	| Decimal	| Required even multiple of order price (any multiple by default)
+| priceTickRanges	| Array	| Tick sizes that an order price must be a multiple of, each for a range of prices (any price is accepted by default), see <<adminsets-listings-pricetickranges,Price Tick Ranges Sub-List>>
 | randomQtyMinimum	| Decimal	| The minimum quantity that can be created by the Random Order Generator (uses qtyMinimum by default or if qtyMinimum has a higher value)
 
 Used only for passive orders if randomAggQtyMinimum and/or randomAggAmtMinimum have a value.
@@ -553,15 +598,53 @@ Used only for passive orders if randomAggQtyMaximum and/or randomAggAmtMaximum h
 | randomAggAmtMinimum	| Decimal	| The amount used to derive the minimum quantity that can be created by the Random Order Generator for aggressive orders (uses randomAggQtyMinimum by default or if randomAggQtyMinimum has a higher value than the quantity derived from this value)
 | randomAggAmtMaximum	| Decimal	| The amount used to derive the maximum quantity that can be created by the Random Order Generator for aggressive orders (uses randomAggQtyMaximum by default or if randomAggQtyMaximum has a lower value than the quantity derived from this value)
 | randomDepthLevels	| Integer	| Maximum count of depth levels that can be created by Random Order Generator (no limit by default)
-| randomOrdersSpread	| Decimal	| The smallest top of book bid/ask price difference for prices created by the Random Order Generator (uses priceTickSize by default)
-| randomOrdersRate	| Integer	| The number of order actions (new order/modification/cancel/wait) per second during Random Order Generation
+| randomPriceSpread	| Decimal	| The smallest top of book bid/ask price difference for prices created by the Random Order Generator (uses the tick size from priceTickRanges by default or if that tick size has a higher value, see <<general-randomorder-distrprice,Distribution of Price>>)
+| randomUpdateRate	| Integer	| The number of order actions (new order/modification/cancel/wait) per second during Random Order Generation
 | randomTickRange	| Integer	| Range of price ticks used to calculate prices created by the Random Order Generator (10 by default)
-| randomOrdersEnabled	| Boolean	| Indicates if the Random Order Generator has to generate random orders on a listing
+| randomActionsEnabled	| Boolean	| Indicates if the Random Order Generator has to generate random orders on a listing (no random actions are generated on a Quoting listing, see <<general-quoting,Quoting Listings>>)
 | randomPriceSources	| Array	| Market data of datasources, or of other listings of the same venue, used as the base price for random order generation on this listing, see <<adminsets-listings-randpricesrc,Random Price Sources Sub-List>>
 | randomPriceExcludeCurrentListing	| Boolean	| Indicates if the order book of the listing itself is excluded from the aggregation of its random price sources (false by default)
 | enabled	| Boolean	| Indicates if the listing is enabled and should be used by the Market Simulator
 
-|=== 
+|===
+
+[[adminsets-listings-pricetickranges]]
+==== Price Tick Ranges Sub-List
+The tick size of a listing can differ from one range of prices to another.
+Each entry of this sub-list sets the tick size of one price range, and a price must be a multiple of the tick size of the range it falls in.
+
+An entry applies to the prices up to and including its `upperLimit` and above the next lower `upperLimit` of the sub-list; the entry with the lowest `upperLimit` applies to all prices below it as well.
+The entry without `upperLimit` applies to all prices above the highest `upperLimit`, or to all prices when it is the only entry.
+When every entry has an `upperLimit`, the entry with the highest one also applies to all prices above it.
+The entries are stored and returned in the order of the request. That order has no effect on the ranges, except that of several entries with the same `upperLimit` only the first one applies.
+A listing without entries has no tick size: any price is accepted.
+
+The tick size of the range of a price is applied to the prices of orders and amends on a Matching listing, of <<admincmds-quotes-publish,published quotes>> and of a <<general-persiststate-dataverification,recovered market state>>.
+It is also used to round the average price reported for an order and to derive the prices created by the Random Order Generator (see <<general-randomorder-distrprice,this section>>).
+
+[cols="15,15,70"]
+|===
+| Path | Type |Description
+
+| tickSize	| Decimal	| Required. The tick size of the price range.
+| upperLimit	| Decimal or null	| The highest price of the range. A `null` value, or omitting the key, sets no upper limit, which only one entry of the sub-list can do. Such an entry is returned without the key.
+
+|===
+
+In a request to add or update a listing, `priceTickRanges` replaces all entries of the listing, and an empty array removes them. An update that omits the key leaves the entries unchanged.
+A listing without entries is returned with an empty array.
+
+The request is rejected with a 400 Bad Request reply, and nothing is stored, in the following cases, checked in this order:
+
+[cols="50,50"]
+|===
+| Condition | `result` of the reply
+
+| An entry has no `tickSize`, or a `null` one | `tickSize is required for an entry of priceTickRanges`
+| More than one entry has no `upperLimit` | `priceTickRanges must not contain more than one entry without upperLimit`
+|===
+
+Any decimal value is accepted for `tickSize` and `upperLimit`. A `tickSize` that is not greater than zero makes every price of its range fail the tick size check.
 
 [[adminsets-listings-randpricesrc]]
 ==== Random Price Sources Sub-List
@@ -569,6 +652,7 @@ By default, the Random Order Generator uses the top of book of the listing itsel
 A listing can also use a base price from the market data of one or more datasources of any format, as configured in this sub-list.
 A random price source can also refer to another listing of the local venue, the venue of the listing itself, instead of a datasource:
 the prices are then taken directly from the order book of that listing on the running simulator instance, with no datasource involved.
+A random price source naming a Quoting listing of the venue is ignored, since a Quoting listing has no order book.
 The market data of these sources is then aggregated with the order book of the listing itself to determine the base price, or the order book of the listing can be excluded using the `randomPriceExcludeCurrentListing` setting.
 See <<general-randomorder-distrprice,this section>> for details of how these prices are used to derive the price for each randomly generated order.
 
@@ -593,7 +677,7 @@ Request a single market simulator listing entity via `id`.
 _Resource URI_
 
 ----
-GET /api/listings/{id} 
+GET /api/listings/{id}
 ----
 
 Request a single market simulator listing entity via `symbol`.
@@ -601,7 +685,15 @@ Request a single market simulator listing entity via `symbol`.
 _Resource URI_
 
 ----
-GET /api/listings/{symbol}  
+GET /api/listings/{symbol}
+----
+
+Request a single market simulator listing entity via `symbol` on one venue, see <<adminsets-listings-paths,listing paths>>.
+
+_Resource URI_
+
+----
+GET /api/venues/{venueId}/listings/{symbol}
 ----
 
 _Example_: Request by symbol
@@ -609,6 +701,15 @@ _Example_: Request by symbol
 [,http]
 ----
 GET /api/listings/DE0007664005 HTTP/1.1
+Accept: application/json;charset=UTF-8
+Host: localhost
+----
+
+_Example_: Request by symbol on a venue
+
+[,http]
+----
+GET /api/venues/XETRA/listings/DE0007664005 HTTP/1.1
 Accept: application/json;charset=UTF-8
 Host: localhost
 ----
@@ -625,6 +726,7 @@ Content-Length: XXX
     "id" : 1,
     "symbol" : "DE0007664005",
     "venueId" : "XETRA",
+    "engineType" : "Matching",
     "securityType" : "CS",
     "priceCurrency" : "EUR",
     "fxBaseCurrency" : "",
@@ -641,17 +743,16 @@ Content-Length: XXX
     "qtyMinimum" : 1.0,
     "qtyMaximum" : 100000.0,
     "qtyMultiple" : 1.0,
-    "priceTickSize" : 0.001,
     "enabled" : true,
     "randomQtyMinimum" : 1.0,
     "randomQtyMaximum" : 700.0,
     "randomAmtMinimum" : 0.0,
     "randomAmtMaximum" : 0.0,
     "randomDepthLevels" : 7,
-    "randomOrdersSpread" : 0.01,
-    "randomOrdersRate" : 7,
+    "randomPriceSpread" : 0.01,
+    "randomUpdateRate" : 7,
     "randomTickRange" : 100,
-    "randomOrdersEnabled" : true,
+    "randomActionsEnabled" : true,
     "randomAggQtyMinimum" : 2.0,
     "randomAggQtyMaximum" : 200.0,
     "randomAggAmtMinimum" : 1000.0,
@@ -667,6 +768,15 @@ Content-Length: XXX
             "listingId" : 1,
             "symbol" : "SIE"
         }
+    ],
+    "priceTickRanges" : [
+        {
+            "tickSize" : 0.001,
+            "upperLimit" : 10.0
+        },
+        {
+            "tickSize" : 0.005
+        }
     ]
 }
 ----
@@ -680,16 +790,13 @@ Connection: Close
 Content-Length: XXX
 
 {
-    "result" : "No such listing"
+    "result" : "Can not resolve a single Listing by a given key"
 }
 ----
 
-WARNING: Market Simulator selects a listing by both symbol and VenueID implicitly when a GET request is received with a symbol. 
-The VenueID value is taken from the simulator instance configuration. 
-
 [[adminsets-listings-get-multi]]
 ==== Get Multiple Listings
-Request all market simulator listings entities.
+Request all market simulator listings entities, disabled ones included.
 
 _Resource URI_
 
@@ -697,11 +804,28 @@ _Resource URI_
 GET /api/listings
 ----
 
+Request all listings of one venue, in the same form, see <<adminsets-listings-paths,listing paths>>. The `listings` array is empty when the venue has no listing.
+
+_Resource URI_
+
+----
+GET /api/venues/{venueId}/listings
+----
+
 _Example_: Request multiple listings
 
 [,http]
 ----
 GET /api/listings HTTP/1.1
+Accept: application/json;charset=UTF-8
+Host: localhost
+----
+
+_Example_: Request the listings of a venue
+
+[,http]
+----
+GET /api/venues/XETRA/listings HTTP/1.1
 Accept: application/json;charset=UTF-8
 Host: localhost
 ----
@@ -720,6 +844,7 @@ Content-Length: XXX
             "id" : 1,
             "symbol" : "DE0007664005",
             "venueId" : "XETRA",
+            "engineType" : "Matching",
             "securityType" : "CS",
             "priceCurrency" : "EUR",
             "fxBaseCurrency" : "",
@@ -736,14 +861,13 @@ Content-Length: XXX
             "qtyMinimum" : 1,
             "qtyMaximum" : 1000000,
             "qtyMultiple" : 1,
-            "priceTickSize" : 0.001,
             "randomQtyMinimum" : 1,
             "randomQtyMaximum" : 1000,
             "randomAmtMinimum" : 0,
             "randomAmtMaximum" : 0,
             "randomDepthLevels" : 10,
-            "randomOrdersSpread" : 1,
-            "randomOrdersRate" : 1,
+            "randomPriceSpread" : 1,
+            "randomUpdateRate" : 1,
             "randomTickRange" : 10,
             "randomAggQtyMinimum" : 2.0,
             "randomAggQtyMaximum" : 200.0,
@@ -756,12 +880,18 @@ Content-Length: XXX
                     "datasourceId" : 3,
                     "symbol" : "SAP"
                 }
+            ],
+            "priceTickRanges" : [
+                {
+                    "tickSize" : 0.001
+                }
             ]
         },
         {
             "id" : 3,
             "symbol" : "EUR/USD",
             "venueId" : "FASTMATCH",
+            "engineType" : "Matching",
             "securityType" : "FXSPOT",
             "priceCurrency" : "USD",
             "fxBaseCurrency" : "EUR",
@@ -778,21 +908,25 @@ Content-Length: XXX
             "qtyMinimum" : 1,
             "qtyMaximum" : 1.0E8,
             "qtyMultiple" : 1,
-            "priceTickSize" : 0.001,
             "randomQtyMinimum" : 1,
             "randomQtyMaximum" : 1.0E7,
             "randomAmtMinimum" : 0,
             "randomAmtMaximum" : 0,
             "randomDepthLevels" : 3,
-            "randomOrdersSpread" : 1.0E-4,
-            "randomOrdersRate" : 1,
+            "randomPriceSpread" : 1.0E-4,
+            "randomUpdateRate" : 1,
             "randomTickRange" : 10,
             "randomAggQtyMinimum" : 2.0,
             "randomAggQtyMaximum" : 200.0,
             "randomAggAmtMinimum" : 1000.0,
             "randomAggAmtMaximum" : 3000.0,
             "randomPriceExcludeCurrentListing" : false,
-            "randomPriceSources" : []
+            "randomPriceSources" : [],
+            "priceTickRanges" : [
+                {
+                    "tickSize" : 0.001
+                }
+            ]
         }
     ]
 }
@@ -819,19 +953,23 @@ Host: localhost
 {
     "symbol" : "AAPL",
     "venueId" : "XETRA",
+    "engineType" : "Matching",
     "instrSymbol" : "AAPL",
     "securityType" : "CS",
     "qtyMinimum" : 1,
     "qtyMaximum" : 100000,
-    "randomQtyMultiple" : 1,
+    "qtyMultiple" : 1,
     "randomQtyMinimum" : 200,
     "randomQtyMaximum" : 1100,
     "randomAmtMinimum" : 100,
     "randomAmtMaximum" : 2000,
-    "randomOrdersEnabled" : false,
+    "randomActionsEnabled" : false,
     "enabled" : false
 }
 ----
+
+The positive reply contains the listing as stored, with the default values of the properties the request omits, in the form <<adminsets-listings-get-sgl,Get Single Listing>> returns it: properties without a value are left out.
+If the listing is added but cannot be returned, the reply is 201 Created with an empty body, and <<adminsets-listings-get-multi,Get Multiple Listings>> returns the listing or reports the error.
 
 _Example_: Positive reply
 
@@ -842,7 +980,24 @@ Connection: Close
 Content-Length: XXX
 
 {
-    "result" : "Successfully inserted a new Listing"
+    "id" : 4,
+    "symbol" : "AAPL",
+    "venueId" : "XETRA",
+    "engineType" : "Matching",
+    "securityType" : "CS",
+    "instrSymbol" : "AAPL",
+    "qtyMinimum" : 1.0,
+    "qtyMaximum" : 100000.0,
+    "qtyMultiple" : 1.0,
+    "enabled" : false,
+    "randomQtyMinimum" : 200.0,
+    "randomQtyMaximum" : 1100.0,
+    "randomAmtMinimum" : 100.0,
+    "randomAmtMaximum" : 2000.0,
+    "randomActionsEnabled" : false,
+    "randomPriceExcludeCurrentListing" : false,
+    "randomPriceSources" : [],
+    "priceTickRanges" : []
 }
 ----
 
@@ -856,6 +1011,19 @@ Content-Length: XXX
 
 {
     "result" : "datasourceId `1' must refer to a datasource on the `XETRA' venue"
+}
+----
+
+_Example_: Negative reply, the request has no engineType
+
+[,http]
+----
+HTTP/1.1 400 Bad Request
+Connection: Close
+Content-Length: XXX
+
+{
+    "result" : "engineType is required for a new listing"
 }
 ----
 
@@ -879,9 +1047,12 @@ Host: localhost
 
 {
     "enabled" : true,
-    "randomOrdersEnabled" : true
+    "randomActionsEnabled" : true
 }
 ----
+
+The positive reply contains the listing as stored after the update, in the form <<adminsets-listings-get-sgl,Get Single Listing>> returns it: properties without a value are left out.
+If the listing is updated but cannot be returned, the reply is 200 OK with an empty body, and <<adminsets-listings-get-sgl,Get Single Listing>> returns the listing or reports the error.
 
 _Example_: Positive reply
 
@@ -892,7 +1063,24 @@ Connection: Close
 Content-Length: XXX
 
 {
-    "result" : "Requested update of the listing - AAPL"
+    "id" : 4,
+    "symbol" : "AAPL",
+    "venueId" : "XETRA",
+    "engineType" : "Matching",
+    "securityType" : "CS",
+    "instrSymbol" : "AAPL",
+    "qtyMinimum" : 1.0,
+    "qtyMaximum" : 100000.0,
+    "qtyMultiple" : 1.0,
+    "enabled" : true,
+    "randomQtyMinimum" : 200.0,
+    "randomQtyMaximum" : 1100.0,
+    "randomAmtMinimum" : 100.0,
+    "randomAmtMaximum" : 2000.0,
+    "randomActionsEnabled" : true,
+    "randomPriceExcludeCurrentListing" : false,
+    "randomPriceSources" : [],
+    "priceTickRanges" : []
 }
 ----
 
@@ -905,7 +1093,20 @@ Connection: Close
 Content-Length: XXX
 
 {
-    "result" : "No such listing"
+    "result" : "Can not resolve a single Listing by a given key"
+}
+----
+
+_Example_: Negative reply, the request sets engineType to null
+
+[,http]
+----
+HTTP/1.1 400 Bad Request
+Connection: Close
+Content-Length: XXX
+
+{
+    "result" : "Requested operation violates data integrity constraints"
 }
 ----
 
@@ -924,7 +1125,19 @@ Accept: application/json;charset=UTF-8
 Host: localhost
 
 {
-    "priceTickSize" : 0.001,
+    "priceTickRanges" : [
+        {
+            "tickSize" : 0.001,
+            "upperLimit" : 1
+        },
+        {
+            "tickSize" : 0.01,
+            "upperLimit" : 10
+        },
+        {
+            "tickSize" : 0.05
+        }
+    ],
     "qtyMultiple" : 2
 }
 ----
@@ -938,7 +1151,36 @@ Connection: Close
 Content-Length: XXX
 
 {
-    "result" : "Requested update of the listing - AAPL"
+    "id" : 4,
+    "symbol" : "AAPL",
+    "venueId" : "XETRA",
+    "engineType" : "Matching",
+    "securityType" : "CS",
+    "instrSymbol" : "AAPL",
+    "qtyMinimum" : 1.0,
+    "qtyMaximum" : 100000.0,
+    "qtyMultiple" : 2.0,
+    "enabled" : true,
+    "randomQtyMinimum" : 200.0,
+    "randomQtyMaximum" : 1100.0,
+    "randomAmtMinimum" : 100.0,
+    "randomAmtMaximum" : 2000.0,
+    "randomActionsEnabled" : true,
+    "randomPriceExcludeCurrentListing" : false,
+    "randomPriceSources" : [],
+    "priceTickRanges" : [
+        {
+            "tickSize" : 0.001,
+            "upperLimit" : 1.0
+        },
+        {
+            "tickSize" : 0.01,
+            "upperLimit" : 10.0
+        },
+        {
+            "tickSize" : 0.05
+        }
+    ]
 }
 ----
 
@@ -951,12 +1193,31 @@ Connection: Close
 Content-Length: XXX
 
 {
-    "result" : "No such listing"
+    "result" : "Can not resolve a single Listing by a given key"
 }
 ----
 
-WARNING: Market Simulator updates a listing by both symbol and VenueID implicitly when a PUT request is received with a symbol. 
-The VenueID value is taken from the simulator instance configuration. 
+Update existing market simulator listing entity via `symbol` on one venue, see <<adminsets-listings-paths,listing paths>>.
+The request body, which can also change the `venueId` and `symbol` of the listing, and the replies are the same as above.
+
+_Resource URI_
+
+----
+PUT /api/venues/{venueId}/listings/{symbol}
+----
+
+_Example_: Request to update a listing of a venue
+
+[,http]
+----
+PUT /api/venues/XETRA/listings/AAPL HTTP/1.1
+Accept: application/json;charset=UTF-8
+Host: localhost
+
+{
+    "qtyMultiple" : 2
+}
+----
 
 
 [[adminsets-data]]
@@ -994,7 +1255,7 @@ _Resource Properties_
 | repeat	| Boolean	| Whether to start reading from the beginning of the datasource when the end is reached (supported only for files and databases)
 | textDelimiter	| Char	| Delimiter used to separate values ("," by default if not specified) (supported only for CSV format)
 | textHeaderRow	| Integer	| 1-based row index of where header row is located (0 indicates no header row) (supported only for CSV format)
-| textDataRow	| Integer	| 1-based row index of where the first row of data is located. 
+| textDataRow	| Integer	| 1-based row index of where the first row of data is located.
 Cannot be 0, and must be greater than `textHeaderRow`, if present (supported only for CSV format)
 | tableName	| Text	| Name of table (supported only for databases)
 | maxDepthLevels	| Integer	a| Maximum depth levels to read from the datasource. 0 or unspecified indicates to read all levels. For FIX Format, this value is used in tag MarketDepth (264) of each market data subscription, unless randomPriceOnly is set (the subscription then requests the top of the book only) or another enabled datasource subscribing to the same symbol over the same session requests more levels (see <<general-datasource-formatconfig-fix,FIX Market Data Feed>>).
@@ -1005,13 +1266,13 @@ Cannot be 0, and must be greater than `textHeaderRow`, if present (supported onl
 
 | columnMapping	| Array	| Mapping between the internal simulator fields and the columns of the datasource (supported only for CSV and PSQL formats),
 see <<adminsets-data-colmapping>>
-| listings	| Array	| For FIX Format, list of Symbols to subscribe to market data. An empty list results in no subscriptions. See <<adminsets-data-listings,Listings Sub-List>>.
+| listings	| Array	| For FIX Format, list of Symbols to subscribe to market data. An empty list results in no subscriptions. For CSV and PSQL Formats, list of Symbols whose market data is processed. An empty list results in all Symbols being processed. See <<adminsets-data-listings,Listings Sub-List>>.
 | randomPriceOnly	| Boolean	a| Whether this datasource is used only as a source for deriving prices during random order generation, and will not result in playback of data through associated configured listings.
 
 *   When `false` (the default), orders are derived from the datasource and it can also be used as a random order price source.
 *   When `true`, no orders are derived from it, and it is available only as a random order price source
 
-|=== 
+|===
 
 [[adminsets-data-colmapping]]
 ==== Column Mapping Sub-List
@@ -1020,8 +1281,6 @@ see <<adminsets-data-colmapping>>
 |===
 | Path | Type |Description
 
-| datasourceId	| Integer	| An identifier of the datasource record which has a column mapping config.
-Users may omit to send this value in the requests.
 | columnFrom	| Enum	a| Internal simulator field for mapping data. Supported values (part 1, continued on next page):
 
 *	ReceivedTimeStamp - timestamp market data update was received (required, date/time precision to the ms, e.g. `2019-03-07 15:00:00.243`)
@@ -1037,20 +1296,20 @@ when no order is derived from the datasource (required, string)
 
 | columnFrom	| Enum	a| Internal simulator field for mapping data. Supported values (part 2, continued from previous page):
 
-Any bid or ask level missing a price or quantity value is considered to be empty and removed from the state of the matching engine. 
+Any bid or ask level missing a price or quantity value is considered to be empty and removed from the state of the matching engine.
 If the party value for a bid or ask level is missing, a default value of “CP#” is used, where # is the index for each level (e.g. level 1 would use CP1, etc).
 
-If the datasource contains several levels, a 1-based level index must be appended to each of column names BidParty, BidQuantity, BidPrice, AskPrice, AskQuantity, AskParty. 
+If the datasource contains several levels, a 1-based level index must be appended to each of column names BidParty, BidQuantity, BidPrice, AskPrice, AskQuantity, AskParty.
 For example, BidParty1, BidParty2 etc.
 
-The # character can also be used with these fields to indicate reading from whatever index levels are specified in the file or database itself. 
+The # character can also be used with these fields to indicate reading from whatever index levels are specified in the file or database itself.
 For example, BidParty#, BidQuantity# etc.
 | columnTo	| Text	| External datasource column name for mapping data.
 
-If the datasource contains several levels, the # character can be used as a placeholder for the level number. 
+If the datasource contains several levels, the # character can be used as a placeholder for the level number.
 For instance, `bidparty#` instead of `bidparty1`, `bidparty2`, etc.
 
-In the case of CSV format, a 1-based column number can be indicated to specify the position of columns instead of the name of columns. 
+In the case of CSV format, a 1-based column number can be indicated to specify the position of columns instead of the name of columns.
 To use this method, `textHeaderRow`  for the datasource must be 0.
 
 |===
@@ -1058,15 +1317,17 @@ To use this method, `textHeaderRow`  for the datasource must be 0.
 [[adminsets-data-listings]]
 ==== Listings Sub-List
 
-Listings that a FIX format datasource subscribes to as an external market data feed. The list is currently ignored for the CSV and PSQL datasource formats.
+Listings that a FIX format datasource subscribes to as an external market data feed.
+For the CSV and PSQL formats, only the rows of the listed symbols are processed, for playback and for random prices alike, or the rows of all symbols when there are no listings.
+A random price source naming an unlisted symbol therefore gets no prices from the datasource (see <<adminsets-listings-randpricesrc,Random Price Sources Sub-List>>).
 
 [cols="15,15,70"]
 |===
 | Path | Type |Description
 
-| datasourceId	| Integer	| An identifier of the datasource record which has a listing entry. Users may omit to send this value in requests.
-| symbol	| Text	| The symbol requested from the market data feed (tag 55).
+| symbol	| Text	| For FIX format, the symbol requested from the market data feed (tag 55).
 See <<general-datasource-formatconfig-fix,this section>> for how the received market data is applied.
+For CSV and PSQL formats, the symbol is matched exactly, including case, against the Instrument value of each row.
 
 |===
 
@@ -1109,19 +1370,18 @@ Content-Length: XXX
     "textHeaderRow" : 0,
     "textDataRow" : 1,
     "maxDepthLevels" : 3,
+    "randomPriceOnly" : false,
+    "incrementalSubscriptions" : false,
     "columnMapping" : [
         {
-            "datasourceId" : 1,
             "columnFrom" : "ReceivedTimeStamp",
             "columnTo" : "ActionTime"
         },
         {
-            "datasourceId" : 1,
             "columnFrom" : "MessageTimeStamp",
             "columnTo" : "2"
         },
         {
-            "datasourceId" : 1,
             "columnFrom" : "BidPrice3",
             "columnTo" : "bid_price_three"
         }
@@ -1180,15 +1440,18 @@ Content-Length: XXX
             "format" : "PSQL",
             "type" : "OrderBook",
             "repeat" : true,
+            "textDelimiter" : ",",
+            "textHeaderRow" : 0,
+            "textDataRow" : 1,
             "tableName" : "historical_data",
+            "randomPriceOnly" : false,
+            "incrementalSubscriptions" : false,
             "columnMapping" : [
                 {
-                    "datasourceId" : 1,
                     "columnFrom" : "ReceivedTimeStamp",
                     "columnTo" : "ActionTime"
                 },
                 {
-                    "datasourceId" : 1,
                     "columnFrom" : "MessageTimeStamp",
                     "columnTo" : "2"
                 }
@@ -1207,6 +1470,8 @@ Content-Length: XXX
             "textDelimiter" : ";",
             "textHeaderRow" : 1,
             "textDataRow" : 2,
+            "randomPriceOnly" : false,
+            "incrementalSubscriptions" : false,
             "columnMapping" : [],
             "listings" : []
         },
@@ -1218,17 +1483,19 @@ Content-Length: XXX
             "connection" : "FIXT.1.1:XETRA_FEED_CLIENT->FEED_SERVER",
             "format" : "FIX",
             "type" : "OrderBook",
+            "repeat" : false,
+            "textDelimiter" : ",",
+            "textHeaderRow" : 0,
+            "textDataRow" : 1,
             "maxDepthLevels" : 1,
             "randomPriceOnly" : false,
             "incrementalSubscriptions" : false,
             "columnMapping" : [],
             "listings" : [
                 {
-                    "datasourceId" : 3,
                     "symbol" : "VOW"
                 },
                 {
-                    "datasourceId" : 3,
                     "symbol" : "BMW"
                 }
             ]
@@ -1324,7 +1591,10 @@ Host: localhost
 }
 ----
 
-_Example_: Positive reply
+The positive reply contains the datasource as stored, with the default values of the properties the request omits, in the form <<adminsets-data-get-sgl,Get Single Datasource>> returns it: properties without a value are left out.
+If the datasource is added but cannot be returned, the reply is 201 Created with an empty body, and <<adminsets-data-get-multi,Get Multiple Datasources>> returns the datasource or reports the error.
+
+_Example_: Positive reply to the request adding a datasource reading an external FIX market data feed
 
 [,http]
 ----
@@ -1333,7 +1603,26 @@ Connection: Close
 Content-Length: XXX
 
 {
-    "result" : "Successfully inserted a new datasource"
+    "id" : 4,
+    "enabled" : true,
+    "name" : "XETRA-FEED",
+    "venueId" : "XETRA",
+    "connection" : "FIXT.1.1:XETRA_FEED_CLIENT->FEED_SERVER",
+    "format" : "FIX",
+    "type" : "OrderBook",
+    "repeat" : false,
+    "textDelimiter" : ",",
+    "textHeaderRow" : 0,
+    "textDataRow" : 1,
+    "maxDepthLevels" : 1,
+    "randomPriceOnly" : true,
+    "incrementalSubscriptions" : true,
+    "columnMapping" : [],
+    "listings" : [
+        {
+            "symbol" : "VOW"
+        }
+    ]
 }
 ----
 
@@ -1374,6 +1663,9 @@ Host: localhost
 }
 ----
 
+The positive reply contains the datasource as stored after the update, in the form <<adminsets-data-get-sgl,Get Single Datasource>> returns it: properties without a value are left out.
+If the datasource is updated but cannot be returned, the reply is 200 OK with an empty body, and <<adminsets-data-get-sgl,Get Single Datasource>> returns the datasource or reports the error.
+
 _Example_: Positive reply
 
 [,http]
@@ -1383,7 +1675,31 @@ Connection: Close
 Content-Length: XXX
 
 {
-    "result" : "Requested update of the datasource with identifier - 1"
+    "id" : 1,
+    "enabled" : true,
+    "name" : "XETRA-3",
+    "venueId" : "XETRA",
+    "connection" : "postgresql://develop:develop@172.16.238.3:5432/simhistoricaldb",
+    "format" : "PSQL",
+    "type" : "OrderBook",
+    "repeat" : false,
+    "textDelimiter" : ",",
+    "textHeaderRow" : 0,
+    "textDataRow" : 1,
+    "tableName" : "historical_data",
+    "randomPriceOnly" : false,
+    "incrementalSubscriptions" : false,
+    "columnMapping" : [
+        {
+            "columnFrom" : "ReceivedTimeStamp",
+            "columnTo" : "ActionTime"
+        },
+        {
+            "columnFrom" : "MessageTimeStamp",
+            "columnTo" : "2"
+        }
+    ],
+    "listings" : []
 }
 ----
 
@@ -1425,7 +1741,7 @@ _Resource Properties_
 | Path | Type |Description
 
 | id	| Integer	| A unique price seed record identifier
-| symbol	| Text	| Symbol for this instrument
+| symbol	| Text	| Symbol for this instrument, not used for <<adminsets-priceseeds-matching,matching>>
 | securityType	| Text	a| Security type for a target instrument:
 
 *	CS - Common Stock
@@ -1448,7 +1764,7 @@ _Resource Properties_
 *	FXSWAP - Forex Swap
 *	FXNDS - Forex Non-Deliverable Swap
 
-| priceCurrency	| Text	| Currency of price (for FX, second currency in the pair), using ISO-4217 3-char currency codes
+| priceCurrency	| Text	| Currency of price (for FX, second currency in the pair), using ISO-4217 3-char currency codes, used for <<adminsets-priceseeds-matching,matching>>
 | securityId	| Text	| Security ID for this listing
 | securityIdSource	| Text	a| Type of security ID entered, can be null (i.e. for FX where we don't require a security ID):
 
@@ -1459,13 +1775,20 @@ _Resource Properties_
 *	ExchangeSymbol - Exchange-specific ticker symbol
 *	BloombergSymbol - Bloomberg’s security identifier
 
-| instrumentSymbol	| Text	| Common symbol used for this listing across different venues
+| instrumentSymbol	| Text	| Common symbol used for this listing across different venues, the key for <<adminsets-priceseeds-matching,matching>>
 | midPrice	| Decimal	| Last known mid price
 | bidPrice	| Decimal	| Last known bid price
 | offerPrice	| Decimal	| Last known offer price
 | lastUpdate	| DateTime	| Date and time in UTC of last time instrument price was last successfully refreshed
 
 |===
+
+[[adminsets-priceseeds-matching]]
+A price seed matches a listing, or a price seed of the external database during a <<adminsets-priceseeds-sync,sync>>, when its instrumentSymbol is equal to the instrSymbol of the listing (or to the instrumentSymbol of the external price seed) and their price currencies do not differ: if both have a priceCurrency, the two must be equal, and if either has none, the instrument symbol alone decides.
+Both comparisons are exact and case-sensitive.
+A price seed or listing without an instrument symbol matches nothing, and the symbol of a price seed takes no part in matching.
+The same instrument can therefore have a price seed per currency, and a price seed without a priceCurrency matches the instrument in any currency.
+How the Random Order Generator uses the price seeds is described in <<general-randomorder-distrprice,Distribution of Price>>.
 
 [[adminsets-priceseeds-get-sgl]]
 ==== Get Single Price Seed
@@ -1607,6 +1930,9 @@ Host: localhost
 }
 ----
 
+The positive reply contains the price seed as stored, in the form <<adminsets-priceseeds-get-sgl,Get Single Price Seed>> returns it: properties without a value are left out.
+If the price seed is added but cannot be returned, the reply is 201 Created with an empty body, and <<adminsets-priceseeds-get-multi,Get Multiple Price Seeds>> returns the price seed or reports the error.
+
 _Example_: Positive reply
 
 [,http]
@@ -1616,7 +1942,14 @@ Connection: Close
 Content-Length: XXX
 
 {
-    "result" : "Successfully inserted new price seed"
+    "id" : 4,
+    "symbol" : "AAPL",
+    "securityType" : "CS",
+    "priceCurrency" : "USD",
+    "instrumentSymbol" : "AAPL",
+    "midPrice" : 120.5,
+    "bidPrice" : 110.5,
+    "offerPrice" : 130.5
 }
 ----
 
@@ -1643,6 +1976,9 @@ Host: localhost
 }
 ----
 
+The positive reply contains the price seed as stored after the update, in the form <<adminsets-priceseeds-get-sgl,Get Single Price Seed>> returns it: properties without a value are left out.
+If the price seed is updated but cannot be returned, the reply is 200 OK with an empty body, and <<adminsets-priceseeds-get-sgl,Get Single Price Seed>> returns the price seed or reports the error.
+
 _Example_: Positive reply
 
 [,http]
@@ -1652,7 +1988,14 @@ Connection: Close
 Content-Length: XXX
 
 {
-    "result" : "Successfully updated the price seed with 4 identifier"
+    "id" : 4,
+    "symbol" : "AAPL",
+    "securityType" : "CS",
+    "priceCurrency" : "USD",
+    "instrumentSymbol" : "AAPL",
+    "midPrice" : 120.5,
+    "bidPrice" : 110.5,
+    "offerPrice" : 123.5
 }
 ----
 
@@ -1711,7 +2054,15 @@ Content-Length: XXX
 
 [[adminsets-priceseeds-sync]]
 ==== Sync Price Seeds
-Retrieve and update price seeds from an external database
+Retrieve and update price seeds from the external database that the SeedPriceDatabaseConnection <<adminsets-general,general setting>> connects to.
+Each price seed read from the external database is synced as follows:
+
+* A price seed without an instrumentSymbol is not synced.
+* Every local price seed that <<adminsets-priceseeds-matching,matches>> it takes the midPrice, bidPrice, offerPrice and lastUpdate of the external price seed, each only if it is set there; all other values of the local price seed are kept.
+* If no local price seed matches it, it is added to the local price seeds with its properties and a new id.
+
+Local price seeds that no external price seed matches are left unchanged.
+The external price seeds are synced one by one in no defined order, and a price seed added by the sync can be matched by the external price seeds synced after it, so when several of them match the same local price seed, the values of the last one synced remain.
 
 _Resource URI_
 ----

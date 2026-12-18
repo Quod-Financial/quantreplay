@@ -5,9 +5,9 @@ project(generator
 
 #------------------------------------------------------------------------------#
 
-ensure_project_dependency_exist(RapidJSON::RapidJSON)
+ensure_project_dependency_exist(rapidjson)
 ensure_project_dependency_exist(date::date)
-ensure_project_dependency_exist(libpqxx::libpqxx)
+ensure_project_dependency_exist(libpqxx::pqxx)
 ensure_project_dependency_exist(quickfix::quickfix)
 ensure_project_dependency_exist(vincentlaucsb-csv-parser::vincentlaucsb-csv-parser)
 ensure_project_dependency_exist(simulator::core)
@@ -34,6 +34,7 @@ add_static_library(
     ih/historical/adapters/csv_reader.hpp
     ih/historical/adapters/data_access_adapter.hpp
     ih/historical/adapters/postgresql_connector.hpp
+    ih/historical/data/instrument_filter.hpp
     ih/historical/data/level_checks.hpp
     ih/historical/data/provider.hpp
     ih/historical/data/record.hpp
@@ -78,6 +79,7 @@ add_static_library(
     ih/random/generators/counterparty_generator.hpp
     ih/random/generators/event_generator.hpp
     ih/random/generators/price_generator.hpp
+    ih/random/generators/price_walk.hpp
     ih/random/generators/quantity_generator.hpp
     ih/random/generators/resting_order_action_generator.hpp
     ih/random/generators/value_generator.hpp
@@ -101,6 +103,7 @@ add_static_library(
     ih/utils/executable.hpp
     ih/utils/executor.hpp
     ih/utils/parsers.hpp
+    ih/utils/price_seed_selection.hpp
     ih/utils/request_builder.hpp
     ih/utils/validator.hpp
     ih/constants.hpp
@@ -116,6 +119,7 @@ add_static_library(
     src/historical/adapters/csv_reader.cpp
     src/historical/adapters/data_access_adapter.cpp
     src/historical/adapters/postgresql_connector.cpp
+    src/historical/data/instrument_filter.cpp
     src/historical/data/level_checks.cpp
     src/historical/data/provider.cpp
     src/historical/data/record.cpp
@@ -126,6 +130,7 @@ add_static_library(
     src/historical/mapping/specification.cpp
     src/historical/parsing/params.cpp
     src/historical/parsing/parsing.cpp
+    src/historical/parsing/row.cpp
     src/historical/processing/action_processor.cpp
     src/historical/processing/composite_processor.cpp
     src/historical/processing/price_processor.cpp
@@ -143,10 +148,12 @@ add_static_library(
     src/market_data/subscription/subscription_manager.cpp
     src/market_data/utils.cpp
     src/random/algorithm/order_generation_algorithm.cpp
+    src/random/algorithm/utils/price_params_selector.cpp
     src/random/algorithm/utils/quantity_params_selector.cpp
     src/random/generators/counterparty_generator.cpp
     src/random/generators/event_generator.cpp
     src/random/generators/price_generator.cpp
+    src/random/generators/price_walk.cpp
     src/random/generators/quantity_generator.cpp
     src/random/generators/resting_order_action_generator.cpp
     src/random/generators/value_generator_impl.cpp
@@ -160,6 +167,7 @@ add_static_library(
     src/registry/registry_updater.cpp
     src/utils/executor.cpp
     src/utils/parsers.cpp
+    src/utils/price_seed_selection.cpp
     src/utils/request_builder.cpp
     src/utils/validator.cpp
     src/generator_impl.cpp
@@ -172,9 +180,9 @@ add_static_library(
   PUBLIC_DEPENDENCIES
     simulator::protocol
   PRIVATE_DEPENDENCIES
-    RapidJSON::RapidJSON
+    rapidjson
     date::date
-    libpqxx::libpqxx
+    libpqxx::pqxx
     quickfix::quickfix
     vincentlaucsb-csv-parser::vincentlaucsb-csv-parser
     tl::expected

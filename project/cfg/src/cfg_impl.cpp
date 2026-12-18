@@ -4,15 +4,20 @@
 #include <fmt/format.h>
 #include <tinyxml2.h>
 
+#include <charconv>
+#include <cstdint>
 #include <exception>
 #include <iostream>
 #include <mutex>
+#include <optional>
 #include <ostream>
 #include <stdexcept>
 #include <string_view>
+#include <system_error>
 
 #include "api/cfg.hpp"
 #include "core/tools/time.hpp"
+#include "core/tools/trim.hpp"
 
 namespace simulator::cfg {
 namespace {
@@ -74,6 +79,41 @@ auto set_config(const tinyxml2::XMLElement* element,
   }
 }
 
+[[nodiscard]]
+auto text_of(const tinyxml2::XMLElement& element) -> std::string_view {
+  const char* const text = element.GetText();
+  return text == nullptr ? std::string_view{} : std::string_view{text};
+}
+
+[[nodiscard]]
+auto parse_rest_port(std::string_view text) -> std::uint16_t {
+  constexpr std::string_view XmlWhitespaces{" \t\r\n"};
+  const auto number = core::trim(text, XmlWhitespaces);
+  const char* const number_begin = number.data();
+  const char* const number_end = number.data() + number.size();
+  std::uint16_t port = 0;
+  const auto [last, error] = std::from_chars(number_begin, number_end, port);
+  if (error != std::errc{} || last != number_end || port == 0) {
+    throw std::runtime_error{
+        fmt::format("invalid value `{}' of the `port' setting of `http', "
+                    "a whole number from 1 to 65535 is expected",
+                    text)};
+  }
+  return port;
+}
+
+[[nodiscard]]
+auto read_rest_port(const tinyxml2::XMLElement* http_element)
+    -> std::optional<std::uint16_t> {
+  const auto* port_element = http_element == nullptr
+                                 ? nullptr
+                                 : http_element->FirstChildElement("port");
+  if (port_element == nullptr) {
+    return std::nullopt;
+  }
+  return std::make_optional(parse_rest_port(text_of(*port_element)));
+}
+
 }  // namespace
 
 void init() { ConfigurationImpl::instance(true); }
@@ -100,6 +140,14 @@ auto generator() -> const GeneratorConfiguration& {
 
 auto http() -> const HttpConfiguration& {
   return ConfigurationImpl::instance().http;
+}
+
+auto admin_only() -> const std::optional<AdminOnlyConfiguration>& {
+  return ConfigurationImpl::instance().admin_only;
+}
+
+auto start_time() -> const core::tz_us& {
+  return ConfigurationImpl::instance().start_time;
 }
 
 auto ConfigurationImpl::instance(bool mock, const std::string& path)
@@ -136,20 +184,22 @@ ConfigurationImpl::ConfigurationImpl(const std::string& path) {
   auto* database_element = root->FirstChildElement("database");
   init_db_configuration(database_element);
 
-  auto* quickfix_element = root->FirstChildElement("config");
-  init_quickfix_configuration(quickfix_element);
-
-  auto* venue_element = root->FirstChildElement("venue");
-  init_venue_configuration(venue_element);
+  auto* http_element = root->FirstChildElement("http");
+  if (const auto rest_port = read_rest_port(http_element)) {
+    init_admin_only_configuration(*rest_port, *root);
+  } else {
+    init_quickfix_configuration(root->FirstChildElement("config"));
+    init_venue_configuration(root->FirstChildElement("venue"));
+    init_generator_configuration(root->FirstChildElement("generator"));
+  }
 
   auto* logger_element = root->FirstChildElement("logger");
   init_log_configuration(logger_element);
 
-  auto* generator_element = root->FirstChildElement("generator");
-  init_generator_configuration(generator_element);
-
-  auto* http_element = root->FirstChildElement("http");
   init_http_configuration(http_element);
+
+  start_time =
+      core::get_current_tz_time(core::TzClock{date::current_zone()->name()});
 }
 
 auto ConfigurationImpl::init_db_configuration(
@@ -165,13 +215,32 @@ auto ConfigurationImpl::init_db_configuration(
   set_config(element, db.port, "port");
 }
 
+auto ConfigurationImpl::init_admin_only_configuration(
+    std::uint16_t rest_port, const tinyxml2::XMLNode& root) -> void {
+  if (root.FirstChildElement("venue") != nullptr) {
+    throw std::runtime_error{
+        "`venue' and the `port' setting of `http' cannot both be configured: "
+        "an instance with a REST port in its configuration is admin-only and "
+        "simulates no venue"};
+  }
+
+  const auto* quickfix_element = root.FirstChildElement("config");
+  admin_only = AdminOnlyConfiguration{
+      .rest_port = rest_port,
+      .ignored_quickfix_configuration =
+          quickfix_element == nullptr
+              ? std::nullopt
+              : std::make_optional<std::string>(text_of(*quickfix_element)),
+      .generator_configured = root.FirstChildElement("generator") != nullptr};
+}
+
 auto ConfigurationImpl::init_quickfix_configuration(
     const tinyxml2::XMLElement* element) -> void {
   if (element == nullptr) {
     configuration_parsing_error("config");
   }
 
-  quickfix.session_settings = element->GetText();
+  quickfix.session_settings = text_of(*element);
 }
 
 auto ConfigurationImpl::init_venue_configuration(
@@ -181,8 +250,6 @@ auto ConfigurationImpl::init_venue_configuration(
   }
 
   venue.name = element->GetText();
-  venue.start_time =
-      core::get_current_tz_time(core::TzClock{date::current_zone()->name()});
 }
 
 auto ConfigurationImpl::init_log_configuration(
